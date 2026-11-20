@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.bendey.restaurant.core.domain.model.AuthUser
@@ -92,6 +93,7 @@ class SessionManager @Inject constructor(
     private val keyTenant = stringPreferencesKey("tenant_binding")
     private val keyUserSession = stringPreferencesKey("user_session")
     private val keyCashSession = stringPreferencesKey("cash_session")
+    private val keyMustChangePassword = booleanPreferencesKey("must_change_password")
 
     override val tenantFlow: Flow<TenantBinding?> = context.sessionDataStore.data.map { prefs ->
         prefs[keyTenant]?.let { decodeTenant(it) }
@@ -110,6 +112,16 @@ class SessionManager @Inject constructor(
     override val isAuthenticatedFlow: Flow<Boolean> = combine(userSessionFlow, tokenManager.tokenFlow) { session, token ->
         session != null && !token.isNullOrBlank()
     }.distinctUntilChanged()
+
+    override val mustChangePasswordFlow: Flow<Boolean> = context.sessionDataStore.data
+        .map { it[keyMustChangePassword] == true }
+        .distinctUntilChanged()
+
+    suspend fun setMustChangePassword(value: Boolean) {
+        context.sessionDataStore.edit {
+            if (value) it[keyMustChangePassword] = true else it.remove(keyMustChangePassword)
+        }
+    }
 
     suspend fun getTenant(): TenantBinding? = tenantFlow.first()
 
@@ -180,6 +192,7 @@ class SessionManager @Inject constructor(
         context.sessionDataStore.edit {
             it.remove(keyUserSession)
             it.remove(keyCashSession)
+            it.remove(keyMustChangePassword)
         }
     }
 

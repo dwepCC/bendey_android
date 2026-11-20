@@ -118,6 +118,8 @@ data class LoginResponseDto(
     @SerialName("allowed_branches") val allowedBranches: List<BranchBriefDto>? = null,
     @SerialName("removes_bendey_branding") val removesBendeyBranding: Boolean? = null,
     @SerialName("allows_report_export") val allowsReportExport: Boolean? = null,
+    /** true si entró con la clave temporal que generó el panel de vendedores: hay que cambiarla. */
+    @SerialName("must_change_password") val mustChangePassword: Boolean? = null,
 )
 
 @Serializable

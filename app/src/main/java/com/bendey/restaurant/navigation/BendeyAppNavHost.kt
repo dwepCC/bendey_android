@@ -174,6 +174,15 @@ fun BendeyAppNavHost(
             }
         }
         }
+        val mustChangePassword by appViewModel.mustChangePassword.collectAsStateWithLifecycle()
+        if (mustChangePassword) {
+            val pwd by appViewModel.passwordChange.collectAsStateWithLifecycle()
+            ForcePasswordChangeDialog(
+                saving = pwd.saving,
+                error = pwd.error,
+                onSubmit = appViewModel::submitPasswordChange,
+            )
+        }
     }
 }
 

@@ -12,4 +12,8 @@ interface UserSessionStore {
     val cashSessionFlow: Flow<CashSessionSnapshot?>
     val isTenantBoundFlow: Flow<Boolean>
     val isAuthenticatedFlow: Flow<Boolean>
+
+    /** Entró con la clave temporal del panel de vendedores y debe cambiarla. Por defecto, no. */
+    val mustChangePasswordFlow: Flow<Boolean>
+        get() = kotlinx.coroutines.flow.flowOf(false)
 }

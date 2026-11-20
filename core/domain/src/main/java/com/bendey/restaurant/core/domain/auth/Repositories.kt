@@ -55,4 +55,8 @@ interface AuthRepository {
     suspend fun loginWithPin(pin: String, station: PinStation): Result<UserSession>
     suspend fun refreshRestaurantPermissions(): Result<UserSession>
     suspend fun logout()
+
+    /** Cambia la clave temporal obligatoria. Con valor por defecto para no romper los fakes. */
+    suspend fun changeTempPassword(current: String, newPassword: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException("no disponible"))
 }

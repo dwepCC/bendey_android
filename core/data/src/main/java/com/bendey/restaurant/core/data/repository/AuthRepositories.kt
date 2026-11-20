@@ -148,12 +148,26 @@ class AuthRepositoryImpl @Inject constructor(
         )
         val session = response.toDomain()
         sessionManager.applyUserSession(session)
+        sessionManager.setMustChangePassword(response.mustChangePassword == true)
         val enriched = enrichSession(session)
         if (enriched != session) {
             sessionManager.updateCurrentUserSession(enriched)
         }
         enriched
     }.recoverCatching { throw NetworkErrorMapper.map(it, ErrorFlow.LOGIN_EMAIL) }
+
+    override suspend fun changeTempPassword(current: String, newPassword: String): Result<Unit> = runCatching {
+        // Mismo endpoint que Perfil (ProfileApi): /api/profile/me/password.
+        val api = tenantRetrofitProvider.create<com.bendey.restaurant.core.network.api.ProfileApi>()
+        api.changeMyPassword(
+            com.bendey.restaurant.core.network.dto.ChangePasswordRequestDto(
+                currentPassword = current.trim(),
+                newPassword = newPassword.trim(),
+            ),
+        )
+        sessionManager.setMustChangePassword(false)
+        Unit
+    }.recoverCatching { throw NetworkErrorMapper.map(it) }
 
     override suspend fun loginWithPin(pin: String, station: PinStation): Result<UserSession> = runCatching {
         operationalDataCache.clearAll()

@@ -11,7 +11,10 @@ import com.bendey.restaurant.core.domain.auth.AuthRepository
 import com.bendey.restaurant.core.domain.session.UserSessionStore
 import com.bendey.restaurant.core.ui.permission.PermissionContext
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -74,6 +77,39 @@ class AppSessionViewModel @Inject constructor(
                     if (session != null) {
                         runCatching { authRepository.refreshRestaurantPermissions() }
                     }
+                }
+        }
+    }
+
+    /** Entró con la clave temporal del panel de vendedores: se bloquea la app hasta cambiarla. */
+    val mustChangePassword: StateFlow<Boolean> =
+        combine(sessionStore.isAuthenticatedFlow, sessionStore.mustChangePasswordFlow) { auth, must -> auth && must }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    data class PasswordChangeUi(val saving: Boolean = false, val error: String? = null)
+
+    private val _passwordChange = MutableStateFlow(PasswordChangeUi())
+    val passwordChange: StateFlow<PasswordChangeUi> = _passwordChange.asStateFlow()
+
+    fun submitPasswordChange(current: String, newPassword: String, confirm: String) {
+        val error = when {
+            current.isBlank() || newPassword.isBlank() -> "Ingresa la clave temporal y la nueva"
+            newPassword.trim().length < 8 -> "La nueva clave debe tener mínimo 8 caracteres"
+            newPassword.trim() != confirm.trim() -> "La confirmación no coincide"
+            newPassword.trim() == current.trim() -> "La nueva clave debe ser distinta de la temporal"
+            else -> null
+        }
+        if (error != null) {
+            _passwordChange.value = PasswordChangeUi(error = error)
+            return
+        }
+        _passwordChange.value = PasswordChangeUi(saving = true)
+        viewModelScope.launch {
+            authRepository.changeTempPassword(current, newPassword)
+                .onSuccess { _passwordChange.value = PasswordChangeUi() }
+                .onFailure {
+                    _passwordChange.value = PasswordChangeUi(error = it.message ?: "No se pudo cambiar la clave")
                 }
         }
     }
