@@ -25,6 +25,7 @@ import com.bendey.restaurant.core.network.dto.ListResponseDto
 import com.bendey.restaurant.core.network.dto.MoveTableRequestDto
 import com.bendey.restaurant.core.network.dto.LoginResponseDto
 import com.bendey.restaurant.core.network.dto.CancelComandaRequestDto
+import com.bendey.restaurant.core.network.dto.CancelComandaResponseDto
 import com.bendey.restaurant.core.network.dto.CancelSessionRequestDto
 import com.bendey.restaurant.core.network.dto.OpenOrderSummaryDto
 import com.bendey.restaurant.core.network.dto.OpenSessionRequestDto
@@ -184,7 +185,7 @@ interface RestaurantApi {
     suspend fun cancelComanda(
         @Path("comandaId") comandaId: Int,
         @Body body: CancelComandaRequestDto,
-    ): SuccessResponseDto
+    ): CancelComandaResponseDto
 
     /**
      * `Idempotency-Key` (uuid v4, uno por carrito): si el envio se repite con la misma key el servidor devuelve

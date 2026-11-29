@@ -27,3 +27,34 @@ object VoidComandas {
     fun quantityParam(quantity: Double, chosen: Int?): Int? =
         chosen?.takeIf { it >= 1 && it < quantity }
 }
+
+/**
+ * La línea anulada tal como la devolvió el backend al anular (con la cantidad anulada). Es lo que se
+ * imprime como comanda de anulación: datos del servidor, no los de la pantalla. [rawJson] viaja tal
+ * cual a la PC cuando imprime el servidor de impresión.
+ */
+data class VoidedComanda(
+    val id: Int,
+    val sessionId: Int,
+    val orderId: Int,
+    val productName: String,
+    val quantity: Double,
+    val preparationArea: String?,
+    val notes: String?,
+    val modifiersJson: String?,
+    val comboSnapshotJson: String?,
+    /** La línea ya había salido impresa: solo entonces tiene sentido imprimir su anulación. */
+    val printed: Boolean,
+    val rawJson: String,
+) {
+    fun toComandaLine() = com.bendey.restaurant.core.domain.restaurant.ComandaLine(
+        id = id,
+        productName = productName,
+        quantity = quantity,
+        notes = notes,
+        modifiersJson = modifiersJson,
+        status = ComandaStatus.ENTREGADA,
+        preparationArea = preparationArea,
+        comboSnapshotJson = comboSnapshotJson,
+    )
+}

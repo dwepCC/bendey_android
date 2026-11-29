@@ -21,6 +21,8 @@ import com.bendey.restaurant.core.domain.restaurant.ComandaLine
 import com.bendey.restaurant.core.domain.restaurant.PrecuentaData
 import com.bendey.restaurant.platform.printing.escpos.ComandaComboDisplay
 import com.bendey.restaurant.platform.printing.escpos.ComandaPrintInput
+import com.bendey.restaurant.platform.printing.escpos.ComandaVoidInfo
+import com.bendey.restaurant.core.domain.billing.VoidedComanda
 import com.bendey.restaurant.platform.printing.escpos.ComandaTextSize
 import com.bendey.restaurant.platform.printing.escpos.PrecuentaItem
 import com.bendey.restaurant.platform.printing.escpos.PrecuentaPrintInput
@@ -186,6 +188,21 @@ class KitchenPrintService @Inject constructor(
             ).toPrintOutcome()
         }
 
+        return printLocalByArea(settings, tableName, orderNumber, waiterName, comandas)
+    }
+
+    /**
+     * Ruteo por área de la impresión directa: un ticket por área en su impresora. Lo usan la ronda
+     * nueva y la comanda de anulación ([voidInfo]), así la anulación sale donde salió el pedido.
+     */
+    private suspend fun printLocalByArea(
+        settings: PrinterSettings,
+        tableName: String?,
+        orderNumber: Int,
+        waiterName: String?,
+        comandas: List<ComandaLine>,
+        voidInfo: ComandaVoidInfo? = null,
+    ): PrintOutcome {
         val baseName = tableName ?: "Mostrador"
         val groups = groupLinesByPreparationArea(comandasToRoutingLines(comandas))
         val outcomes = mutableListOf<PrintOutcome>()
@@ -210,10 +227,39 @@ class KitchenPrintService @Inject constructor(
                     items = printableLines.map { it.toPrintItem() },
                     paperWidth = target.paperWidth,
                     textSize = settings.comandaTextSize,
+                    voidInfo = voidInfo,
                 ),
             ).toPrintOutcome()
         }
         return combinePrintOutcomes(outcomes)
+    }
+
+    /**
+     * Comanda de anulación en el área de la línea anulada. Solo si la línea ya había salido impresa.
+     *  - Modo servidor: siempre se manda a la PC, que decide con SU ajuste (manda en todo lo que es
+     *    impresión en ese modo) y arma el ticket como hace con sus propias anulaciones.
+     *  - Impresión directa: decide el ajuste de este equipo y usa el mismo ruteo por área que la ronda.
+     * null = no correspondía imprimir nada.
+     */
+    suspend fun printVoidedComanda(
+        voided: VoidedComanda,
+        reason: String,
+        cancelledBy: String?,
+        tableName: String?,
+        orderNumber: Int,
+        waiterName: String?,
+    ): PrintOutcome? {
+        if (!voided.printed) return null
+        val settings = printerPreferencesStore.settings.first()
+        if (settings.deliveryMode == PrintDeliveryMode.SERVER) {
+            val server = printServerConnectionManager.resolveServer(settings) ?: return PrintOutcome.NotConfigured
+            return printServerClient.printComandaVoid(server, voided, reason, cancelledBy).toPrintOutcome()
+        }
+        if (!settings.printVoidComandas || !settings.isComandaPrintReady()) return null
+        return printLocalByArea(
+            settings, tableName, orderNumber, waiterName, listOf(voided.toComandaLine()),
+            voidInfo = ComandaVoidInfo(reason = reason, cancelledBy = cancelledBy),
+        )
     }
 
     /**

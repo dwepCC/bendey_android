@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -97,6 +98,7 @@ class CocinaViewModel @Inject constructor(
     private val sessionStore: UserSessionStore,
     private val kitchenPrefs: KitchenPreferencesStore,
     private val soundPlayer: NewOrderSoundPlayer,
+    private val kitchenPrintService: com.bendey.restaurant.core.data.printer.KitchenPrintService,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CocinaUiState())
@@ -291,6 +293,29 @@ class CocinaViewModel @Inject constructor(
         _uiState.update { it.copy(voidItem = null, voidReason = "", voidPin = "", voidUnits = 1) }
     }
 
+    /** Comanda de anulación en el área del ítem (si corresponde). No frena nada: solo avisa si falla. */
+    private fun printVoidedComanda(
+        voided: com.bendey.restaurant.core.domain.billing.VoidedComanda?,
+        reason: String,
+        item: KitchenItem,
+    ) {
+        if (voided == null) return
+        viewModelScope.launch {
+            val userName = sessionStore.userSessionFlow.first()?.user?.name
+            val outcome = kitchenPrintService.printVoidedComanda(
+                voided = voided,
+                reason = reason,
+                cancelledBy = userName,
+                tableName = item.tableName,
+                orderNumber = item.orderNumber ?: 0,
+                waiterName = item.waiterName,
+            )
+            if (outcome != null && !outcome.isPrinted) {
+                _uiState.update { it.copy(error = "Se anuló, pero no se imprimió la comanda de anulación") }
+            }
+        }
+    }
+
     fun setVoidUnits(units: Int) {
         val item = _uiState.value.voidItem ?: return
         _uiState.update { it.copy(voidUnits = units.coerceIn(1, com.bendey.restaurant.core.domain.billing.VoidComandas.maxUnits(item.quantity))) }
@@ -319,6 +344,7 @@ class CocinaViewModel @Inject constructor(
                 item.id, reason, pin, com.bendey.restaurant.core.domain.billing.VoidComandas.quantityParam(item.quantity, state.voidUnits),
             )) {
                 is AppResult.Success -> {
+                    printVoidedComanda(result.data, reason, item)
                     refresh()
                     _uiState.update {
                         it.copy(

@@ -10,6 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import com.bendey.restaurant.core.domain.billing.VoidedComanda
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -69,6 +72,26 @@ class PrintServerClient @Inject constructor(
             comandas = comandas.map { it.toRemoteDto() },
         )
         return postWithRetry(server, "/v1/print/comanda", json.encodeToString(RemoteComandaJobRequest.serializer(), body))
+    }
+
+    /**
+     * Comanda de anulación: manda la línea anulada TAL COMO la devolvió el backend y la PC arma el ticket
+     * con sus ajustes (y decide con su propio interruptor). Tipo de trabajo propio: un servidor anterior
+     * la rechaza en vez de imprimirla como un pedido nuevo.
+     */
+    suspend fun printComandaVoid(
+        server: PrintServerSelection,
+        voided: VoidedComanda,
+        reason: String,
+        cancelledBy: String?,
+    ): RemotePrintResult {
+        val body = buildJsonObject {
+            put("jobId", newPrintJobId())
+            put("comanda", json.parseToJsonElement(voided.rawJson))
+            put("reason", reason)
+            cancelledBy?.let { put("cancelledBy", it) }
+        }
+        return postWithRetry(server, "/v1/print/comanda-void", body.toString())
     }
 
     suspend fun printPrecuenta(server: PrintServerSelection, precuenta: PrecuentaData): RemotePrintResult {

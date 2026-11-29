@@ -28,6 +28,7 @@ import com.bendey.restaurant.core.domain.billing.CheckoutDiscountMode
 import com.bendey.restaurant.core.domain.billing.CheckoutMeta
 import com.bendey.restaurant.core.domain.billing.CheckoutPaymentDraft
 import com.bendey.restaurant.core.domain.billing.VoidComandas
+import com.bendey.restaurant.core.domain.billing.VoidedComanda
 import com.bendey.restaurant.core.domain.billing.calcCheckoutDiscountAmount
 import com.bendey.restaurant.core.domain.billing.calcPayableTotalWithServiceCharge
 import com.bendey.restaurant.core.domain.billing.calcServiceChargePreview
@@ -1289,6 +1290,24 @@ class PosViewModel @Inject constructor(
         _uiState.update { it.copy(voidTarget = null, voidReason = "", voidPin = "", voidUnits = 1) }
     }
 
+    /** Comanda de anulación en el área de la línea (si corresponde). No frena nada: solo avisa si falla. */
+    private fun printVoidedComanda(voided: VoidedComanda?, reason: String) {
+        if (voided == null) return
+        viewModelScope.launch {
+            val userName = sessionStore.userSessionFlow.first()?.user?.name
+            val state = _uiState.value
+            val outcome = kitchenPrintService.printVoidedComanda(
+                voided = voided,
+                reason = reason,
+                cancelledBy = userName,
+                tableName = state.orderType.label,
+                orderNumber = state.sessionOrders.firstOrNull { it.id == voided.orderId }?.orderNumber ?: 0,
+                waiterName = userName,
+            )
+            if (outcome != null && !outcome.isPrinted) _uiState.update { it.copy(snackMessage = "Se anuló, pero no se imprimió la comanda de anulación") }
+        }
+    }
+
     fun setVoidUnits(units: Int) {
         val comanda = (_uiState.value.voidTarget as? PosVoidTarget.Comanda)?.comanda ?: return
         _uiState.update { it.copy(voidUnits = units.coerceIn(1, VoidComandas.maxUnits(comanda.quantity))) }
@@ -1333,6 +1352,7 @@ class PosViewModel @Inject constructor(
             }
             when (result) {
                 is AppResult.Success -> {
+                    printVoidedComanda(result.data as? VoidedComanda, reason)
                     val wasActive = (state.voidTarget as? PosVoidTarget.PendingOrder)?.order?.id == state.activeSessionId
                     _uiState.update {
                         it.copy(

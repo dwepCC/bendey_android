@@ -330,6 +330,21 @@ fun PrinterTestScreen(
                 }
             }
 
+            BendeyManagementCard {
+                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
+                    BendeySectionTitle(text = "Comanda de anulación", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Al anular un plato que ya salió impreso, imprime una comanda ANULACIÓN en la impresora de su área, con el motivo y quién anuló. Con servidor de impresión lo decide el ajuste de la computadora.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    BendeyFilterChip(
+                        selected = state.printVoidComandas,
+                        onClick = { viewModel.setPrintVoidComandas(!state.printVoidComandas) },
+                        text = "Imprimir comanda de anulación",
+                    )
+                }
+            }
+
             // Nivel 2 — cómo se ve: tamaño del logo en comprobantes.
             BendeyManagementCard {
                 Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {

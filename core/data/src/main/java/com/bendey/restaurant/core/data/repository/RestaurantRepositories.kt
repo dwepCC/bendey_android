@@ -59,6 +59,7 @@ import com.bendey.restaurant.core.network.dto.UpdateOrderComandasStatusRequestDt
 import com.bendey.restaurant.core.network.error.NetworkErrorMapper
 import com.bendey.restaurant.core.network.error.ErrorFlow
 import com.bendey.restaurant.core.network.error.apiCall
+import com.bendey.restaurant.core.domain.billing.VoidedComanda
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -125,9 +126,10 @@ class PosRepositoryImpl @Inject constructor(
             .cancelSession(sessionId, CancelSessionRequestDto(reason = reason.trim(), pin = pin.trim(), confirmServed = confirmServed.takeIf { it }))
     }
 
-    override suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int?): AppResult<Unit> = apiCall(ErrorFlow.VOID_REFUND) {
+    override suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int?): AppResult<VoidedComanda?> = apiCall(ErrorFlow.VOID_REFUND) {
         tenantRetrofitProvider.create<RestaurantApi>()
             .cancelComanda(comandaId, CancelComandaRequestDto(reason = reason.trim(), pin = pin.trim(), quantity = quantity))
+            .cancelled?.toVoidedComanda()
     }
 
     override suspend fun updateComandaNotes(comandaId: Int, notes: String): AppResult<Unit> = apiCall {
@@ -381,9 +383,10 @@ class KitchenRepositoryImpl @Inject constructor(
         return failure ?: AppResult.Success(Unit)
     }
 
-    override suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int?): AppResult<Unit> = apiCall(ErrorFlow.VOID_REFUND) {
+    override suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int?): AppResult<VoidedComanda?> = apiCall(ErrorFlow.VOID_REFUND) {
         tenantRetrofitProvider.create<RestaurantApi>()
             .cancelComanda(comandaId, CancelComandaRequestDto(reason = reason.trim(), pin = pin.trim(), quantity = quantity))
+            .cancelled?.toVoidedComanda()
     }
 }
 

@@ -82,6 +82,7 @@ class PrinterPreferencesStore @Inject constructor(
                 ComandaComboDisplay.PRODUCTS -> "products"
             }
             prefs[Keys.OPEN_CASH_DRAWER_DOC] = settings.openCashDrawerOnDocument
+            prefs[Keys.PRINT_VOID_COMANDAS] = settings.printVoidComandas
             prefs[Keys.DOCUMENT_LOGO_SIZE] = when (settings.documentLogoSize) {
                 LogoSize.SMALL -> "small"
                 LogoSize.MEDIUM -> "medium"
@@ -174,6 +175,7 @@ class PrinterPreferencesStore @Inject constructor(
                 }
             },
             openCashDrawerOnDocument = this[Keys.OPEN_CASH_DRAWER_DOC] ?: false,
+            printVoidComandas = this[Keys.PRINT_VOID_COMANDAS] ?: false,
             documentLogoSize = when (this[Keys.DOCUMENT_LOGO_SIZE]) {
                 "small" -> LogoSize.SMALL
                 "large" -> LogoSize.LARGE
@@ -257,6 +259,7 @@ class PrinterPreferencesStore @Inject constructor(
          */
         val COMANDA_GROUP_COMBOS_LEGACY = booleanPreferencesKey("comanda_group_combos")
         val OPEN_CASH_DRAWER_DOC = booleanPreferencesKey("open_cash_drawer_on_document")
+        val PRINT_VOID_COMANDAS = booleanPreferencesKey("print_void_comandas")
         val DOCUMENT_LOGO_SIZE = stringPreferencesKey("document_logo_size")
         val DELIVERY_MODE = stringPreferencesKey("print_delivery_mode")
         val PRINT_SERVER_JSON = stringPreferencesKey("print_server_json")

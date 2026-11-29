@@ -7,6 +7,15 @@ data class ComandaItem(
     val modifierLines: List<String> = emptyList(),
 )
 
+/**
+ * Variante «anulación» de la comanda: misma cabecera y formato, con «ANULACION» como título, las
+ * cantidades en negativo y el motivo y quién anuló al pie. Igual que Tauri (buildComandaEscPos).
+ */
+data class ComandaVoidInfo(
+    val reason: String,
+    val cancelledBy: String? = null,
+)
+
 data class ComandaPrintInput(
     val tableName: String? = null,
     val orderNumber: Int? = null,
@@ -14,6 +23,8 @@ data class ComandaPrintInput(
     val items: List<ComandaItem>,
     val paperWidth: PaperWidthMm = PaperWidthMm.W80,
     val textSize: ComandaTextSize = ComandaTextSize.DEFAULT,
+    /** Presente = comanda de anulación. */
+    val voidInfo: ComandaVoidInfo? = null,
 )
 
 /** Port de buildComandaEscPos — printers.service.ts */
@@ -29,7 +40,7 @@ object ComandaLayoutBuilder {
         b.align(EscPosAlign.CENTER)
         b.bold(true)
         b.size(layout.titleMul.first, layout.titleMul.second)
-        b.line("COMANDA")
+        b.line(if (input.voidInfo != null) "** ANULACION **" else "COMANDA")
         b.bold(false)
         b.size(1, 1)
 
@@ -50,7 +61,7 @@ object ComandaLayoutBuilder {
         b.divider(cols)
 
         for (item in input.items) {
-            val qty = formatQty(item.quantity)
+            val qty = (if (input.voidInfo != null) "-" else "") + formatQty(item.quantity)
             val head = "${qty}x "
             val wrapped = EscPosTextUtils.wrapText(
                 item.productName.trim(),
@@ -83,6 +94,13 @@ object ComandaLayoutBuilder {
         }
 
         b.divider(cols)
+        input.voidInfo?.let { v ->
+            EscPosTextUtils.wrapText("MOTIVO: ${v.reason.trim().ifEmpty { "-" }}", cols).forEach { b.line(it) }
+            v.cancelledBy?.trim()?.takeIf { it.isNotEmpty() }?.let { by ->
+                EscPosTextUtils.wrapText("ANULO: $by", cols).forEach { b.line(it) }
+            }
+            b.divider(cols)
+        }
         b.line()
         b.line()
         b.cutPartial()

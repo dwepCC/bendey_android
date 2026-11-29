@@ -59,6 +59,7 @@ data class PrinterTestUiState(
     val comandaTextSize: ComandaTextSize = ComandaTextSize.DEFAULT,
     val comandaComboDisplay: ComandaComboDisplay = ComandaComboDisplay.DETAILED,
     val openCashDrawerOnDocument: Boolean = false,
+    val printVoidComandas: Boolean = false,
     val documentLogoSize: LogoSize = LogoSize.MEDIUM,
     val autoPrintComandas: Boolean = true,
     val autoPrintDocuments: Boolean = true,
@@ -104,6 +105,7 @@ class PrinterTestViewModel @Inject constructor(
                     documentLogoSize = cachedSettings.documentLogoSize,
                     comandaComboDisplay = cachedSettings.comandaComboDisplay,
                     openCashDrawerOnDocument = cachedSettings.openCashDrawerOnDocument,
+                    printVoidComandas = cachedSettings.printVoidComandas,
                 )
             }
             applySlotToUi(cachedSettings, PrinterSlot.COMANDAS, editingAreaKey = null)
@@ -194,6 +196,12 @@ class PrinterTestViewModel @Inject constructor(
     fun setOpenCashDrawerOnDocument(enabled: Boolean) {
         _uiState.update { it.copy(openCashDrawerOnDocument = enabled) }
         cachedSettings = cachedSettings.copy(openCashDrawerOnDocument = enabled)
+        viewModelScope.launch { printerPreferencesStore.save(cachedSettings) }
+    }
+
+    fun setPrintVoidComandas(enabled: Boolean) {
+        _uiState.update { it.copy(printVoidComandas = enabled) }
+        cachedSettings = cachedSettings.copy(printVoidComandas = enabled)
         viewModelScope.launch { printerPreferencesStore.save(cachedSettings) }
     }
 

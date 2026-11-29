@@ -25,8 +25,8 @@ interface PosRepository {
     suspend fun listOpenOrders(): AppResult<List<OpenOrderSummary>>
     /** [confirmServed] = true reenvía la anulación aceptando perder platos ya servidos (409 SESSION_HAS_SERVED_ITEMS). */
     suspend fun cancelSession(sessionId: Int, reason: String, pin: String, confirmServed: Boolean = false): AppResult<Unit>
-    /** [quantity]: unidades a anular; null = la línea completa. */
-    suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int? = null): AppResult<Unit>
+    /** [quantity]: unidades a anular; null = la línea completa. Devuelve la línea anulada (null con un backend anterior). */
+    suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int? = null): AppResult<com.bendey.restaurant.core.domain.billing.VoidedComanda?>
     suspend fun updateComandaNotes(comandaId: Int, notes: String): AppResult<Unit>
     suspend fun markTableOrderPrinted(tableOrderId: Int): AppResult<Unit>
     suspend fun getPrecuenta(sessionId: Int): AppResult<PrecuentaData>
@@ -90,6 +90,6 @@ interface KitchenRepository {
      * (404/405), cae a un PUT por comanda.
      */
     suspend fun updateOrderComandasStatus(orderId: Int?, comandaIds: List<Int>, status: ComandaStatus): AppResult<Unit>
-    /** [quantity]: unidades a anular; null = la línea completa. */
-    suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int? = null): AppResult<Unit>
+    /** [quantity]: unidades a anular; null = la línea completa. Devuelve la línea anulada (null con un backend anterior). */
+    suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int? = null): AppResult<com.bendey.restaurant.core.domain.billing.VoidedComanda?>
 }

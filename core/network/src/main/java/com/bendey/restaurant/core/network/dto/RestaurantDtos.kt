@@ -148,6 +148,13 @@ data class CancelComandaRequestDto(
     val quantity: Int? = null,
 )
 
+/** Respuesta de anular: `cancelled` es la línea anulada (un backend anterior no la manda). */
+@Serializable
+data class CancelComandaResponseDto(
+    val success: Boolean = false,
+    val cancelled: kotlinx.serialization.json.JsonObject? = null,
+)
+
 @Serializable
 data class OpenOrderSummaryDto(
     val id: Int,
