@@ -104,7 +104,7 @@ fun PosSentOrdersSection(
                             contentDescription = "Editar notas",
                             tint = BendeyColors.Primary,
                         )
-                        if (canAnularComanda) {
+                        if (canAnularComanda && com.bendey.restaurant.core.domain.billing.VoidComandas.canVoid(comanda)) {
                             BendeyCompactIconButton(
                                 onClick = { onVoidComanda(comanda) },
                                 icon = Icons.Default.Delete,

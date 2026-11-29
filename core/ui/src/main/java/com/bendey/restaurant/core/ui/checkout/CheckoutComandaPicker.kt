@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +34,7 @@ import com.bendey.restaurant.core.domain.billing.TaxConfig
 import com.bendey.restaurant.core.domain.billing.SplitUnits
 import com.bendey.restaurant.core.domain.billing.comandaPayableTotal
 import com.bendey.restaurant.core.domain.restaurant.SessionComandaSummary
+import com.bendey.restaurant.core.ui.components.UnitStepper
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -145,6 +144,7 @@ fun CheckoutComandaPicker(
                             if (checked && onBillQuantityChange != null && SplitUnits.canSplit(row.comanda)) {
                                 // Fuera del Checkbox: tocar el selector no desmarca la línea.
                                 UnitStepper(
+                                    verb = "Cobrar",
                                     value = SplitUnits.billQuantity(row.comanda, billQuantities),
                                     max = row.comanda.quantity,
                                     name = row.comanda.productName,
@@ -226,22 +226,5 @@ fun CheckoutComandaPicker(
                 }
             }
         }
-    }
-}
-
-/** «− 1 de 3 +»: cuántas unidades de la línea se cobran ahora (las demás quedan pendientes). */
-@Composable
-private fun UnitStepper(value: Double, max: Double, name: String, onChange: (Int) -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onChange((kotlin.math.ceil(value).toInt() - 1).coerceAtLeast(1)) }, enabled = value > 1.0) {
-                Icon(Icons.Default.Remove, contentDescription = "Cobrar una unidad menos de $name")
-            }
-            Text(SplitUnits.qtyLabel(value), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = { onChange((value + 1).coerceAtMost(max).let { kotlin.math.ceil(it).toInt() }) }, enabled = value < max) {
-                Icon(Icons.Default.Add, contentDescription = "Cobrar una unidad más de $name")
-            }
-        }
-        Text("de ${SplitUnits.qtyLabel(max)}", style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant)
     }
 }

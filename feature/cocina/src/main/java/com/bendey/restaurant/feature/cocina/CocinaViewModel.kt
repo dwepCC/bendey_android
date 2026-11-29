@@ -71,6 +71,8 @@ data class CocinaUiState(
     val voidItem: KitchenItem? = null,
     val voidReason: String = "",
     val voidPin: String = "",
+    /** Unidades a anular de [voidItem] (1…N); 1 por defecto cuando el ítem tiene varias. */
+    val voidUnits: Int = 1,
     val voidSubmitting: Boolean = false,
     val error: String? = null,
     val canAnularComanda: Boolean = false,
@@ -280,13 +282,18 @@ class CocinaViewModel @Inject constructor(
     fun openVoidItem(item: KitchenItem) {
         if (!_uiState.value.canAnularComanda) return
         _uiState.update {
-            it.copy(voidItem = item, voidReason = "", voidPin = "", error = null)
+            it.copy(voidItem = item, voidReason = "", voidPin = "", voidUnits = 1, error = null)
         }
     }
 
     fun dismissVoidDialog() {
         if (_uiState.value.voidSubmitting) return
-        _uiState.update { it.copy(voidItem = null, voidReason = "", voidPin = "") }
+        _uiState.update { it.copy(voidItem = null, voidReason = "", voidPin = "", voidUnits = 1) }
+    }
+
+    fun setVoidUnits(units: Int) {
+        val item = _uiState.value.voidItem ?: return
+        _uiState.update { it.copy(voidUnits = units.coerceIn(1, com.bendey.restaurant.core.domain.billing.VoidComandas.maxUnits(item.quantity))) }
     }
 
     fun setVoidReason(reason: String) {
@@ -308,7 +315,9 @@ class CocinaViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(voidSubmitting = true, error = null) }
-            when (val result = kitchenRepository.cancelComanda(item.id, reason, pin)) {
+            when (val result = kitchenRepository.cancelComanda(
+                item.id, reason, pin, com.bendey.restaurant.core.domain.billing.VoidComandas.quantityParam(item.quantity, state.voidUnits),
+            )) {
                 is AppResult.Success -> {
                     refresh()
                     _uiState.update {

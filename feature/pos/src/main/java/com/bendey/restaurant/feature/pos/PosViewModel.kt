@@ -27,6 +27,7 @@ import com.bendey.restaurant.core.domain.billing.BillingRepository
 import com.bendey.restaurant.core.domain.billing.CheckoutDiscountMode
 import com.bendey.restaurant.core.domain.billing.CheckoutMeta
 import com.bendey.restaurant.core.domain.billing.CheckoutPaymentDraft
+import com.bendey.restaurant.core.domain.billing.VoidComandas
 import com.bendey.restaurant.core.domain.billing.calcCheckoutDiscountAmount
 import com.bendey.restaurant.core.domain.billing.calcPayableTotalWithServiceCharge
 import com.bendey.restaurant.core.domain.billing.calcServiceChargePreview
@@ -203,6 +204,8 @@ data class PosUiState(
     val voidTarget: PosVoidTarget? = null,
     val voidReason: String = "",
     val voidPin: String = "",
+    /** Unidades a anular cuando el objetivo es una línea con varias (1…N); 1 por defecto. */
+    val voidUnits: Int = 1,
     val voidSubmitting: Boolean = false,
     /** Texto del servidor (cuántos platos) cuando anular exige confirmar «Anular igual». */
     val servedItemsPrompt: String? = null,
@@ -1277,13 +1280,18 @@ class PosViewModel @Inject constructor(
     fun openVoidComanda(comanda: SessionComandaSummary) {
         if (!_uiState.value.canAnularComanda) return
         _uiState.update {
-            it.copy(voidTarget = PosVoidTarget.Comanda(comanda), voidReason = "", voidPin = "", error = null)
+            it.copy(voidTarget = PosVoidTarget.Comanda(comanda), voidReason = "", voidPin = "", voidUnits = 1, error = null)
         }
     }
 
     fun dismissVoidDialog() {
         if (_uiState.value.voidSubmitting) return
-        _uiState.update { it.copy(voidTarget = null, voidReason = "", voidPin = "") }
+        _uiState.update { it.copy(voidTarget = null, voidReason = "", voidPin = "", voidUnits = 1) }
+    }
+
+    fun setVoidUnits(units: Int) {
+        val comanda = (_uiState.value.voidTarget as? PosVoidTarget.Comanda)?.comanda ?: return
+        _uiState.update { it.copy(voidUnits = units.coerceIn(1, VoidComandas.maxUnits(comanda.quantity))) }
     }
 
     fun setVoidReason(reason: String) {
@@ -1318,7 +1326,9 @@ class PosViewModel @Inject constructor(
             _uiState.update { it.copy(voidSubmitting = true, error = null) }
             val result = when (val target = state.voidTarget) {
                 is PosVoidTarget.PendingOrder -> posRepository.cancelSession(target.order.id, reason, pin, confirmServed)
-                is PosVoidTarget.Comanda -> posRepository.cancelComanda(target.comanda.id, reason, pin)
+                is PosVoidTarget.Comanda -> posRepository.cancelComanda(
+                    target.comanda.id, reason, pin, VoidComandas.quantityParam(target.comanda.quantity, state.voidUnits),
+                )
                 null -> AppResult.Error("Sin objetivo")
             }
             when (result) {

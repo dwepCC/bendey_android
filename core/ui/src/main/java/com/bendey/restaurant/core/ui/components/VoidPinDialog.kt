@@ -2,6 +2,8 @@ package com.bendey.restaurant.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +26,14 @@ fun VoidPinDialog(
     loading: Boolean,
     error: String? = null,
     confirmLabel: String = "Anular",
+    /**
+     * Anular por unidades: con [unitsMax] ≥ 2 y [onUnitsChange] se muestra «Unidades a anular» (1…unitsMax).
+     * Sin ellos el diálogo es el de siempre (anula la línea completa).
+     */
+    units: Int = 1,
+    unitsMax: Int = 0,
+    unitsName: String = "",
+    onUnitsChange: ((Int) -> Unit)? = null,
     onReasonChange: (String) -> Unit,
     onPinChange: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -48,6 +58,22 @@ fun VoidPinDialog(
             }
             description?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
+            }
+            if (onUnitsChange != null && unitsMax >= 2) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Unidades a anular", style = MaterialTheme.typography.bodyMedium)
+                    UnitStepper(
+                        value = units.toDouble(),
+                        max = unitsMax.toDouble(),
+                        name = unitsName,
+                        verb = "Anular",
+                        onChange = onUnitsChange,
+                    )
+                }
             }
             BendeyTextField(
                 value = reason,

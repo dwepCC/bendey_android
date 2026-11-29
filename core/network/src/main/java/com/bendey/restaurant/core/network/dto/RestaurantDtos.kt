@@ -144,6 +144,8 @@ data class CancelSessionRequestDto(
 data class CancelComandaRequestDto(
     val reason: String,
     val pin: String,
+    /** Unidades a anular (1…N-1). Null = la línea completa, lo de siempre. */
+    val quantity: Int? = null,
 )
 
 @Serializable

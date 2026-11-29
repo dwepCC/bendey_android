@@ -221,6 +221,10 @@ fun CocinaScreen(
         onPinChange = viewModel::setVoidPin,
         onDismiss = viewModel::dismissVoidDialog,
         onConfirm = viewModel::confirmVoid,
+        units = state.voidUnits,
+        unitsMax = voidItem?.let { com.bendey.restaurant.core.domain.billing.VoidComandas.maxUnits(it.quantity) }?.takeIf { it >= 2 } ?: 0,
+        unitsName = voidItem?.productName.orEmpty(),
+        onUnitsChange = viewModel::setVoidUnits,
     )
 }
 

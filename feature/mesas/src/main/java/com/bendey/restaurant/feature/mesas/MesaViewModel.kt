@@ -31,6 +31,7 @@ import com.bendey.restaurant.core.domain.billing.CheckoutPaymentDraft
 import com.bendey.restaurant.core.domain.billing.ComandaCheckoutRow
 import com.bendey.restaurant.core.domain.billing.partitionComandasFromSession
 import com.bendey.restaurant.core.domain.billing.SplitUnits
+import com.bendey.restaurant.core.domain.billing.VoidComandas
 import com.bendey.restaurant.core.domain.billing.sumComandasPayableTotal
 import com.bendey.restaurant.core.domain.billing.TaxConfig
 import com.bendey.restaurant.core.domain.billing.resolveTaxRatePercent
@@ -181,6 +182,8 @@ data class MesaUiState(
     val voidComanda: SessionComandaSummary? = null,
     val voidReason: String = "",
     val voidPin: String = "",
+    /** Unidades a anular de [voidComanda] (1…N); 1 por defecto cuando la línea tiene varias. */
+    val voidUnits: Int = 1,
     val voidSubmitting: Boolean = false,
     val comandaNoteTarget: SessionComandaSummary? = null,
     val comandaNoteText: String = "",
@@ -821,13 +824,18 @@ class MesaViewModel @Inject constructor(
     fun openVoidComanda(comanda: SessionComandaSummary) {
         if (!_uiState.value.canAnularComanda) return
         _uiState.update {
-            it.copy(voidComanda = comanda, voidReason = "", voidPin = "", error = null)
+            it.copy(voidComanda = comanda, voidReason = "", voidPin = "", voidUnits = 1, error = null)
         }
     }
 
     fun dismissVoidDialog() {
         if (_uiState.value.voidSubmitting) return
-        _uiState.update { it.copy(voidComanda = null, voidReason = "", voidPin = "") }
+        _uiState.update { it.copy(voidComanda = null, voidReason = "", voidPin = "", voidUnits = 1) }
+    }
+
+    fun setVoidUnits(units: Int) {
+        val max = _uiState.value.voidComanda?.let { VoidComandas.maxUnits(it.quantity) } ?: return
+        _uiState.update { it.copy(voidUnits = units.coerceIn(1, max)) }
     }
 
     fun setVoidReason(reason: String) {
@@ -849,7 +857,7 @@ class MesaViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(voidSubmitting = true, error = null) }
-            when (val result = posRepository.cancelComanda(comanda.id, reason, pin)) {
+            when (val result = posRepository.cancelComanda(comanda.id, reason, pin, VoidComandas.quantityParam(comanda.quantity, state.voidUnits))) {
                 is AppResult.Success -> {
                     loadSession()
                     _uiState.update {

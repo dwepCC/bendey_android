@@ -617,6 +617,12 @@ fun PosScreen(
         onPinChange = viewModel::setVoidPin,
         onDismiss = viewModel::dismissVoidDialog,
         onConfirm = viewModel::confirmVoid,
+        units = state.voidUnits,
+        unitsMax = (voidTarget as? PosVoidTarget.Comanda)?.comanda
+            ?.takeIf { com.bendey.restaurant.core.domain.billing.VoidComandas.canVoidUnits(it) }
+            ?.let { com.bendey.restaurant.core.domain.billing.VoidComandas.maxUnits(it.quantity) } ?: 0,
+        unitsName = (voidTarget as? PosVoidTarget.Comanda)?.comanda?.productName.orEmpty(),
+        onUnitsChange = viewModel::setVoidUnits,
     )
 
     state.servedItemsPrompt?.let { message ->

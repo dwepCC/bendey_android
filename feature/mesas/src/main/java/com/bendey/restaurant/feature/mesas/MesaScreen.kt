@@ -85,7 +85,7 @@ import com.bendey.restaurant.core.domain.restaurant.PosProduct
 import com.bendey.restaurant.core.domain.restaurant.SessionComandaSummary
 import com.bendey.restaurant.core.domain.restaurant.SessionOrderSummary
 import com.bendey.restaurant.core.domain.billing.TaxConfig
-import com.bendey.restaurant.core.domain.billing.isComandaBillable
+import com.bendey.restaurant.core.domain.billing.VoidComandas
 import com.bendey.restaurant.core.domain.billing.resolveTaxRatePercent
 import com.bendey.restaurant.core.ui.checkout.CheckoutDetailModeControl
 import com.bendey.restaurant.core.ui.checkout.CheckoutSplitBillControl
@@ -567,6 +567,10 @@ fun MesaScreen(
         onPinChange = viewModel::setVoidPin,
         onDismiss = viewModel::dismissVoidDialog,
         onConfirm = viewModel::confirmVoidComanda,
+        units = state.voidUnits,
+        unitsMax = voidComanda?.takeIf { VoidComandas.canVoidUnits(it) }?.let { VoidComandas.maxUnits(it.quantity) } ?: 0,
+        unitsName = voidComanda?.productName.orEmpty(),
+        onUnitsChange = viewModel::setVoidUnits,
     )
 
     ManualProductDialog(
@@ -1047,7 +1051,7 @@ private fun OrdersSection(
                             contentDescription = "Editar notas",
                             tint = BendeyColors.Primary,
                         )
-                        if (canAnularComanda && comanda.isComandaBillable()) {
+                        if (canAnularComanda && VoidComandas.canVoid(comanda)) {
                             BendeyCompactIconButton(
                                 onClick = { onVoidComanda(comanda) },
                                 icon = Icons.Default.Delete,

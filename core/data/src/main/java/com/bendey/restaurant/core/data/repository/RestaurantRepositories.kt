@@ -125,9 +125,9 @@ class PosRepositoryImpl @Inject constructor(
             .cancelSession(sessionId, CancelSessionRequestDto(reason = reason.trim(), pin = pin.trim(), confirmServed = confirmServed.takeIf { it }))
     }
 
-    override suspend fun cancelComanda(comandaId: Int, reason: String, pin: String): AppResult<Unit> = apiCall(ErrorFlow.VOID_REFUND) {
+    override suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int?): AppResult<Unit> = apiCall(ErrorFlow.VOID_REFUND) {
         tenantRetrofitProvider.create<RestaurantApi>()
-            .cancelComanda(comandaId, CancelComandaRequestDto(reason = reason.trim(), pin = pin.trim()))
+            .cancelComanda(comandaId, CancelComandaRequestDto(reason = reason.trim(), pin = pin.trim(), quantity = quantity))
     }
 
     override suspend fun updateComandaNotes(comandaId: Int, notes: String): AppResult<Unit> = apiCall {
@@ -381,9 +381,9 @@ class KitchenRepositoryImpl @Inject constructor(
         return failure ?: AppResult.Success(Unit)
     }
 
-    override suspend fun cancelComanda(comandaId: Int, reason: String, pin: String): AppResult<Unit> = apiCall(ErrorFlow.VOID_REFUND) {
+    override suspend fun cancelComanda(comandaId: Int, reason: String, pin: String, quantity: Int?): AppResult<Unit> = apiCall(ErrorFlow.VOID_REFUND) {
         tenantRetrofitProvider.create<RestaurantApi>()
-            .cancelComanda(comandaId, CancelComandaRequestDto(reason = reason.trim(), pin = pin.trim()))
+            .cancelComanda(comandaId, CancelComandaRequestDto(reason = reason.trim(), pin = pin.trim(), quantity = quantity))
     }
 }
 
