@@ -163,6 +163,8 @@ object RemotePrintCode {
     const val QUEUE_UNAVAILABLE = "queue_unavailable"
     const val HTTP = "http_error"
     const val NOT_CONFIGURED = "not_configured"
+    /** La PC no conoce ese tipo de trabajo (404): tiene una versión anterior de Bendey Resto. */
+    const val UNSUPPORTED = "unsupported"
 }
 
 /**

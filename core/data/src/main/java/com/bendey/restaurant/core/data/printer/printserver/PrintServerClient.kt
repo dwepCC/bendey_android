@@ -158,6 +158,13 @@ class PrintServerClient @Inject constructor(
         return@withContext try {
             client.newCall(builder.build()).execute().use { response ->
                 val raw = response.body?.string().orEmpty()
+                // 404 = esa PC no tiene la ruta (versión anterior). No se reintenta: no va a aparecer.
+                if (response.code == 404) {
+                    return@use RemotePrintResult.Error(
+                        "El servidor de impresión no admite este trabajo; actualice Bendey Resto en la PC",
+                        RemotePrintCode.UNSUPPORTED,
+                    )
+                }
                 if (raw.isBlank()) {
                     return@use if (response.isSuccessful) {
                         RemotePrintResult.Success

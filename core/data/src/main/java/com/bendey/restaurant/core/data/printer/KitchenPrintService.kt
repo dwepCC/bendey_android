@@ -9,9 +9,11 @@ import com.bendey.restaurant.core.data.kitchen.consolidateComboLinesForPrint
 import com.bendey.restaurant.core.data.kitchen.flattenComboLinesToProducts
 import com.bendey.restaurant.core.data.kitchen.groupLinesByPreparationArea
 import com.bendey.restaurant.core.data.kitchen.toPrintItem
+import com.bendey.restaurant.core.domain.print.RemotePrintCode
 import com.bendey.restaurant.core.data.printer.printserver.PrintDeliveryMode
 import com.bendey.restaurant.core.data.printer.printserver.PrintServerClient
 import com.bendey.restaurant.core.data.printer.printserver.PrintServerConnectionManager
+import com.bendey.restaurant.core.data.printer.printserver.RemotePrintResult
 import com.bendey.restaurant.core.data.printer.printserver.toPrintOutcome
 import com.bendey.restaurant.core.domain.print.PrintOutcome
 import com.bendey.restaurant.core.domain.print.PrintStatus
@@ -253,7 +255,11 @@ class KitchenPrintService @Inject constructor(
         val settings = printerPreferencesStore.settings.first()
         if (settings.deliveryMode == PrintDeliveryMode.SERVER) {
             val server = printServerConnectionManager.resolveServer(settings) ?: return PrintOutcome.NotConfigured
-            return printServerClient.printComandaVoid(server, voided, reason, cancelledBy).toPrintOutcome()
+            val result = printServerClient.printComandaVoid(server, voided, reason, cancelledBy)
+            // PC con una versión anterior: no conoce la comanda de anulación. Es como tenerla apagada,
+            // no un fallo que haya que avisar en cada anulación.
+            if (result is RemotePrintResult.Error && result.code == RemotePrintCode.UNSUPPORTED) return null
+            return result.toPrintOutcome()
         }
         if (!settings.printVoidComandas || !settings.isComandaPrintReady()) return null
         return printLocalByArea(
