@@ -55,7 +55,7 @@ fun PosSentOrdersSection(
             .background(BendeyColors.WarningContainer.copy(alpha = 0.35f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        val itemCount = orders.sumOf { order -> order.comandas.sumOf { it.quantity.toInt() } }
+        val itemCount = orders.sumOf { order -> order.comandas.filter { it.cancelledAt == null }.sumOf { it.quantity.toInt() } }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

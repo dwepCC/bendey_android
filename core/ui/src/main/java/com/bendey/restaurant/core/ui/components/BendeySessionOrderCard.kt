@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bendey.restaurant.core.designsystem.components.BendeyManagementCard
@@ -85,6 +86,9 @@ fun BendeySessionOrderCard(
                 }
             }
             order.comandas.forEach { comanda ->
+              // Una línea anulada queda con estado «entregada» en el backend (para que salga de cocina):
+              // sin esta marca se leía como un plato servido. Se muestra tachada y «Anulado».
+              val anulada = comanda.cancelledAt != null
               Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -97,12 +101,13 @@ fun BendeySessionOrderCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BendeyColors.OnSurface,
+                        color = if (anulada) BendeyColors.OnSurfaceVariant else BendeyColors.OnSurface,
+                        textDecoration = if (anulada) TextDecoration.LineThrough else null,
                     )
-                    comandaActions(comanda)
+                    if (!anulada) comandaActions(comanda)
                     BendeyStatusChip(
-                        label = comanda.status.label,
-                        accentColor = comanda.status.accentColor(),
+                        label = if (anulada) "Anulado" else comanda.status.label,
+                        accentColor = if (anulada) BendeyColors.Error else comanda.status.accentColor(),
                     )
                 }
                 // Qué lleva el combo. Sin esto la ronda dice «1× MENU DEL DIA» y el mozo tiene que

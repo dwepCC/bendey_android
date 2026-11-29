@@ -259,7 +259,7 @@ fun MesaScreen(
                             if (orders.isNotEmpty()) {
                                 SentOrdersQuickAccess(
                                     orderCount = orders.size,
-                                    itemCount = orders.sumOf { order -> order.comandas.sumOf { it.quantity.toInt() } },
+                                    itemCount = orders.sumOf { order -> order.comandas.filter { it.cancelledAt == null }.sumOf { it.quantity.toInt() } },
                                     onClick = { showOrdersSheet = true },
                                     modifier = Modifier.padding(
                                         horizontal = BendeySpacing.sm,
@@ -500,7 +500,7 @@ fun MesaScreen(
                 if (orders.isNotEmpty()) {
                     SentOrdersQuickAccess(
                         orderCount = orders.size,
-                        itemCount = orders.sumOf { order -> order.comandas.sumOf { it.quantity.toInt() } },
+                        itemCount = orders.sumOf { order -> order.comandas.filter { it.cancelledAt == null }.sumOf { it.quantity.toInt() } },
                         onClick = {
                             showCartSheet = false
                             showOrdersSheet = true
@@ -990,7 +990,7 @@ private fun OrdersSection(
             }
             return@Column
         }
-        val itemCount = orders.sumOf { order -> order.comandas.sumOf { it.quantity.toInt() } }
+        val itemCount = orders.sumOf { order -> order.comandas.filter { it.cancelledAt == null }.sumOf { it.quantity.toInt() } }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
