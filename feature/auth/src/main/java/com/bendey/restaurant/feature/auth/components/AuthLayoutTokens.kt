@@ -11,7 +11,6 @@ internal object AuthLayoutTokens {
     val homeContentMaxWidth = 720.dp
     val loginFormMaxWidth = 420.dp
     val pinFormMaxWidth = 360.dp
-    val stationGridMinCell = 168.dp
 
     val iconContainerProminent = BendeySpacing.touchTarget + 8.dp
     val iconContainerStandard = BendeySpacing.touchTarget + 4.dp

@@ -154,7 +154,8 @@ fun HomeScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
+            // En tablet el bloque va centrado en la pantalla: arriba dejaba media pantalla vacía.
+            contentAlignment = if (isExpanded) Alignment.Center else Alignment.TopCenter,
         ) {
             Column(
                 modifier = Modifier
@@ -207,12 +208,26 @@ fun HomeScreen(
                         }
                     }
                 }
-                BendeyLazyVerticalGrid(
-                    columns = if (isExpanded) {
-                        GridCells.Adaptive(minSize = AuthLayoutTokens.stationGridMinCell)
-                    } else {
-                        GridCells.Fixed(2)
-                    },
+                if (isExpanded) {
+                    // Tablet: todas las estaciones en una fila. Con la grilla adaptativa entraban 3 por
+                    // fila y «Delivery» quedaba sola abajo.
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
+                    ) {
+                        stations.forEachIndexed { index, card ->
+                            Box(modifier = Modifier.weight(1f)) {
+                                BendeyExpressiveReveal(index = index + 4) {
+                                    StationAccessCard(
+                                        card = card,
+                                        onClick = { onPinStation(card.station) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else BendeyLazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
                     modifier = Modifier.weight(1f),
                     state = rememberLazyGridState(),
                     contentPadding = PaddingValues(bottom = BendeySpacing.xs),
