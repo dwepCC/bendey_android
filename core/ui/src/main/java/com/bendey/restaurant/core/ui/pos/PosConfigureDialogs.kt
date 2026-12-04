@@ -30,6 +30,7 @@ import com.bendey.restaurant.core.domain.pos.calcUnitPriceWithModifiers
 import com.bendey.restaurant.core.domain.pos.canDecrease
 import com.bendey.restaurant.core.domain.pos.canIncrease
 import com.bendey.restaurant.core.domain.pos.formatSlotQuantityStatus
+import com.bendey.restaurant.core.domain.pos.modifierQuantityStatus
 import com.bendey.restaurant.core.domain.pos.selectionPickQuantity
 import com.bendey.restaurant.core.domain.restaurant.PosProduct
 import com.bendey.restaurant.core.ui.components.BendeyFormDialog
@@ -161,6 +162,7 @@ fun ComboConfigureDialog(
     componentProductNames: Map<Int, String> = emptyMap(),
     componentPresentations: Map<Int, List<ProductPresentation>> = emptyMap(),
     onToggleComponentModifier: (Int, ModifierGroup, Int) -> Unit = { _, _, _ -> },
+    onSetComponentModifierQuantity: (Int, ModifierGroup, Int, Int) -> Unit = { _, _, _, _ -> },
     onSelectComponentPresentation: (Int, ProductPresentation) -> Unit = { _, _ -> },
     onToggleSlot: (ComboSlot, Int) -> Unit,
     onSetSlotQuantity: (ComboSlot, Int, Int) -> Unit = { _, _, _ -> },
@@ -278,17 +280,40 @@ fun ComboConfigureDialog(
                             color = BendeyColors.OnSurfaceVariant,
                         )
                     }
+                    val chosen = componentModifiers[productId].orEmpty()
+                    modifierQuantityStatus(group, chosen)?.let { status ->
+                        Text(
+                            text = "${status.units} / ${status.target} unidades" +
+                                if (status.complete) " · ✓ Completo" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (status.complete) BendeyColors.Success else BendeyColors.WarningText,
+                        )
+                    }
                     group.options.forEach { opt ->
                         val optionId = opt.id ?: return@forEach
-                        val picked = componentModifiers[productId]?.any {
-                            it.type == "modifier" && it.optionId == optionId
-                        } == true
-                        val extra = if (opt.extraPrice > 0) " (+${currency.format(opt.extraPrice)})" else ""
-                        ConfigureSelectionChip(
-                            label = "${opt.name}$extra",
-                            selected = picked,
-                            onClick = { onToggleComponentModifier(productId, group, optionId) },
-                        )
+                        val entry = chosen.firstOrNull { it.type == "modifier" && it.optionId == optionId }
+                        // Grupo por cantidades («3 anticuchos a elegir»): − / + como en un plato suelto.
+                        // Con botones de marcar cada opción valía 1 y nunca se llegaba al mínimo de
+                        // unidades que exige el servidor (elbraserito, COMBO MIX, 4-dic).
+                        if (group.selectionMode == ModifierSelectionMode.QUANTITY) {
+                            val qty = entry?.quantity ?: 0
+                            ConfigureQuantityOptionRow(
+                                name = opt.name,
+                                extraPriceLabel = if (opt.extraPrice > 0) "(+${currency.format(opt.extraPrice)})" else null,
+                                quantity = qty,
+                                onDecrease = { onSetComponentModifierQuantity(productId, group, optionId, qty - 1) },
+                                onIncrease = { onSetComponentModifierQuantity(productId, group, optionId, qty + 1) },
+                                decreaseEnabled = qty > 0,
+                                increaseEnabled = true,
+                            )
+                        } else {
+                            val extra = if (opt.extraPrice > 0) " (+${currency.format(opt.extraPrice)})" else ""
+                            ConfigureSelectionChip(
+                                label = "${opt.name}$extra",
+                                selected = entry != null,
+                                onClick = { onToggleComponentModifier(productId, group, optionId) },
+                            )
+                        }
                     }
                 }
             }

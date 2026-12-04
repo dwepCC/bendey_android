@@ -363,6 +363,7 @@ fun MesaScreen(
             componentProductNames = cfg.componentProductNames,
             componentPresentations = cfg.componentPresentations,
             onToggleComponentModifier = viewModel::toggleComboComponentModifier,
+            onSetComponentModifierQuantity = viewModel::setComboComponentModifierQuantity,
             onSelectComponentPresentation = viewModel::selectComboComponentPresentation,
             onToggleSlot = viewModel::toggleComboSlot,
             onSetSlotQuantity = viewModel::setComboSlotQuantity,

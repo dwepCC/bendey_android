@@ -254,16 +254,57 @@ fun validateModifierSelection(
         val picked = selected.count { it.type == "variant" }
         if (picked != 1) return "Elige una presentación del producto"
     }
+    return validateExtraGroups(extraGroups, selected)
+}
+
+/**
+ * Extras de cada plato de un combo, con las mismas reglas que un plato suelto. Antes no se validaban
+ * en la app y el error salía recién al mandar la comanda (elbraserito, COMBO MIX, 4-dic).
+ * Solo revisa los platos cuyos grupos ya se cargaron: el servidor sigue siendo la última palabra.
+ */
+fun validateComboComponentModifiers(
+    groupsByProduct: Map<Int, List<ModifierGroup>>,
+    selectedByProduct: Map<Int, List<CartModifierEntry>>,
+    productNames: Map<Int, String>,
+): String? {
+    for ((productId, groups) in groupsByProduct) {
+        val error = validateExtraGroups(groups, selectedByProduct[productId].orEmpty()) ?: continue
+        val name = productNames[productId] ?: "Producto #$productId"
+        return "$name: $error"
+    }
+    return null
+}
+
+/** Unidades elegidas y meta de un grupo por cantidad, para el contador «1 / 3 unidades». */
+data class ModifierQuantityStatus(val units: Int, val target: Int, val complete: Boolean)
+
+fun modifierQuantityStatus(group: ModifierGroup, selected: List<CartModifierEntry>): ModifierQuantityStatus? {
+    if (group.selectionMode != ModifierSelectionMode.QUANTITY) return null
+    val units = modifierUnits(selected, group.id)
+    val min = if (group.minSelect > 0) group.minSelect else if (group.required) 1 else 0
+    val max = group.maxSelect.coerceAtLeast(0)
+    val target = if (max > 0) max else min
+    if (target <= 0) return null
+    return ModifierQuantityStatus(units, target, complete = units >= min && (max == 0 || units <= max))
+}
+
+private fun validateExtraGroups(
+    extraGroups: List<ModifierGroup>,
+    selected: List<CartModifierEntry>,
+): String? {
     for (group in extraGroups) {
         val picked = selected.filter { it.type == "modifier" && it.groupId == group.id }
         val units = modifierUnits(selected, group.id)
         val min = if (group.minSelect > 0) group.minSelect else if (group.required) 1 else 0
         val max = group.maxSelect.takeIf { it > 0 }
             ?: if (group.selectionMode == ModifierSelectionMode.SINGLE) 1 else 0
-        val countForMin = if (group.selectionMode == ModifierSelectionMode.QUANTITY) units else picked.size
-        val countForMax = if (group.selectionMode == ModifierSelectionMode.QUANTITY) units else picked.size
-        if (min > 0 && countForMin < min) return "Elige al menos $min en «${group.name}»"
-        if (max > 0 && countForMax > max) return "Máximo $max en «${group.name}»"
+        val isQuantity = group.selectionMode == ModifierSelectionMode.QUANTITY
+        val countForMin = if (isQuantity) units else picked.size
+        val countForMax = if (isQuantity) units else picked.size
+        // Mismo texto que el servidor: en un grupo por cantidad se cuentan unidades, no opciones.
+        val unidades = if (isQuantity) " unidades" else ""
+        if (min > 0 && countForMin < min) return "Elige al menos $min$unidades en «${group.name}»"
+        if (max > 0 && countForMax > max) return "Máximo $max$unidades en «${group.name}»"
         if (group.required && picked.isEmpty() && min == 0) return "Elige al menos un extra en «${group.name}»"
     }
     return null

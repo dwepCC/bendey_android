@@ -89,6 +89,7 @@ import com.bendey.restaurant.core.domain.pos.toggleSlotOption
 import com.bendey.restaurant.core.domain.pos.toOrderItemInput
 import com.bendey.restaurant.core.domain.pos.validateModifierSelection
 import com.bendey.restaurant.core.domain.pos.validateSlotSelections
+import com.bendey.restaurant.core.domain.pos.validateComboComponentModifiers
 import com.bendey.restaurant.core.domain.catalog.ProductImageRepository
 import com.bendey.restaurant.core.domain.products.ProductsRepository
 import com.bendey.restaurant.core.domain.products.toFormInput
@@ -877,6 +878,19 @@ class PosViewModel @Inject constructor(
         previewComboPrice()
     }
 
+    fun setComboComponentModifierQuantity(productId: Int, group: ModifierGroup, optionId: Int, quantity: Int) {
+        _uiState.update { state ->
+            val cfg = state.comboConfigure ?: return@update state
+            val current = cfg.componentModifiers[productId].orEmpty()
+            state.copy(
+                comboConfigure = cfg.copy(
+                    componentModifiers = cfg.componentModifiers + (productId to setOptionQuantity(current, group, optionId, quantity)),
+                    error = null,
+                ),
+            )
+        }
+        previewComboPrice()
+    }
     fun selectComboComponentPresentation(productId: Int, presentation: ProductPresentation) {
         _uiState.update { state ->
             val cfg = state.comboConfigure ?: return@update state
@@ -950,6 +964,7 @@ class PosViewModel @Inject constructor(
         val cfg = _uiState.value.comboConfigure ?: return
         val form = cfg.form
         val validation = form?.slots?.let { validateSlotSelections(it, cfg.selections) }
+            ?: validateComboComponentModifiers(cfg.componentModifierGroups, cfg.componentModifiers, cfg.componentProductNames)
         if (validation != null) {
             _uiState.update { it.copy(comboConfigure = cfg.copy(error = validation)) }
             return
