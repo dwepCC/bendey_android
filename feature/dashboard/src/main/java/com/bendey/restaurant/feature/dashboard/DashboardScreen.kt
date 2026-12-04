@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -297,10 +299,10 @@ fun DashboardScreen(
             item {
                 if (isExpanded) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sectionGap),
                     ) {
-                        SessionStatsRow(summary = dash.summary, modifier = Modifier.weight(1f))
+                        SessionStatsRow(summary = dash.summary, modifier = Modifier.weight(1f).fillMaxHeight(), stretch = true)
                         TableStatusSection(
                             summary = dash.tableSummary,
                             onVerMapa = onOpenMesas,
@@ -745,7 +747,7 @@ private fun RevenueTrendChart(
                 for (i in ySteps downTo 0) {
                     val value = yMaxLabel * i / ySteps
                     Text(
-                        text = currency.format(value).replace(",00", ""),
+                        text = compactAxisMoney(value, currency),
                         style = MaterialTheme.typography.labelSmall,
                         color = BendeyColors.OnSurfaceVariant,
                         maxLines = 1,
@@ -1003,6 +1005,8 @@ private fun CustomDateRangeDialog(
 private fun SessionStatsRow(
     summary: com.bendey.restaurant.core.domain.dashboard.DashboardSummaryBlock,
     modifier: Modifier = Modifier,
+    /** Las tarjetas toman el alto de la fila: junto a «Estado de mesas» quedaba un hueco blanco debajo. */
+    stretch: Boolean = false,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -1014,7 +1018,7 @@ private fun SessionStatsRow(
             icon = Icons.Default.CheckCircle,
             tint = BendeyColors.Success,
             bg = BendeyColors.SuccessContainer,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(if (stretch) Modifier.fillMaxHeight() else Modifier),
         )
         MiniStatChip(
             label = "Abiertos",
@@ -1022,15 +1026,15 @@ private fun SessionStatsRow(
             icon = Icons.Default.Schedule,
             tint = BendeyColors.DashboardChartAmber,
             bg = BendeyColors.WarningContainer,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(if (stretch) Modifier.fillMaxHeight() else Modifier),
         )
         MiniStatChip(
-            label = "Cancelados",
+            label = "Anulados",
             value = summary.cancelledSessions.toString(),
             icon = Icons.Default.Cancel,
             tint = BendeyColors.Error,
             bg = BendeyColors.ErrorContainer,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(if (stretch) Modifier.fillMaxHeight() else Modifier),
         )
     }
 }
@@ -1052,7 +1056,7 @@ private fun MiniStatChip(
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(BendeySpacing.sm),
+            modifier = Modifier.fillMaxHeight().padding(BendeySpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
         ) {
@@ -1066,7 +1070,7 @@ private fun MiniStatChip(
             }
             Column {
                 Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Text(label, style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -1344,4 +1348,22 @@ private fun CatalogComboStats(catalog: CatalogAnalytics, currency: NumberFormat)
             }
         }
     }
+}
+
+/**
+ * Etiqueta corta del eje Y: «S/ 1.9k», «S/ 650». Con el monto completo («S/ 1,950.00») la etiqueta
+ * no entraba en el margen del gráfico y salía cortada («S/ 1,950.(», tablet 4-dic).
+ */
+internal fun compactAxisMoney(value: Double, currency: NumberFormat): String {
+    val prefix = currency.format(0.0).takeWhile { !it.isDigit() }
+    return when {
+        value >= 1_000_000 -> prefix + trimDecimal(value / 1_000_000) + "M"
+        value >= 1_000 -> prefix + trimDecimal(value / 1_000) + "k"
+        else -> prefix + value.toLong().toString()
+    }
+}
+
+private fun trimDecimal(v: Double): String {
+    val rounded = kotlin.math.round(v * 10) / 10
+    return if (rounded == kotlin.math.floor(rounded)) rounded.toLong().toString() else rounded.toString()
 }

@@ -155,8 +155,8 @@ object AdaptiveGrid {
             BendeyAdaptiveProfile.CompactPortrait -> 140
             BendeyAdaptiveProfile.CompactLandscape -> 132
             BendeyAdaptiveProfile.MediumPortrait -> 150
-            BendeyAdaptiveProfile.MediumLandscape -> 176
-            BendeyAdaptiveProfile.Expanded -> 184
+            BendeyAdaptiveProfile.MediumLandscape -> 160
+            BendeyAdaptiveProfile.Expanded -> 168
         }
         val gap = AdaptiveSpacing.gridGap(profile).value.toInt()
         val horizontal = AdaptiveSpacing.screenHorizontal(profile).value.toInt() * 2

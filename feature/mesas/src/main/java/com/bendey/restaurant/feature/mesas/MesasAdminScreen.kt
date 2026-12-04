@@ -76,6 +76,7 @@ import com.bendey.restaurant.core.ui.layout.rememberBendeyBottomBarScrollPadding
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MesasAdminScreen(
+    onBack: (() -> Unit)? = null,
     onOpenSession: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: MesasAdminViewModel = hiltViewModel(),
@@ -86,6 +87,7 @@ fun MesasAdminScreen(
     Column(modifier = modifier.fillMaxSize()) {
         BendeyScreenToolbar(
             title = "Salón y mesas",
+            onBack = onBack,
             subtitle = "${state.filteredTables.size} mesas · ${state.floors.size} zonas",
             actions = {
                 BendeyIconButton(

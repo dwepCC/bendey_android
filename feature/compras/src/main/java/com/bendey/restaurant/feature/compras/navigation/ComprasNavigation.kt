@@ -5,8 +5,8 @@ import androidx.navigation.compose.composable
 import com.bendey.restaurant.core.navigation.BendeyRoutes
 import com.bendey.restaurant.feature.compras.ComprasScreen
 
-fun NavGraphBuilder.comprasGraph(onShowMessage: (String) -> Unit = {}) {
+fun NavGraphBuilder.comprasGraph(onShowMessage: (String) -> Unit = {}, onBack: (() -> Unit)? = null) {
     composable(BendeyRoutes.COMPRAS) {
-        ComprasScreen(onShowMessage = onShowMessage)
+        ComprasScreen(onBack = onBack, onShowMessage = onShowMessage)
     }
 }

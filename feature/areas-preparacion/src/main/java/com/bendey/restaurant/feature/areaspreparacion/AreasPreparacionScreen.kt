@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.areaspreparacion
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,7 +74,7 @@ fun AreasPreparacionScreen(
     PullToRefreshBox(
         isRefreshing = state.loading,
         onRefresh = viewModel::refresh,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.List),
     ) {
         Column(Modifier.fillMaxSize()) {
             BendeyScreenToolbar(

@@ -224,5 +224,13 @@ fun recentSessionStatusLabel(status: String): String = when (status.lowercase())
     "paid", "billed", "issued" -> "Cobrada"
     "closed" -> "Cerrada"
     "cancelled" -> "Anulada"
-    else -> status.ifBlank { "—" }
+    // Estados de cocina del pedido: «sent_to_kitchen» salía crudo en Hoy (DEMO, 4-dic).
+    "pending" -> "Pendiente"
+    "sent_to_kitchen" -> "En cocina"
+    "preparing" -> "Preparando"
+    "ready" -> "Listo"
+    "on_the_way" -> "En camino"
+    "delivered" -> "Entregado"
+    "credit" -> "Pendiente"
+    else -> status.replace('_', ' ').replaceFirstChar { it.titlecase(Locale("es", "PE")) }.ifBlank { "—" }
 }

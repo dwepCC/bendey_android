@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.productos.reportes
 
+import com.bendey.restaurant.core.ui.components.BendeyScreenToolbar
+
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
 
@@ -125,6 +127,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 fun ReportesScreen(
 
+    onBack: (() -> Unit)? = null,
+
     onShowMessage: (String) -> Unit = {},
 
     onNavigateToSubscription: () -> Unit = {},
@@ -169,15 +173,14 @@ fun ReportesScreen(
 
             Column(modifier = Modifier.fillMaxWidth()) {
 
-                Text(
+                // Mismo encabezado que el resto de pantallas de gestión, con flecha de volver (B1/B2).
+                BendeyScreenToolbar(
 
-                    text = "Reportes",
+                    title = "Reportes",
 
-                    style = MaterialTheme.typography.titleLarge,
+                    subtitle = state.tab.label,
 
-                    fontWeight = FontWeight.Bold,
-
-                    modifier = Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs),
+                    onBack = onBack,
 
                 )
 
@@ -649,6 +652,7 @@ private fun ReportFilters(
 
 ) {
 
+    val wideFilters = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     Column(
 
         modifier = Modifier
@@ -688,6 +692,11 @@ private fun ReportFilters(
                     modifier = Modifier.weight(1f),
 
                 )
+                // Tablet: los cuatro filtros del kardex en una fila; apilados la lista empezaba abajo (4-dic).
+                if (wideFilters) {
+                    BendeyTextField(value = state.productQ, onValueChange = onProductQ, label = "Buscar producto", modifier = Modifier.weight(1.4f))
+                    BendeyTextField(value = state.refNotesQ, onValueChange = onRefNotesQ, label = "Referencia o notas", modifier = Modifier.weight(1.4f))
+                }
 
             }
 
@@ -719,9 +728,9 @@ private fun ReportFilters(
 
             ReportesTab.KARDEX -> {
 
-                BendeyTextField(value = state.productQ, onValueChange = onProductQ, label = "Buscar producto")
+                if (!wideFilters) BendeyTextField(value = state.productQ, onValueChange = onProductQ, label = "Buscar producto")
 
-                BendeyTextField(value = state.refNotesQ, onValueChange = onRefNotesQ, label = "Referencia o notas")
+                if (!wideFilters) BendeyTextField(value = state.refNotesQ, onValueChange = onRefNotesQ, label = "Referencia o notas")
 
             }
 
@@ -946,7 +955,7 @@ private fun KardexList(
 
                 Text(row.productName.orEmpty(), fontWeight = FontWeight.SemiBold)
 
-                Text("${TenantDateTime.formatDateTimeOrRaw(row.createdAt)} · ${row.type} · ${row.quantity}", style = MaterialTheme.typography.bodySmall)
+                Text("${TenantDateTime.formatDateTimeOrRaw(row.createdAt)} · ${movementTypeLabel(row.type)} · ${kardexQtyLabel(row.quantity)}", style = MaterialTheme.typography.bodySmall)
 
                 Text(row.notes.orEmpty(), style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
 

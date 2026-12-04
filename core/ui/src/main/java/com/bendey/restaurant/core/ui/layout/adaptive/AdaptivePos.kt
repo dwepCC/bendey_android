@@ -160,8 +160,8 @@ object AdaptivePos {
     /** Celdas más amplias → menos columnas, mayor comodidad táctil. */
     fun productMinCellDp(profile: BendeyAdaptiveProfile): Int = when (profile) {
         BendeyAdaptiveProfile.MediumPortrait -> 150
-        BendeyAdaptiveProfile.MediumLandscape -> 200
-        BendeyAdaptiveProfile.Expanded -> 208
+        BendeyAdaptiveProfile.MediumLandscape -> 160
+        BendeyAdaptiveProfile.Expanded -> 168
         else -> 140
     }
 
@@ -172,7 +172,8 @@ object AdaptivePos {
         else -> 3
     }
 
-    fun productImageAspectRatio(profile: BendeyAdaptiveProfile): Float = 1.05f
+    /** Foto casi cuadrada en el celular; en tablet 4:3, más baja, para ver más productos por pantalla. */
+    fun productImageAspectRatio(profile: BendeyAdaptiveProfile): Float = if (profile.isCompact) 1.05f else 4f / 3f
 
     fun productGridColumns(profile: BendeyAdaptiveProfile, contentWidthDp: Int): Int {
         val minCell = productMinCellDp(profile)

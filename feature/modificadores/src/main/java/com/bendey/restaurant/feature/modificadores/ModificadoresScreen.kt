@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.modificadores
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +77,7 @@ fun ModificadoresScreen(
     PullToRefreshBox(
         isRefreshing = state.loading,
         onRefresh = viewModel::refresh,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.List),
     ) {
         Column(Modifier.fillMaxSize()) {
             BendeyScreenToolbar(

@@ -17,7 +17,7 @@ private fun fmt2(value: Double): String = String.format(Locale.US, "%.2f", value
 
 private fun fmtQty(value: Double): String = String.format(Locale.US, "%.3f", value)
 
-private fun movementTypeLabel(type: String): String = when (type.lowercase(Locale.ROOT)) {
+internal fun movementTypeLabel(type: String): String = when (type.lowercase(Locale.ROOT)) {
     "in" -> "Entrada"
     "out" -> "Salida"
     "adjustment_in" -> "Ajuste (+)"
@@ -244,3 +244,8 @@ fun exportSoldPdf(
 } catch (e: Exception) {
     fileShareService.failureFrom(e)
 }
+
+/** Cantidad del kardex en pantalla: «1» y no «1.0»; con decimales solo si los tiene («0.25»). */
+internal fun kardexQtyLabel(value: Double): String =
+    if (value == kotlin.math.floor(value)) value.toLong().toString()
+    else String.format(Locale.US, "%.3f", value).trimEnd('0').trimEnd('.')

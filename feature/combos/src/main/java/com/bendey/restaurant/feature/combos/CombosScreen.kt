@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.combos
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +47,7 @@ import com.bendey.restaurant.core.domain.copy.showsPlaceholder
 import com.bendey.restaurant.core.ui.components.BendeyQuickImageThumb
 import com.bendey.restaurant.core.ui.components.BendeyScreenToolbar
 import com.bendey.restaurant.core.ui.components.CatalogSectionNav
-import com.bendey.restaurant.core.ui.components.BendeySwitchRow
+import com.bendey.restaurant.core.designsystem.components.BendeyFilterChip
 import com.bendey.restaurant.core.ui.layout.rememberBendeyLazyListContentPadding
 import java.text.NumberFormat
 import java.util.Locale
@@ -69,7 +71,7 @@ fun CombosScreen(
         top = BendeySpacing.md,
     )
 
-    PullToRefreshBox(isRefreshing = state.loading, onRefresh = viewModel::refresh, modifier = modifier.fillMaxSize()) {
+    PullToRefreshBox(isRefreshing = state.loading, onRefresh = viewModel::refresh, modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.List)) {
         Column(Modifier.fillMaxSize()) {
             BendeyScreenToolbar(
                 title = "Combos",
@@ -96,10 +98,11 @@ fun CombosScreen(
                 onOpenCombos = {},
             )
             // Permite ver los combos desactivados para poder reactivarlos (antes quedaban ocultos).
-            BendeySwitchRow(
-                label = "Mostrar inactivos",
-                checked = state.showInactive,
-                onCheckedChange = viewModel::setShowInactive,
+            // Chip como en Clientes y Proveedores, no un interruptor aparte (B5).
+            BendeyFilterChip(
+                selected = state.showInactive,
+                onClick = { viewModel.setShowInactive(!state.showInactive) },
+                text = "Incluir inactivos",
                 modifier = Modifier.padding(horizontal = BendeySpacing.md),
             )
             val viewState = ListStateDecider.decide(state.loading, state.loadError, state.combos.size)

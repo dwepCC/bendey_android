@@ -26,6 +26,7 @@ fun NavGraphBuilder.mesasGraph(
 ) {
     composable(BendeyRoutes.MESAS_ADMIN) {
         MesasAdminScreen(
+            onBack = { navController.popBackStack() },
             onOpenSession = { sessionId ->
                 navController.navigate(BendeyRoutes.mesa(sessionId))
             },

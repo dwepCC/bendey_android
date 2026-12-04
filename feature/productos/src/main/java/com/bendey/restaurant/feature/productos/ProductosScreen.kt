@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.productos
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
 
@@ -97,6 +99,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductosScreen(
+    onBack: (() -> Unit)? = null,
     onOpenModificadores: () -> Unit = {},
     onOpenAreasPreparacion: () -> Unit = {},
     onOpenCombos: () -> Unit = {},
@@ -114,7 +117,7 @@ fun ProductosScreen(
     )
 
     BendeyListScreenLayout(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.List),
             isRefreshing = state.loading && state.products.isEmpty() && state.tab == ProductosTab.PRODUCTOS,
             onRefresh = {
                 if (state.tab == ProductosTab.PRODUCTOS) viewModel.refreshProducts() else viewModel.loadCategories()
@@ -122,6 +125,7 @@ fun ProductosScreen(
             header = {
                 BendeyScreenToolbar(
                     title = "Catálogo",
+                    onBack = onBack,
                     subtitle = when (state.tab) {
                         ProductosTab.PRODUCTOS -> "${state.total} productos"
                         ProductosTab.CATEGORIAS -> "${state.categories.size} categorías"
@@ -391,7 +395,7 @@ private fun ProductsTabContent(
                 BendeyFilterChip(
                     selected = state.productTypeFilter == "non_insumo",
                     onClick = { onProductTypeFilter("non_insumo") },
-                    text = "Productos",
+                    text = "De venta",
                 )
                 BendeyFilterChip(
                     selected = state.productTypeFilter == "insumo",

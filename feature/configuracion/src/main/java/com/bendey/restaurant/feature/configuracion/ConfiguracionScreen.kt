@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.configuracion
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
 
@@ -77,7 +79,7 @@ fun ConfiguracionScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = { viewModel.refresh(forceNetwork = true) }, modifier = modifier.fillMaxSize()) {
+    PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = { viewModel.refresh(forceNetwork = true) }, modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.Form)) {
         Column(Modifier.fillMaxSize()) {
             BendeyScreenToolbar(
                 title = "Configuración",

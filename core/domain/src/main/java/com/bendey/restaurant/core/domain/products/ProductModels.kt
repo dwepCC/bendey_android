@@ -12,7 +12,7 @@ enum class ProductosTab(val label: String) {
 enum class CatalogSection(val label: String) {
     PRODUCTOS("Productos"),
     MODIFICADORES("Modificadores"),
-    AREAS_PREPARACION("Áreas prep."),
+    AREAS_PREPARACION("Áreas de preparación"),
     COMBOS("Combos"),
 }
 

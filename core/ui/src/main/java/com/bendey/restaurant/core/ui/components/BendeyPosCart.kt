@@ -83,6 +83,8 @@ fun BendeyPosCartPane(
     workspaceLines: Boolean = false,
     lineStepperSize: Dp = BendeySpacing.touchMin,
     lineInnerPadding: Dp = BendeySpacing.sm,
+    /** Rótulo del total. En la mesa es el del pedido nuevo, no el de la mesa (que va arriba). */
+    totalLabel: String = "Total",
     /** Tarifa de delivery (D2.0) que ya incluye `total`; 0 no muestra la línea. */
     deliveryFee: Double = 0.0,
 ) {
@@ -204,7 +206,7 @@ fun BendeyPosCartPane(
             }
             if (showTotal) {
                 Text(
-                    text = "Total",
+                    text = totalLabel,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
                     color = BendeyColors.OnSurfaceVariant,

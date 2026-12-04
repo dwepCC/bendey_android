@@ -1,6 +1,8 @@
 package com.bendey.restaurant.core.ui.subscription
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -11,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
@@ -35,41 +38,48 @@ fun BendeyExportActionsRow(
     pdfBusyLabel: String = "Exportando PDF…",
     excelBusyLabel: String = "Exportando Excel…",
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-    ) {
-        if (allowsExport) {
-            OutlinedButton(
-                onClick = onExportPdf,
-                enabled = exportBusy == null,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(if (exportBusy == "pdf") pdfBusyLabel else pdfLabel)
-            }
-            OutlinedButton(
-                onClick = onExportExcel,
-                enabled = exportBusy == null,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(if (exportBusy == "excel") excelBusyLabel else excelLabel)
-            }
-        } else {
-            OutlinedButton(
-                onClick = onLockedClick,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = BendeyColors.OnSurfaceVariant),
-            ) {
-                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
-                Text(" PDF Pro")
-            }
-            OutlinedButton(
-                onClick = onLockedClick,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = BendeyColors.OnSurfaceVariant),
-            ) {
-                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
-                Text(" Excel Pro")
+    // En pantallas anchas (tablet) los botones van a su ancho natural y a la derecha: repartidos a
+    // todo el ancho eran dos barras de media pantalla (Hoy, tablet 4-dic). En el celular se reparten.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 600.dp
+        val cell = if (wide) Modifier.widthIn(min = 160.dp) else Modifier
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = if (wide) Arrangement.spacedBy(BendeySpacing.xs, Alignment.End) else Arrangement.spacedBy(BendeySpacing.xs),
+        ) {
+            val slot = if (wide) cell else Modifier.weight(1f)
+            if (allowsExport) {
+                OutlinedButton(
+                    onClick = onExportPdf,
+                    enabled = exportBusy == null,
+                    modifier = slot,
+                ) {
+                    Text(if (exportBusy == "pdf") pdfBusyLabel else pdfLabel)
+                }
+                OutlinedButton(
+                    onClick = onExportExcel,
+                    enabled = exportBusy == null,
+                    modifier = slot,
+                ) {
+                    Text(if (exportBusy == "excel") excelBusyLabel else excelLabel)
+                }
+            } else {
+                OutlinedButton(
+                    onClick = onLockedClick,
+                    modifier = slot,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BendeyColors.OnSurfaceVariant),
+                ) {
+                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Text(" PDF Pro")
+                }
+                OutlinedButton(
+                    onClick = onLockedClick,
+                    modifier = slot,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BendeyColors.OnSurfaceVariant),
+                ) {
+                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Text(" Excel Pro")
+                }
             }
         }
     }

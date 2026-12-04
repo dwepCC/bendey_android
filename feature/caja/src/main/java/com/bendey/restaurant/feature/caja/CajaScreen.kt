@@ -1,5 +1,15 @@
 package com.bendey.restaurant.feature.caja
 
+import com.bendey.restaurant.core.domain.cash.CashSession
+import com.bendey.restaurant.core.ui.layout.adaptive.BendeyAdaptiveProfile
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import com.bendey.restaurant.core.domain.locale.Money
 
 import android.content.Intent
@@ -313,95 +323,194 @@ private fun SessionTab(
     modifier: Modifier = Modifier,
 ) {
     val session = state.session ?: return
-    Column(modifier = modifier.fillMaxSize()) {
+    val info = rememberBendeyAdaptiveInfo()
+    // Tablet horizontal: resumen y botones a la izquierda, movimientos a la derecha con su propio
+    // scroll a todo el alto. Antes la parte de arriba quedaba fija y «Últimos movimientos» se
+    // desplazaba en un hueco de fila y media (tablet, 4-dic).
+    val twoPane = !info.profile.isCompact && info.profile != BendeyAdaptiveProfile.MediumPortrait
+    val isTablet = !info.profile.isCompact
+    if (twoPane) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(BendeySpacing.md),
+            modifier = modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
         ) {
-            BendeyKpiCard(
-                title = CashCopy.CLOSE_EXPECTED,
-                value = currency.format(session.expectedBalance),
-                hint = "Apertura ${currency.format(session.openingBalance)}",
-                accentColor = BendeyColors.AccentTeal,
-                icon = Icons.Default.Add,
-                modifier = Modifier.weight(1f),
-            )
-            BendeyKpiCard(
-                title = "Movimientos",
-                value = "+${currency.format(session.totalIncome)}",
-                hint = "-${currency.format(session.totalExpense)}",
-                accentColor = BendeyColors.AccentPurple,
-                icon = Icons.Default.Remove,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        // Yape, Plin… con la misma lectura que el efectivo: cuánto debería haber y con cuánto abrió. Es el
-        // saldo de este cajero, no el de la cuenta del negocio. En fila desplazable para no quitarle alto
-        // a los movimientos.
-        if (state.sessionMethodBalances.isNotEmpty()) {
-            BendeyHorizontalScrollRow(
-                modifier = Modifier.fillMaxWidth().padding(start = BendeySpacing.md, end = BendeySpacing.md, bottom = BendeySpacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
             ) {
-                state.sessionMethodBalances.forEach { m ->
-                    BendeyKpiCard(
-                        title = "${m.name.ifBlank { salePaymentMethodLabelEs(m.method) }} esperado",
-                        value = currency.format(m.expected),
-                        hint = "Inicial ${currency.format(m.openingBalance)}",
-                        accentColor = BendeyColors.AccentPurple,
-                        icon = Icons.Default.Add,
-                        compact = true,
-                        modifier = Modifier.width(170.dp),
-                    )
-                }
+                SessionSummary(state, session, currency, viewModel, isTablet = true)
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            ) {
+                SessionMovementsList(state, currency, Modifier.weight(1f))
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = BendeySpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-        ) {
-            BendeyPrimaryButton("+ Ingreso", { viewModel.showMovementDialog(CashMovementType.INCOME) }, Modifier.weight(1f))
-            BendeyPrimaryButton("- Gasto", { viewModel.showMovementDialog(CashMovementType.EXPENSE) }, Modifier.weight(1f))
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(BendeySpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-        ) {
-            OutlinedButton(onClick = viewModel::showArqueoDialog, modifier = Modifier.weight(1f)) { Text("Contar dinero") }
-            if (state.canOpenCashDrawer) {
-                OutlinedButton(
-                    onClick = viewModel::openCashDrawer,
-                    enabled = !state.openingDrawer,
-                    modifier = Modifier.weight(1f),
-                ) { Text(if (state.openingDrawer) "Abriendo…" else "Abrir gaveta") }
-            }
-            BendeyPrimaryButton(
-                text = if (state.actionLoading) "Cerrando…" else "Cerrar caja",
-                onClick = viewModel::showCloseDialog,
-                enabled = !state.actionLoading,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        session.openedByName?.let {
-            Text("Operador: $it", modifier = Modifier.padding(horizontal = BendeySpacing.md), style = MaterialTheme.typography.bodySmall)
-        }
-        Text(
-            "Últimos movimientos",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs),
-        )
-        BendeyLazyColumn(state = rememberLazyListState(),
-            contentPadding = rememberBendeyLazyListContentPadding(horizontal = BendeySpacing.md, top = BendeySpacing.xs),
-            verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-            modifier = Modifier.weight(1f),
-        ) {
-            items(state.movements.take(8), key = { it.id }) { movement ->
-                MovementCard(movement, currency)
-            }
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
+            SessionSummary(state, session, currency, viewModel, isTablet = isTablet)
+            SessionMovementsList(state, currency, Modifier.weight(1f))
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SessionSummary(
+    state: CajaUiState,
+    session: CashSession,
+    currency: NumberFormat,
+    viewModel: CajaViewModel,
+    isTablet: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(BendeySpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
+    ) {
+        BendeyKpiCard(
+            title = CashCopy.CLOSE_EXPECTED,
+            value = currency.format(session.expectedBalance),
+            hint = "Apertura ${currency.format(session.openingBalance)}",
+            accentColor = BendeyColors.AccentTeal,
+            icon = Icons.Default.Payments,
+            modifier = Modifier.weight(1f),
+        )
+        // Sin signo cuando es cero: «+S/ 0.00» y «-S/ 0.00» se leían como un error.
+        BendeyKpiCard(
+            title = "Movimientos",
+            value = signedAmount(session.totalIncome, positive = true, currency),
+            hint = "Gastos ${signedAmount(session.totalExpense, positive = false, currency)}",
+            accentColor = BendeyColors.AccentPurple,
+            icon = Icons.Default.SwapVert,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    // Yape, Plin… con la misma lectura que el efectivo: cuánto debería haber y con cuánto abrió. Es el
+    // saldo de este cajero, no el de la cuenta del negocio. En varias filas: en una fila desplazable
+    // «Tarjeta» quedaba cortada y el resto no se veía (tablet vertical, 4-dic).
+    if (state.sessionMethodBalances.isNotEmpty()) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(start = BendeySpacing.md, end = BendeySpacing.md, bottom = BendeySpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
+        ) {
+            state.sessionMethodBalances.forEach { m ->
+                BendeyKpiCard(
+                    title = "${cashMethodDisplayName(m.name, m.method)} esperado",
+                    value = currency.format(m.expected),
+                    hint = "Inicial ${currency.format(m.openingBalance)}",
+                    accentColor = BendeyColors.AccentPurple,
+                    icon = Icons.Default.AccountBalanceWallet,
+                    compact = true,
+                    modifier = Modifier.width(170.dp),
+                )
+            }
+        }
+    }
+    // En tablet los botones van a su ancho natural: a todo el ancho eran barras de media pantalla.
+    // «Cerrar caja» con borde rojo, aparte del rojo lleno de «+ Ingreso», porque es la acción que
+    // termina el turno y no debe confundirse con registrar un movimiento.
+    val buttonModifier = if (isTablet) Modifier.widthIn(min = 150.dp) else Modifier
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = BendeySpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+        maxItemsInEachRow = if (isTablet) Int.MAX_VALUE else 2,
+    ) {
+        val cell = if (isTablet) buttonModifier else Modifier.weight(1f)
+        BendeyPrimaryButton(
+            "+ Ingreso",
+            { viewModel.showMovementDialog(CashMovementType.INCOME) },
+            cell,
+            fillWidth = !isTablet,
+        )
+        BendeyOutlinedButton(
+            "− Gasto",
+            { viewModel.showMovementDialog(CashMovementType.EXPENSE) },
+            cell,
+            fillWidth = !isTablet,
+        )
+        BendeyOutlinedButton(
+            "Contar dinero",
+            viewModel::showArqueoDialog,
+            cell,
+            fillWidth = !isTablet,
+        )
+        if (state.canOpenCashDrawer) {
+            BendeyOutlinedButton(
+                if (state.openingDrawer) "Abriendo…" else "Abrir gaveta",
+                viewModel::openCashDrawer,
+                cell,
+                enabled = !state.openingDrawer,
+                fillWidth = !isTablet,
+            )
+        }
+        OutlinedButton(
+            onClick = viewModel::showCloseDialog,
+            enabled = !state.actionLoading,
+            modifier = cell
+                .then(if (isTablet) Modifier else Modifier.fillMaxWidth())
+                .heightIn(min = BendeySpacing.buttonHeight),
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, BendeyColors.Error),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = BendeyColors.Error),
+        ) {
+            Text(
+                if (state.actionLoading) "Cerrando…" else "Cerrar caja",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+    session.openedByName?.let {
+        Text(
+            "Operador: $it",
+            modifier = Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun SessionMovementsList(
+    state: CajaUiState,
+    currency: NumberFormat,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        "Últimos movimientos",
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs),
+    )
+    BendeyLazyColumn(
+        state = rememberLazyListState(),
+        contentPadding = rememberBendeyLazyListContentPadding(horizontal = BendeySpacing.md, top = BendeySpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+        modifier = modifier,
+    ) {
+        if (state.movements.isEmpty()) {
+            item {
+                Text("Todavía no hay movimientos en esta caja", color = BendeyColors.OnSurfaceVariant)
+            }
+        }
+        items(state.movements.take(8), key = { it.id }) { movement ->
+            MovementCard(movement, currency)
+        }
+    }
+}
+
+private fun signedAmount(amount: Double, positive: Boolean, currency: NumberFormat): String =
+    if (amount == 0.0) currency.format(0.0) else (if (positive) "+" else "−") + currency.format(amount)
+
+/** Nombre del método como lo escribió el negocio, con mayúscula inicial («tunki» → «Tunki»). */
+internal fun cashMethodDisplayName(name: String, method: String): String =
+    name.trim().ifBlank { salePaymentMethodLabelEs(method) }
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale("es", "PE")) else it.toString() }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -550,7 +659,7 @@ private fun MovementsTab(
                         fontWeight = FontWeight.Medium,
                         color = if (row.estaAnulado) BendeyColors.OnSurfaceVariant else Color.Unspecified,
                     )
-                    Text("${TenantDateTime.formatDateOrRaw(row.date)} · ${row.userName} · ${row.paymentMethod}", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
+                    Text("${TenantDateTime.formatDateTimeOrRaw(row.date)} · ${row.userName} · ${salePaymentMethodLabelEs(row.paymentMethod)}", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
                     Text(
                         currency.format(row.amount),
                         fontWeight = FontWeight.Bold,
@@ -582,7 +691,7 @@ private fun MovementsTab(
             items(bank.byMethod, key = { "metodo-${it.method}" }) { m ->
                 BendeyManagementCard {
                     Column {
-                        Text(m.method, fontWeight = FontWeight.Medium)
+                        Text(cashMethodDisplayName("", m.method), fontWeight = FontWeight.Medium)
                         // El desglose va siempre que haya un egreso: sin el, un neto de 29 donde
                         // entraron 30 parece un error de redondeo en vez de un egreso de 1.
                         Text(
@@ -609,7 +718,7 @@ private fun MovementsTab(
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
-                            "${row.date} · ${if (row.isIncome) "Ingreso" else "Gasto"} · ${row.method}" +
+                            "${TenantDateTime.formatDateTimeOrRaw(row.date)} · ${if (row.isIncome) "Ingreso" else "Gasto"} · ${row.method}" +
                                 if (row.userName.isNotBlank()) " · ${row.userName}" else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = BendeyColors.OnSurfaceVariant,
@@ -1342,8 +1451,8 @@ private fun MovementCard(movement: CashMovement, currency: NumberFormat) {
                 movement.reference.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
                 }
-                movement.createdAt?.let {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant)
+                movement.createdAt?.let { raw ->
+                    Text(TenantDateTime.formatDateTimeOrRaw(raw), style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant)
                 }
             }
             Text("${if (isIncome) "+" else "-"}${currency.format(movement.amount)}", color = accent, fontWeight = FontWeight.Bold)

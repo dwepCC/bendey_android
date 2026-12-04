@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.configuracion.perfil
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +51,7 @@ fun PerfilScreen(
     )
 
     BendeyListScreenLayout(
-        modifier = modifier,
+        modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.Form),
         header = {
             BendeyScreenToolbar(title = "Mi perfil", onBack = onBack)
         },

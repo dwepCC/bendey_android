@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,13 +68,15 @@ fun BendeyTableCard(
 ) {
     val state = table.status.stateColors(browsingOnly = table.browsingOnly)
     val accent = state.fill
-    val statusLabel = if (table.browsingOnly) "Viendo la carta" else table.status.label
+    val statusLabel = if (table.browsingOnly) "Viendo carta" else table.status.label
     val currency = Money.currencyFormat()
     var menuExpanded by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(168.dp)
+            // Alto mínimo, no fijo: con comensales + mozo + total el pie no entraba y «Total S/ 30.00»
+            // quedaba cortado (tablet, 4-dic).
+            .heightIn(min = 168.dp)
             .clickable(
                 enabled = enabled && !menuExpanded,
                 onClick = onClick,
@@ -82,16 +87,17 @@ fun BendeyTableCard(
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
                     .width(4.dp)
-                    .height(168.dp)
+                    .fillMaxHeight()
                     .background(accent),
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .heightIn(min = 168.dp)
                     .padding(start = BendeySpacing.sm, end = BendeySpacing.sm, top = BendeySpacing.sm, bottom = BendeySpacing.xs),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -100,7 +106,6 @@ fun BendeyTableCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    StatusDot(color = accent)
                     Row(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
@@ -233,17 +238,6 @@ private fun MetaLine(label: String, value: String, accent: Color, emphasize: Boo
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun StatusDot(color: Color) {
-    Box(
-        modifier = Modifier
-            .width(10.dp)
-            .height(10.dp)
-            .clip(BendeyShapeTokens.dot)
-            .background(color),
-    )
 }
 
 @Composable

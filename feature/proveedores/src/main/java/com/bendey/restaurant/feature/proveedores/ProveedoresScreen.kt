@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.proveedores
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,6 +60,7 @@ import com.bendey.restaurant.core.ui.layout.rememberBendeyBottomBarScrollPadding
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProveedoresScreen(
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     onShowMessage: (String) -> Unit = {},
     viewModel: ProveedoresViewModel = hiltViewModel(),
@@ -71,12 +74,13 @@ fun ProveedoresScreen(
     )
 
     BendeyListScreenLayout(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.List),
         isRefreshing = state.loading && state.contacts.isEmpty(),
         onRefresh = viewModel::refresh,
         header = {
             BendeyScreenToolbar(
                 title = "Proveedores",
+                onBack = onBack,
                 subtitle = proveedoresSubtitle(state),
                 actions = {
                     BendeyIconButton(

@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.compras
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
 
@@ -85,6 +87,7 @@ private val currency: NumberFormat get() = Money.currencyFormat()
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComprasScreen(
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     onShowMessage: (String) -> Unit = {},
     viewModel: ComprasViewModel = hiltViewModel(),
@@ -98,12 +101,13 @@ fun ComprasScreen(
     )
 
     BendeyListScreenLayout(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.List),
         isRefreshing = state.loading && state.purchases.isEmpty(),
         onRefresh = viewModel::refresh,
         header = {
             BendeyScreenToolbar(
                 title = "Compras",
+                onBack = onBack,
                 subtitle = "Registro de compras a proveedores",
                 actions = {
                     if (!state.accessDenied) {

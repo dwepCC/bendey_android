@@ -48,6 +48,9 @@ class KdsLogicTest {
         assertEquals("59 min", kdsElapsedLabel(59))
         assertEquals("1 h 00 min", kdsElapsedLabel(60))
         assertEquals("2 h 05 min", kdsElapsedLabel(125))
+        assertEquals("23 h 59 min", kdsElapsedLabel(1439))
+        assertEquals("hace 1 día", kdsElapsedLabel(1440))
+        assertEquals("hace 54 días", kdsElapsedLabel(78956))
         assertEquals("", kdsElapsedLabel(null))
     }
 

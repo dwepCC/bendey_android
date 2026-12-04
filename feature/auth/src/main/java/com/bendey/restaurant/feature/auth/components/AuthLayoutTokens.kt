@@ -28,7 +28,7 @@ internal object AuthLayoutTokens {
 
     val logoHeightWelcome = 56.dp
     val logoHeightHomeHeader = 44.dp
-    val logoHeightHomeHeaderCompact = 36.dp
+    val logoHeightHomeHeaderCompact = 32.dp
     val logoHeightLogin = 52.dp
     val logoHeightPin = 48.dp
 }

@@ -1,5 +1,10 @@
 package com.bendey.restaurant.core.navigation
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,32 +48,55 @@ fun MiNegocioScreen(
             subtitle = "Lo que configuras o revisas de vez en cuando",
             onBack = onBack,
         )
-        BendeyVerticalScrollColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = BendeySpacing.md,
-                vertical = BendeySpacing.sm,
-            ),
-            verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-        ) {
-            groups.forEach { (group, cards) ->
-                Text(
-                    text = group.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = BendeyColors.OnSurfaceVariant,
-                    modifier = Modifier.padding(top = BendeySpacing.sm, bottom = BendeySpacing.xxs),
-                )
-                cards.forEach { card -> MiNegocioCardRow(card = card, onClick = { onOpen(card) }) }
+        // En tablet las tarjetas van en 2 o 3 columnas: en una sola columna a todo el ancho la flecha
+        // quedaba a 2000 px del texto (tablet, 4-dic).
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            val columns = when {
+                maxWidth >= 1000.dp -> 3
+                maxWidth >= 600.dp -> 2
+                else -> 1
+            }
+            BendeyVerticalScrollColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    horizontal = BendeySpacing.md,
+                    vertical = BendeySpacing.sm,
+                ),
+                verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+            ) {
+                groups.forEach { (group, cards) ->
+                    Text(
+                        text = group.title,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BendeyColors.OnSurfaceVariant,
+                        modifier = Modifier.padding(top = BendeySpacing.sm, bottom = BendeySpacing.xxs),
+                    )
+                    cards.chunked(columns).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+                        ) {
+                            row.forEach { card ->
+                                MiNegocioCardRow(
+                                    card = card,
+                                    onClick = { onOpen(card) },
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                )
+                            }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MiNegocioCardRow(card: MiNegocioCard, onClick: () -> Unit) {
+private fun MiNegocioCardRow(card: MiNegocioCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(BendeyShapeTokens.md)
             .clickable(onClick = onClick),

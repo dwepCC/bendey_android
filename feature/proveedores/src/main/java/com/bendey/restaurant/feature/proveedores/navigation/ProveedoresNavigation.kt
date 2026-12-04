@@ -5,8 +5,8 @@ import androidx.navigation.compose.composable
 import com.bendey.restaurant.core.navigation.BendeyRoutes
 import com.bendey.restaurant.feature.proveedores.ProveedoresScreen
 
-fun NavGraphBuilder.proveedoresGraph(onShowMessage: (String) -> Unit = {}) {
+fun NavGraphBuilder.proveedoresGraph(onShowMessage: (String) -> Unit = {}, onBack: (() -> Unit)? = null) {
     composable(BendeyRoutes.PROVEEDORES) {
-        ProveedoresScreen(onShowMessage = onShowMessage)
+        ProveedoresScreen(onBack = onBack, onShowMessage = onShowMessage)
     }
 }

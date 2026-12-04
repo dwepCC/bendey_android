@@ -22,6 +22,13 @@ class DashboardLabelsTest {
     }
 
     @Test
+    fun `estados de cocina no salen crudos`() {
+        assertEquals("En cocina", recentSessionStatusLabel("sent_to_kitchen"))
+        assertEquals("Listo", recentSessionStatusLabel("ready"))
+        assertEquals("Algo raro", recentSessionStatusLabel("algo_raro"))
+    }
+
+    @Test
     fun `junta cash y efectivo en una sola fila`() {
         val grouped = groupPaymentSlicesByLabel(
             listOf(

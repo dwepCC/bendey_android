@@ -570,6 +570,7 @@ private fun MainShell(
                 },
             )
             ventasGraph(
+                onBack = { mainNavController.popBackStack() },
                 onShowMessage = onShowMessage,
                 onNavigateToSubscription = {
                     goToSubscription()
@@ -582,12 +583,14 @@ private fun MainShell(
                 },
             )
             reportesGraph(
+                onBack = { mainNavController.popBackStack() },
                 onShowMessage = onShowMessage,
                 onNavigateToSubscription = {
                     goToSubscription()
                 },
             )
             productosGraph(
+                onBack = { mainNavController.popBackStack() },
                 onOpenModificadores = {
                     mainNavController.navigate(BendeyRoutes.MODIFICADORES) { launchSingleTop = true }
                 },
@@ -661,9 +664,9 @@ private fun MainShell(
                     onBack = { mainNavController.popBackStack() },
                 )
             }
-            clientesGraph(onShowMessage = onShowMessage)
-            proveedoresGraph(onShowMessage = onShowMessage)
-            comprasGraph(onShowMessage = onShowMessage)
+            clientesGraph(onShowMessage = onShowMessage, onBack = { mainNavController.popBackStack() })
+            proveedoresGraph(onShowMessage = onShowMessage, onBack = { mainNavController.popBackStack() })
+            comprasGraph(onShowMessage = onShowMessage, onBack = { mainNavController.popBackStack() })
             subscriptionGraph(
                 onBack = { mainNavController.popBackStack() },
                 onShowMessage = onShowMessage,

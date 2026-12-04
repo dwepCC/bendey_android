@@ -545,9 +545,8 @@ fun MesaScreen(
                 onVoidComanda = viewModel::openVoidComanda,
                 onEditComandaNotes = viewModel::openComandaNoteEditor,
                 canAnularComanda = state.canAnularComanda,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.92f),
+                // Alto según el contenido: con 1 comanda la hoja ocupaba toda la pantalla vacía (tablet, 4-dic).
+                modifier = Modifier.fillMaxWidth(),
                 expanded = true,
             )
         }
@@ -909,6 +908,7 @@ private fun CartSection(
         total = state.cartTotal,
         currency = currency,
         sending = state.sending,
+        totalLabel = "Total del pedido nuevo",
         onIncrement = viewModel::incrementCartLine,
         onDecrement = viewModel::decrementLine,
         onClearCart = viewModel::clearCart,
@@ -975,7 +975,6 @@ private fun OrdersSection(
 ) {
     Column(
         modifier = modifier
-            .then(if (expanded) Modifier.fillMaxSize() else Modifier)
             .then(if (orders.isNotEmpty()) Modifier.background(BendeyColors.WarningContainer.copy(alpha = 0.35f)) else Modifier)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
@@ -1032,7 +1031,7 @@ private fun OrdersSection(
             modifier = Modifier
                 .padding(top = BendeySpacing.xs)
                 .then(
-                    if (expanded) Modifier.weight(1f)
+                    if (expanded) Modifier.weight(1f, fill = false)
                     else Modifier.heightIn(max = 220.dp),
                 ),
             state = rememberLazyListState(),

@@ -18,16 +18,18 @@ import androidx.compose.ui.unit.dp
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 
+// Encendido en verde (Success), no en el rojo de la marca: un interruptor rojo se lee como apagado o
+// peligro (Áreas de preparación, tablet 4-dic).
 private val BendeySwitchColors
     @Composable get() = SwitchDefaults.colors(
         checkedThumbColor = BendeyColors.OnPrimary,
-        checkedTrackColor = BendeyColors.Primary,
-        checkedBorderColor = BendeyColors.Primary,
+        checkedTrackColor = BendeyColors.Success,
+        checkedBorderColor = BendeyColors.Success,
         uncheckedThumbColor = BendeyColors.OnSurfaceVariant,
         uncheckedTrackColor = BendeyColors.Outline,
         uncheckedBorderColor = BendeyColors.OnSurfaceVariant.copy(alpha = 0.35f),
         disabledCheckedThumbColor = BendeyColors.OnPrimary.copy(alpha = 0.5f),
-        disabledCheckedTrackColor = BendeyColors.Primary.copy(alpha = 0.35f),
+        disabledCheckedTrackColor = BendeyColors.Success.copy(alpha = 0.35f),
         disabledUncheckedThumbColor = BendeyColors.OnSurfaceVariant.copy(alpha = 0.35f),
         disabledUncheckedTrackColor = BendeyColors.Outline.copy(alpha = 0.5f),
     )

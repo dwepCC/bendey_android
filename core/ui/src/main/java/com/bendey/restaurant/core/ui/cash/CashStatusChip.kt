@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,7 +86,8 @@ fun CashStatusChip(
     val description = if (chip == CashChipState.Unknown) CashCopy.CHIP_UNKNOWN_HINT else label
     Row(
         modifier = modifier
-            .widthIn(max = 220.dp)
+            // En tablet cabe la etiqueta completa: con 220 dp salía «Caja abierta · desde 21:12 · Vendi…».
+            .widthIn(max = if (LocalConfiguration.current.screenWidthDp >= 840) 380.dp else 220.dp)
             .defaultMinSize(minHeight = 36.dp)
             .clip(BendeyShapeTokens.sm)
             .background(Color.White.copy(alpha = 0.12f))

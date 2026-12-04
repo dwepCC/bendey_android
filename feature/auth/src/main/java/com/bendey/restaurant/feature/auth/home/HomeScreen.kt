@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -63,7 +64,8 @@ import com.bendey.restaurant.core.ui.components.BendeyAlert
 import com.bendey.restaurant.core.ui.components.BendeyAlertAction
 import com.bendey.restaurant.core.ui.components.BendeyAlertSeverity
 import com.bendey.restaurant.core.ui.components.BendeyLazyVerticalGrid
-import com.bendey.restaurant.core.ui.layout.bendeySafeDrawingPadding
+import com.bendey.restaurant.core.ui.layout.bendeyHorizontalSafeDrawingPadding
+import com.bendey.restaurant.core.ui.layout.bendeyStatusBarsPadding
 import com.bendey.restaurant.core.ui.layout.rememberIsExpandedWidth
 import com.bendey.restaurant.feature.auth.components.AuthLayoutTokens
 
@@ -118,10 +120,13 @@ fun HomeScreen(
                         colors = listOf(BendeyColors.Rest900, BendeyColors.Rest800),
                     ),
                 )
-                .bendeySafeDrawingPadding()
+                // Solo barra de estado y bordes: safeDrawing sumaba también la barra de navegación de abajo
+                // y la franja salía el doble de alta (pedido del dueño, 4-dic).
+                .bendeyStatusBarsPadding()
+                .bendeyHorizontalSafeDrawingPadding()
                 .padding(
                     horizontal = BendeySpacing.md,
-                    vertical = BendeySpacing.sm,
+                    vertical = BendeySpacing.xs,
                 ),
         ) {
             BendeyExpressiveReveal(index = 0) {
@@ -153,7 +158,9 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .bendeyHorizontalSafeDrawingPadding(),
             // En tablet el bloque va centrado en la pantalla: arriba dejaba media pantalla vacía.
             contentAlignment = if (isExpanded) Alignment.Center else Alignment.TopCenter,
         ) {

@@ -754,27 +754,29 @@ private fun CatalogPane(
     Column(modifier = modifier.fillMaxSize()) {
         if (!isLandscapeWorkspace) {
             PosCatalogTabRow(selected = state.catalogTab, onSelect = onCatalogTab)
-            if (state.catalogTab == PosCatalogTab.PRODUCTS && state.preparationAreas.isNotEmpty()) {
-                BendeyHorizontalScrollRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    showEdgeFade = true,
-                ) {
+        }
+        // Filtro por área en las dos orientaciones: antes solo salía en vertical y en horizontal no
+        // había forma de filtrar por Cocina/Bar (tablet, 4-dic).
+        if (state.catalogTab == PosCatalogTab.PRODUCTS && state.preparationAreas.isNotEmpty()) {
+            BendeyHorizontalScrollRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                showEdgeFade = true,
+            ) {
+                BendeyFilterChip(
+                    selected = state.preparationAreaFilter == null,
+                    onClick = { onPreparationArea(null) },
+                    text = "Todas",
+                    variant = BendeyFilterChipVariant.Pos,
+                )
+                state.preparationAreas.forEach { area ->
                     BendeyFilterChip(
-                        selected = state.preparationAreaFilter == null,
-                        onClick = { onPreparationArea(null) },
-                        text = "Todas",
+                        selected = state.preparationAreaFilter == area.id,
+                        onClick = { onPreparationArea(area.id) },
+                        text = area.name,
                         variant = BendeyFilterChipVariant.Pos,
                     )
-                    state.preparationAreas.forEach { area ->
-                        BendeyFilterChip(
-                            selected = state.preparationAreaFilter == area.id,
-                            onClick = { onPreparationArea(area.id) },
-                            text = area.name,
-                            variant = BendeyFilterChipVariant.Pos,
-                        )
-                    }
                 }
             }
         }
@@ -1182,7 +1184,7 @@ private fun buildCartActions(
             text = if (state.discountsLocked) "Producto manual · ${com.bendey.restaurant.core.domain.ops.OpsControlsCopy.LOCKED_HINT}" else "Producto manual",
             onClick = onManualProduct,
             enabled = !state.discountsLocked,
-            style = BendeyCartActionStyle.SecondaryFilled,
+            style = BendeyCartActionStyle.NeutralFilled,
         ),
     )
     if (state.isRestaurantOrder) {

@@ -34,6 +34,7 @@ import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.restaurant.RestaurantTable
 import com.bendey.restaurant.core.domain.restaurant.TableStatus
+import com.bendey.restaurant.core.ui.components.BendeyScreenToolbar
 import com.bendey.restaurant.core.ui.components.BendeyFormDialog
 import com.bendey.restaurant.core.ui.components.BendeyHorizontalScrollRow
 import com.bendey.restaurant.core.ui.components.BendeyIconButton
@@ -77,29 +78,19 @@ fun MesasScreen(
         isRefreshing = state.loading,
         onRefresh = viewModel::refresh,
         header = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = BendeySpacing.md,
-                        end = BendeySpacing.xs,
-                        top = BendeySpacing.sm,
-                        bottom = BendeySpacing.xxs,
-                    ),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Mapa de mesas",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                BendeyIconButton(
-                    onClick = viewModel::refresh,
-                    icon = Icons.Default.Refresh,
-                    contentDescription = "Actualizar",
-                )
-            }
+            // Mismo encabezado que Cocina y Caja (B2): antes era un título grande sin subtítulo.
+            BendeyScreenToolbar(
+                title = "Mapa de mesas",
+                subtitle = "$tableCount mesas",
+                modifier = Modifier.padding(start = BendeySpacing.xs),
+                actions = {
+                    BendeyIconButton(
+                        onClick = viewModel::refresh,
+                        icon = Icons.Default.Refresh,
+                        contentDescription = "Actualizar",
+                    )
+                },
+            )
             BendeyHorizontalScrollRow(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(

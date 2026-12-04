@@ -3,6 +3,8 @@ package com.bendey.restaurant.feature.subscription
 // Paquete de país (I4c): los montos de planes y suscripción de Bendey son SIEMPRE en soles (PEN), sea cual
 // sea el país del tenant. Por eso aquí «S/» va fijo y NO se usa Money.format (que sigue al tenant).
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -75,8 +77,8 @@ fun SubscriptionScreen(
         onConsume = viewModel::consumeSnackMessage,
     )
 
-    Column(modifier.fillMaxSize()) {
-        BendeyScreenToolbar(title = "Suscripción", onBack = onBack)
+    Column(modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.Form)) {
+        BendeyScreenToolbar(title = "Mi plan", onBack = onBack)
 
         PullToRefreshBox(
             isRefreshing = state.loading,

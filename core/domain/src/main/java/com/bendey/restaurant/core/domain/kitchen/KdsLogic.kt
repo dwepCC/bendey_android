@@ -66,6 +66,11 @@ fun kdsElapsedMinutes(createdAt: Instant?, now: Instant): Int? {
 fun kdsElapsedLabel(minutes: Int?): String {
     minutes ?: return ""
     if (minutes < 60) return "$minutes min"
+    // Pasado un día ya no se lee como «en curso»: «1315 h 56 min» (DEMO, 4-dic) era ilegible.
+    if (minutes >= 24 * 60) {
+        val days = minutes / (24 * 60)
+        return if (days == 1) "hace 1 día" else "hace $days días"
+    }
     return "${minutes / 60} h ${(minutes % 60).toString().padStart(2, '0')} min"
 }
 

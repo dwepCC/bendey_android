@@ -1,6 +1,7 @@
 package com.bendey.restaurant.feature.printing
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -89,6 +91,9 @@ private val COMBO_DISPLAY_HINTS = mapOf(
         "van juntos en una línea aunque vengan de combos distintos.",
 )
 
+/** Ya se pidió el permiso de Bluetooth en este arranque de la app (ver PrinterTestScreen). */
+private var btPermissionAskedThisRun = false
+
 @Composable
 fun PrinterTestScreen(
     onBack: () -> Unit,
@@ -108,14 +113,24 @@ fun PrinterTestScreen(
         ActivityResultContracts.RequestPermission(),
     ) { _ -> viewModel.scanPrintServers() }
 
+    // El permiso de Bluetooth se pide una vez por arranque de la app, no en cada entrada: si el
+    // usuario lo negó, el diálogo volvía cada vez que abría Impresoras (tablet, 4-dic). Al tocar
+    // «Conectar» sin permiso se vuelve a pedir.
+    val context = LocalContext.current
+    val btPermissions = arrayOf(
+        Manifest.permission.BLUETOOTH_CONNECT,
+        Manifest.permission.BLUETOOTH_SCAN,
+    )
+    val btGranted = {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            btPermissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    }
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            permissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.BLUETOOTH_CONNECT,
-                    Manifest.permission.BLUETOOTH_SCAN,
-                ),
-            )
+        if (btGranted()) {
+            viewModel.refreshPairedDevices()
+        } else if (!btPermissionAskedThisRun) {
+            btPermissionAskedThisRun = true
+            permissionLauncher.launch(btPermissions)
         }
     }
 
@@ -232,7 +247,9 @@ fun PrinterTestScreen(
                 tcpPort = state.tcpPort,
                 onTcpHost = viewModel::setTcpHost,
                 onTcpPort = viewModel::setTcpPort,
-                onConnectBluetooth = viewModel::connectBluetooth,
+                onConnectBluetooth = {
+                    if (btGranted()) viewModel.connectBluetooth() else permissionLauncher.launch(btPermissions)
+                },
                 paperWidth = state.paperWidth,
                 onPaperWidth = viewModel::setPaperWidth,
             )

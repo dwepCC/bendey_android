@@ -13,6 +13,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 
@@ -223,18 +226,28 @@ fun BendeyHorizontalScrollRow(
 fun BendeyVerticalScrollColumn(
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     scrollState: ScrollState = rememberScrollState(),
     showScrollHints: Boolean = true,
+    /**
+     * El contenido mide al menos el alto visible, así `Arrangement.Center` centra de verdad
+     * (dentro de un scroll el alto es infinito y el centrado no hace nada). Para formularios
+     * cortos en tablet: login y PIN quedaban pegados arriba a la izquierda.
+     */
+    fillViewportHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        val viewport = maxHeight
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
+                .then(if (fillViewportHeight && viewport != Dp.Infinity) Modifier.heightIn(min = viewport) else Modifier)
                 .padding(contentPadding),
             verticalArrangement = verticalArrangement,
+            horizontalAlignment = horizontalAlignment,
             content = content,
         )
         if (showScrollHints) {

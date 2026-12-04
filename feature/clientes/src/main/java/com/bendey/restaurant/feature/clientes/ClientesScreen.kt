@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.clientes
 
+import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
+import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +78,7 @@ import androidx.compose.material.icons.filled.History
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClientesScreen(
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     onShowMessage: (String) -> Unit = {},
     viewModel: ClientesViewModel = hiltViewModel(),
@@ -89,12 +92,13 @@ fun ClientesScreen(
     )
 
     BendeyListScreenLayout(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().bendeyCenteredMaxWidth(BendeyContentWidth.List),
             isRefreshing = state.loading && state.contacts.isEmpty(),
             onRefresh = viewModel::refresh,
             header = {
                 BendeyScreenToolbar(
                     title = "Clientes",
+                    onBack = onBack,
                     subtitle = clientesSubtitle(state),
                     actions = {
                         BendeyIconButton(

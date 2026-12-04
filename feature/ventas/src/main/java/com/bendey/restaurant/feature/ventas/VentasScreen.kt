@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.ventas
 
+import com.bendey.restaurant.core.domain.time.TenantDateTime
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.billing.affectationTotalsRows
 import com.bendey.restaurant.core.domain.locale.Money
@@ -132,6 +134,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VentasScreen(
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     onShowMessage: (String) -> Unit = {},
     onNavigateToSubscription: () -> Unit = {},
@@ -182,6 +185,7 @@ fun VentasScreen(
             header = {
                 BendeyScreenToolbar(
                     title = "Ventas",
+                    onBack = onBack,
                     subtitle = "${state.total} registros$billingHint",
                     actions = {
                         IconButton(onClick = viewModel::refresh) {
@@ -460,78 +464,102 @@ private fun VentasFiltersSection(
     onExportExcel: () -> Unit,
     onLockedExportClick: () -> Unit = {},
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.md),
-        verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-    ) {
-        // EL BUSCADOR, SIEMPRE. Antes solo salia en notas de credito: en una lista que junta notas
-        // de venta, boletas y facturas, encontrar un numero entre cientos deja de ser opcional.
-        BendeyTextField(
-            value = state.searchQuery,
-            onValueChange = onSearchChange,
-            label = "Buscar por número",
-            modifier = Modifier.fillMaxWidth(),
-        )
-        BendeyHorizontalScrollRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+    // En tablet los desplegables van en una fila: apilados a todo el ancho ocupaban la pantalla
+    // entera y la lista empezaba abajo del todo (tablet horizontal, 4-dic).
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 600.dp
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BendeySpacing.md),
+            verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
         ) {
-            VentasDatePreset.entries.forEach { preset ->
-                BendeyFilterChip(
-                    selected = state.datePreset == preset,
-                    onClick = { onDatePreset(preset) },
-                    text = preset.label,
+            // EL BUSCADOR, SIEMPRE. Antes solo salia en notas de credito: en una lista que junta notas
+            // de venta, boletas y facturas, encontrar un numero entre cientos deja de ser opcional.
+            BendeyTextField(
+                value = state.searchQuery,
+                onValueChange = onSearchChange,
+                label = "Buscar por número",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            BendeyHorizontalScrollRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+            ) {
+                VentasDatePreset.entries.forEach { preset ->
+                    BendeyFilterChip(
+                        selected = state.datePreset == preset,
+                        onClick = { onDatePreset(preset) },
+                        text = preset.label,
+                    )
+                }
+            }
+            if (state.datePreset == VentasDatePreset.CUSTOM) {
+                Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
+                    BendeyTextField(
+                        value = state.fromDate,
+                        onValueChange = onFromDateChange,
+                        label = "Desde (AAAA-MM-DD)",
+                        modifier = Modifier.weight(1f),
+                    )
+                    BendeyTextField(
+                        value = state.toDate,
+                        onValueChange = onToDateChange,
+                        label = "Hasta (AAAA-MM-DD)",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            val showBilling = state.tab.incluyeElectronicos() && state.sunatEnabled
+            val dropdowns: List<@Composable (Modifier) -> Unit> = buildList {
+                add { m ->
+                    FilterDropdown(
+                        label = "Método de pago",
+                        value = state.paymentMethodFilter,
+                        options = listOf("" to "Todos") + paymentMethods.map { it.code to it.name },
+                        onSelect = onPaymentMethodChange,
+                        modifier = m,
+                    )
+                }
+                add { m ->
+                    FilterDropdown(
+                        label = "Atención",
+                        value = state.orderTypeFilter,
+                        options = TipoDeAtencion.entries.map { it.codigo to it.label },
+                        onSelect = onOrderTypeChange,
+                        modifier = m,
+                    )
+                }
+                if (showBilling) {
+                    add { m ->
+                        FilterDropdown(
+                            label = "Estado ${LabelKey.TAX_AUTHORITY.text}",
+                            value = state.billingStatusFilter,
+                            options = listOf("" to "Todos") + BILLING_FILTER_STATUSES.map {
+                                it to billingStatusLabel(it)
+                            },
+                            onSelect = onBillingStatusChange,
+                            modifier = m,
+                        )
+                    }
+                }
+            }
+            if (wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
+                    dropdowns.forEach { it(Modifier.weight(1f)) }
+                }
+            } else {
+                dropdowns.forEach { it(Modifier.fillMaxWidth()) }
+            }
+            if (state.canFetchList) {
+                BendeyExportActionsRow(
+                    allowsExport = state.allowsReportExport,
+                    exportBusy = state.exportBusy,
+                    onExportPdf = onExportPdf,
+                    onExportExcel = onExportExcel,
+                    onLockedClick = onLockedExportClick,
                 )
             }
-        }
-        if (state.datePreset == VentasDatePreset.CUSTOM) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                BendeyTextField(
-                    value = state.fromDate,
-                    onValueChange = onFromDateChange,
-                    label = "Desde (AAAA-MM-DD)",
-                    modifier = Modifier.weight(1f),
-                )
-                BendeyTextField(
-                    value = state.toDate,
-                    onValueChange = onToDateChange,
-                    label = "Hasta (AAAA-MM-DD)",
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        FilterDropdown(
-            label = "Método de pago",
-            value = state.paymentMethodFilter,
-            options = listOf("" to "Todos") + paymentMethods.map { it.code to it.name },
-            onSelect = onPaymentMethodChange,
-        )
-        FilterDropdown(
-            label = "Atención",
-            value = state.orderTypeFilter,
-            options = TipoDeAtencion.entries.map { it.codigo to it.label },
-            onSelect = onOrderTypeChange,
-        )
-        if (state.tab.incluyeElectronicos() && state.sunatEnabled) {
-            FilterDropdown(
-                label = "Estado ${LabelKey.TAX_AUTHORITY.text}",
-                value = state.billingStatusFilter,
-                options = listOf("" to "Todos") + BILLING_FILTER_STATUSES.map {
-                    it to billingStatusLabel(it)
-                },
-                onSelect = onBillingStatusChange,
-            )
-        }
-        if (state.canFetchList) {
-            BendeyExportActionsRow(
-                allowsExport = state.allowsReportExport,
-                exportBusy = state.exportBusy,
-                onExportPdf = onExportPdf,
-                onExportExcel = onExportExcel,
-                onLockedClick = onLockedExportClick,
-            )
         }
     }
 }
@@ -545,6 +573,7 @@ private fun FilterDropdown(
     value: String,
     options: List<Pair<String, String>>,
     onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     BendeySimpleSelect(
         options = options.map { (code, text) -> BendeyOption(code, text) },
@@ -552,6 +581,7 @@ private fun FilterDropdown(
         onSelect = onSelect,
         label = label,
         placeholder = label,
+        modifier = modifier,
     )
 }
 
@@ -693,7 +723,7 @@ private fun SaleRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    sale.issueDate,
+                    TenantDateTime.formatDateOrRaw(sale.issueDate),
                     style = MaterialTheme.typography.labelSmall,
                     color = BendeyColors.OnSurfaceVariant,
                 )
@@ -797,7 +827,7 @@ private fun SaleDetailContent(
             detail == null -> Text("No se pudo cargar la venta", color = BendeyColors.Error)
             else -> {
                 Text(detail.displayNumber, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("${detail.docType} · ${detail.issueDate}", color = BendeyColors.OnSurfaceVariant)
+                Text("${detail.docType} · ${TenantDateTime.formatDateOrRaw(detail.issueDate)}", color = BendeyColors.OnSurfaceVariant)
                 detail.billingStatus?.let {
                     // Una nota de venta no va a SUNAT: mostrarle un estado seria inventarle un
                     // trámite que no tiene.

@@ -37,6 +37,7 @@ import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeyShapeTokens
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.ui.layout.adaptive.BendeyAdaptiveProfile
+import com.bendey.restaurant.core.ui.layout.adaptive.AdaptivePos
 import com.bendey.restaurant.core.ui.pos.PosPolishTokens
 import com.bendey.restaurant.core.domain.catalog.resolvePublicAssetUrl
 import java.text.NumberFormat
@@ -82,7 +83,7 @@ fun BendeyPosProductCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.05f)
+                    .aspectRatio(AdaptivePos.productImageAspectRatio(profile))
                     .background(BendeyColors.SurfaceVariant),
             ) {
                 if (resolvedUrl != null) {
