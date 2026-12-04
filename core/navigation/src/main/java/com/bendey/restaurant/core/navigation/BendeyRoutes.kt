@@ -72,6 +72,9 @@ object BendeyRoutes {
         return true
     }
 
+    /** Pantallas de la barra inferior (Hoy, Mesas, Vender, Cocina, Caja, Entregas). */
+    fun isBottomBarRoute(route: String?): Boolean = route != null && route in bottomBarRoutes
+
     fun isMesaDetail(route: String?): Boolean = route?.startsWith("mesa/") == true
 
     /** Rutas de operación diaria (barra operativa / sin rail en tablet). */

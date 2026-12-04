@@ -5,11 +5,17 @@ import androidx.compose.runtime.Composable
 
 object BendeyChipDefaults {
     @Composable
+    /**
+     * Chips de ajustes y filtros. Elegido = relleno del color de marca con texto blanco y un check;
+     * no elegido = fondo blanco con borde. Antes eran rosado claro contra gris claro y no se notaba
+     * cuál estaba activo.
+     */
     fun filterChipColors() = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = BendeyColors.PrimaryContainer,
-        selectedLabelColor = BendeyColors.OnPrimaryContainer,
-        containerColor = BendeyColors.SurfaceVariant,
-        labelColor = BendeyColors.OnSurfaceVariant,
+        selectedContainerColor = BendeyColors.Primary,
+        selectedLabelColor = BendeyColors.OnPrimary,
+        selectedLeadingIconColor = BendeyColors.OnPrimary,
+        containerColor = BendeyColors.Surface,
+        labelColor = BendeyColors.OnSurface,
     )
 
     /** Chips operativos POS — selección con primario de marca. */
