@@ -112,7 +112,7 @@ data class ComandaPrintAlert(
     val orderNumber: Int,
     val waiterName: String?,
     val comandas: List<ComandaLine>,
-    /** Id de la ronda en el backend, para confirmarla como impresa al reimprimir (solo POS lo usa). */
+    /** Id de la ronda en el backend, para confirmarla como impresa al reimprimir (POS y Mesa). */
     val orderId: Int? = null,
 )
 

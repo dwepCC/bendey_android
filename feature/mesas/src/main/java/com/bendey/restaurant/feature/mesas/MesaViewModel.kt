@@ -1620,6 +1620,8 @@ class MesaViewModel @Inject constructor(
                 waiterName = session.waiterName ?: userName,
                 comandas = order.comandas.map { it.toComandaLine() },
             )
+            // Una ronda que no había salido y ahora sí: queda confirmada (la anulación depende de eso).
+            if (result?.isPrinted == true) posRepository.markTableOrderPrinted(order.id)
             _uiState.update {
                 it.copy(
                     reprintingOrderId = null,
@@ -1665,6 +1667,8 @@ class MesaViewModel @Inject constructor(
                 waiterName = alert.waiterName,
                 comandas = alert.comandas,
             )
+            // Solo se confirma como impresa una ronda que de verdad salió en papel.
+            if (result?.isPrinted == true) alert.orderId?.let { posRepository.markTableOrderPrinted(it) }
             _uiState.update {
                 if (result?.isPrinted == true) {
                     it.copy(
@@ -1781,6 +1785,10 @@ class MesaViewModel @Inject constructor(
                     order.orderNumber,
                     itemCount = order.comandas.sumOf { it.quantity.toInt() },
                 )
+                // Solo se confirma como impresa una ronda que de verdad salió en papel. Sin esta marca,
+                // al anular una de sus líneas el sistema la cree «no impresa» y no sale la comanda de
+                // anulación, ni en este equipo ni en la PC servidor de impresión.
+                if (feedback.markPrinted) posRepository.markTableOrderPrinted(order.orderId)
                 loadSession()
                 _uiState.update {
                     it.copy(
@@ -1794,6 +1802,7 @@ class MesaViewModel @Inject constructor(
                                 orderNumber = order.orderNumber,
                                 waiterName = waiterName,
                                 comandas = order.comandas,
+                                orderId = order.orderId,
                             )
                         },
                     )
