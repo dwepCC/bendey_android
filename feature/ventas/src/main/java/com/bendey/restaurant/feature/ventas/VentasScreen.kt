@@ -1296,6 +1296,19 @@ private fun VoidReasonDialog(
                         color = BendeyColors.WarningText,
                     )
                 }
+                // Anulación inmediata (oct-2026): la venta se anula al confirmar y la NC viaja después.
+                // Mismo texto que el ERP y Tauri.
+                if (action == VoidAction.CREDIT_NOTE && !internalReturn) {
+                    val nc = LabelKey.DOC_CREDIT_NOTE.text.lowercase()
+                    val sunat = LabelKey.TAX_AUTHORITY.text
+                    Text(
+                        "La venta se anula ahora: el stock vuelve y el dinero se registra como devuelto " +
+                            "al cliente. La $nc se genera sola y se envía a $sunat; si la rechaza, ante " +
+                            "$sunat el comprobante sigue vigente y aparecerá un aviso en Ventas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BendeyColors.OnSurfaceVariant,
+                    )
+                }
                 Text(
                     when (action) {
                         VoidAction.REFUND -> "Indica el motivo de la devolución."
