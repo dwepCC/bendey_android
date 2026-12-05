@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.network.api
 
+import com.bendey.restaurant.core.network.dto.ComboRefDto
 import com.bendey.restaurant.core.network.dto.BulkImportRequestDto
 import com.bendey.restaurant.core.network.dto.BulkImportResponseDto
 import com.bendey.restaurant.core.network.dto.BillQuickSaleRequestDto
@@ -336,6 +337,9 @@ interface ProductsApi {
 
     @DELETE("/api/products/{id}")
     suspend fun deleteProduct(@Path("id") id: Int): SuccessResponseDto
+
+    @GET("/api/products/{id}/combos")
+    suspend fun combosUsingProduct(@Path("id") id: Int): ListResponseDto<ComboRefDto>
 
     @PATCH("/api/products/{id}/toggle")
     suspend fun toggleProduct(@Path("id") id: Int): SuccessResponseDto

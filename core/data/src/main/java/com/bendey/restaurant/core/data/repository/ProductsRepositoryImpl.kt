@@ -11,6 +11,7 @@ import com.bendey.restaurant.core.domain.catalog.ProductPresentation
 import com.bendey.restaurant.core.domain.catalog.PreparationAreaItem
 import com.bendey.restaurant.core.domain.model.AppResult
 import com.bendey.restaurant.core.domain.products.CategoryItem
+import com.bendey.restaurant.core.domain.products.ComboRef
 import com.bendey.restaurant.core.domain.products.IgvAffectation
 import com.bendey.restaurant.core.domain.products.ProductFormInput
 import com.bendey.restaurant.core.domain.products.ProductItem
@@ -99,6 +100,10 @@ class ProductsRepositoryImpl @Inject constructor(
 
     override suspend fun deleteProduct(id: Int): AppResult<Unit> = apiCall {
         api.deleteProduct(id)
+    }
+
+    override suspend fun combosUsingProduct(id: Int): AppResult<List<ComboRef>> = apiCall {
+        api.combosUsingProduct(id).data.map { ComboRef(it.id, it.name) }
     }
 
     override suspend fun listCategories(): AppResult<List<CategoryItem>> = apiCall {

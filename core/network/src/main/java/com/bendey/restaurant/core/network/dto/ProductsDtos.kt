@@ -150,3 +150,10 @@ data class ProductReportDto(
     @SerialName("stock_by_branch") val stockByBranch: List<ProductReportBranchStockDto> = emptyList(),
     val active: Boolean = true,
 )
+
+/** GET /api/products/{id}/combos: combos vigentes que llevan el producto. */
+@Serializable
+data class ComboRefDto(
+    val id: Int = 0,
+    val name: String = "",
+)

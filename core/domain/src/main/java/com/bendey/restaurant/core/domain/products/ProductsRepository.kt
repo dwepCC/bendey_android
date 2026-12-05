@@ -12,6 +12,9 @@ interface ProductsRepository {
     /** Activa/desactiva un producto sin eliminarlo. */
     suspend fun toggleProduct(id: Int): AppResult<Unit>
 
+    /** Combos vigentes que llevan el producto (fijo o a elegir). */
+    suspend fun combosUsingProduct(id: Int): AppResult<List<ComboRef>>
+
     suspend fun listCategories(): AppResult<List<CategoryItem>>
     suspend fun createCategory(name: String, description: String = ""): AppResult<CategoryItem>
     suspend fun updateCategory(id: Int, name: String, description: String = ""): AppResult<CategoryItem>

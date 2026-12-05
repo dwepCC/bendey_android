@@ -27,7 +27,9 @@ import com.bendey.restaurant.core.domain.production.ProductionRepository
 import com.bendey.restaurant.core.domain.products.ProductListQuery
 import com.bendey.restaurant.core.domain.products.ProductosTab
 import com.bendey.restaurant.core.domain.products.ProductsRepository
+import com.bendey.restaurant.core.domain.products.comboImpactMessage
 import com.bendey.restaurant.core.domain.products.generateProductCode
+import com.bendey.restaurant.core.domain.products.requiredGroupsAdded
 import com.bendey.restaurant.core.domain.products.toFormInput
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
@@ -66,6 +68,10 @@ data class ProductosUiState(
     val modifierGroups: List<ModifierGroup> = emptyList(),
     val productFormOpen: Boolean = false,
     val editingProductId: Int? = null,
+    /** Grupos que tenía el producto al abrirlo, para avisar si se le agrega uno obligatorio y va en combos. */
+    val originalModifierGroupIds: List<Int> = emptyList(),
+    /** Texto del aviso «este producto va en combos» pendiente de confirmar. */
+    val comboWarning: String? = null,
     val productForm: ProductFormInput = ProductFormInput(),
     val recipeDraft: RecipeDraft? = null,
     val showMoreOptions: Boolean = false,
@@ -287,6 +293,7 @@ class ProductosViewModel @Inject constructor(
             it.copy(
                 productFormOpen = true,
                 editingProductId = null,
+                originalModifierGroupIds = emptyList(),
                 productForm = ProductFormInput(code = generateProductCode(), menuChannelEnabled = true),
                 recipeDraft = null,
                 showMoreOptions = false,
@@ -312,6 +319,7 @@ class ProductosViewModel @Inject constructor(
                             actionLoading = false,
                             productFormOpen = true,
                             editingProductId = productId,
+                            originalModifierGroupIds = detailResult.data.modifierGroupIds,
                             productForm = detailResult.data.toFormInput().copy(menuChannelEnabled = menuEnabled),
                             recipeDraft = null,
                             showMoreOptions = true,
@@ -434,7 +442,16 @@ class ProductosViewModel @Inject constructor(
         }
     }
 
-    fun saveProduct() {
+    fun dismissComboWarning() { _uiState.update { it.copy(comboWarning = null) } }
+
+    fun confirmComboWarning() {
+        _uiState.update { it.copy(comboWarning = null) }
+        saveProductChecked(skipComboCheck = true)
+    }
+
+    fun saveProduct() = saveProductChecked(skipComboCheck = false)
+
+    private fun saveProductChecked(skipComboCheck: Boolean) {
         val state = _uiState.value
         val form = state.productForm
         if (form.name.trim().isEmpty()) {
@@ -448,6 +465,18 @@ class ProductosViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(actionLoading = true, error = null) }
+            val editingId = state.editingProductId
+            if (!skipComboCheck && editingId != null) {
+                val added = requiredGroupsAdded(state.originalModifierGroupIds, form.modifierGroupIds, state.modifierGroups)
+                if (added.isNotEmpty()) {
+                    // Si la consulta falla no se traba el guardado: el aviso es una ayuda, no un candado.
+                    val combos = (productsRepository.combosUsingProduct(editingId) as? AppResult.Success)?.data.orEmpty()
+                    if (combos.isNotEmpty()) {
+                        _uiState.update { it.copy(actionLoading = false, comboWarning = comboImpactMessage(combos, added)) }
+                        return@launch
+                    }
+                }
+            }
             val result = if (state.editingProductId == null) {
                 productsRepository.createProduct(form)
             } else {

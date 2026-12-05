@@ -265,6 +265,16 @@ fun ProductosScreen(
         )
     }
 
+    state.comboWarning?.let { message ->
+        BendeyAlertDialog(
+            onDismissRequest = viewModel::dismissComboWarning,
+            title = "Este producto va en combos",
+            message = message,
+            onConfirm = viewModel::confirmComboWarning,
+            confirmText = "Guardar igual",
+        )
+    }
+
     state.deleteProductId?.let {
         ConfirmDeleteDialog(
             title = "Eliminar producto",
