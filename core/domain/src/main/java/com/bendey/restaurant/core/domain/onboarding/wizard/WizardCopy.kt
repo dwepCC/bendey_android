@@ -29,7 +29,7 @@ object WizardCopy {
     const val REGISTER_CONTINUE = "Continuar"
     const val REGISTER_BUSINESS_NAME = "Razón social"
     const val REGISTER_ADDRESS = "Dirección del establecimiento"
-    const val REGISTER_SUBTITLE_ECUADOR = "Empieza a vender en minutos con 30 días gratis."
+    const val REGISTER_SUBTITLE_ECUADOR = "Empieza a vender en minutos con 3 meses gratis."
 
     // W0
     const val W0_TITLE = "Bienvenido a Bendey Resto"
