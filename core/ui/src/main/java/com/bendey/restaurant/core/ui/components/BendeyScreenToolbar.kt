@@ -117,6 +117,10 @@ fun BendeyPosCatalogPane(
     onBarcodeScanChange: ((Boolean) -> Unit)? = null,
     gridBottomPadding: Dp = 12.dp,
     searchPlaceholder: String = "Buscar producto…",
+    /** Alta rápida de producto: botón junto al buscador (null = sin permiso). */
+    onNewProduct: (() -> Unit)? = null,
+    /** Sin resultados para lo buscado: ofrece crearlo con ese nombre. */
+    onCreateFromSearch: ((String) -> Unit)? = null,
 ) {
     if (sidebarCategories) {
         Row(modifier = modifier.fillMaxSize()) {
@@ -159,6 +163,8 @@ fun BendeyPosCatalogPane(
                 onBarcodeScanChange = onBarcodeScanChange,
                 gridBottomPadding = gridBottomPadding,
                 searchPlaceholder = searchPlaceholder,
+                onNewProduct = onNewProduct,
+                onCreateFromSearch = onCreateFromSearch,
             )
         }
     } else {
@@ -183,6 +189,8 @@ fun BendeyPosCatalogPane(
             onBarcodeScanChange = onBarcodeScanChange,
             gridBottomPadding = gridBottomPadding,
             searchPlaceholder = searchPlaceholder,
+            onNewProduct = onNewProduct,
+            onCreateFromSearch = onCreateFromSearch,
         )
     }
 }
@@ -210,6 +218,10 @@ private fun CatalogGridBody(
     onBarcodeScanChange: ((Boolean) -> Unit)? = null,
     gridBottomPadding: Dp = 12.dp,
     searchPlaceholder: String = "Buscar producto…",
+    /** Alta rápida de producto: botón junto al buscador (null = sin permiso). */
+    onNewProduct: (() -> Unit)? = null,
+    /** Sin resultados para lo buscado: ofrece crearlo con ese nombre. */
+    onCreateFromSearch: ((String) -> Unit)? = null,
 ) {
     val profile = rememberBendeyAdaptiveProfile()
     val isTabletMobileCatalog = PosPolishTokens.isTabletProfile(profile)
@@ -223,17 +235,26 @@ private fun CatalogGridBody(
     val searchHeight = if (isTabletMobileCatalog) AdaptivePos.portraitMobileSearchHeight() else BendeySpacing.touchMin
 
     Column(modifier = modifier.fillMaxSize()) {
-        PosCompactSearchField(
-            value = searchQuery,
-            onValueChange = onSearchChange,
-            placeholder = searchPlaceholder,
-            barcodeScanEnabled = barcodeScanEnabled,
-            onBarcodeScanChange = onBarcodeScanChange,
-            fieldHeight = searchHeight,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontalPad, vertical = 2.dp),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
+        ) {
+            PosCompactSearchField(
+                value = searchQuery,
+                onValueChange = onSearchChange,
+                placeholder = searchPlaceholder,
+                barcodeScanEnabled = barcodeScanEnabled,
+                onBarcodeScanChange = onBarcodeScanChange,
+                fieldHeight = searchHeight,
+                modifier = Modifier.weight(1f),
+            )
+            if (onNewProduct != null) {
+                com.bendey.restaurant.core.ui.pos.PosNewProductButton(onClick = onNewProduct, height = searchHeight)
+            }
+        }
         if (categories.isNotEmpty() && onCategorySelect != null) {
             BendeyHorizontalScrollRow(
                 modifier = Modifier
@@ -311,6 +332,11 @@ private fun CatalogGridBody(
                                 compact = compactCards,
                                 enabled = product.availableForSale,
                             )
+                        }
+                    }
+                    if (products.isEmpty() && !productsLoadingMore && searchQuery.isNotBlank() && onCreateFromSearch != null) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            com.bendey.restaurant.core.ui.pos.PosCreateFromSearchEmpty(query = searchQuery, onCreate = onCreateFromSearch)
                         }
                     }
                     if (productsLoadingMore) {

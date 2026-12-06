@@ -68,6 +68,10 @@ fun BendeyPosCatalogWorkspace(
     /** Ícono «ver stock» en las tarjetas de productos que controlan stock; null = sin ícono. */
     onProductStockClick: ((PosProduct) -> Unit)? = null,
     catalogBody: (@Composable (Modifier) -> Unit)? = null,
+    /** Alta rápida de producto: botón junto al buscador (null = sin permiso). */
+    onNewProduct: (() -> Unit)? = null,
+    /** Sin resultados para lo buscado: ofrece crearlo con ese nombre. */
+    onCreateFromSearch: ((String) -> Unit)? = null,
 ) {
     val horizontalPad = AdaptivePos.catalogHorizontalPadding(profile)
     val gridGap = AdaptivePos.catalogGridGap(profile)
@@ -85,6 +89,7 @@ fun BendeyPosCatalogWorkspace(
             onQueryChange = onSearchChange,
             profile = profile,
             onBarcodeScan = onBarcodeScan,
+            onNewProduct = onNewProduct.takeIf { catalogTab == PosCatalogTab.PRODUCTS },
         )
         if (onCatalogTab != null) {
             PosCatalogTabRow(
@@ -163,7 +168,11 @@ fun BendeyPosCatalogWorkspace(
                                 }
                             }
                         }
-                        if (products.isEmpty()) {
+                        if (products.isEmpty() && searchQuery.isNotBlank() && onCreateFromSearch != null) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                com.bendey.restaurant.core.ui.pos.PosCreateFromSearchEmpty(query = searchQuery, onCreate = onCreateFromSearch)
+                            }
+                        } else if (products.isEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 Text(
                                     text = "Sin productos — prueba otra categoría o busca por nombre",

@@ -135,6 +135,11 @@ data class MesaUiState(
     val productsPage: Int = 1,
     val productsLoadingMore: Boolean = false,
     val categories: List<ProductCategory> = emptyList(),
+    /** Alta rápida de producto abierta (null = cerrada). */
+    val quickCreate: com.bendey.restaurant.core.ui.pos.ProductQuickCreateState? = null,
+    /** Puede crear productos desde el catálogo (permiso de administración). */
+    val canCreateProduct: Boolean = false,
+    val preparationAreas: List<com.bendey.restaurant.core.domain.catalog.PreparationAreaItem> = emptyList(),
     val selectedCategoryId: Int? = null,
     val searchQuery: String = "",
     val catalogTab: PosCatalogTab = PosCatalogTab.PRODUCTS,
@@ -309,6 +314,8 @@ class MesaViewModel @Inject constructor(
     private val sessionStore: UserSessionStore,
     private val productImageRepository: ProductImageRepository,
     private val productsRepository: ProductsRepository,
+    private val digitalMenuRepository: com.bendey.restaurant.core.domain.digitalmenu.DigitalMenuRepository,
+    private val preparationAreasRepository: com.bendey.restaurant.core.domain.catalog.PreparationAreasRepository,
     private val modifiersRepository: ModifiersRepository,
     private val combosRepository: CombosRepository,
     private val restaurantHydrators: RestaurantHydrators,
@@ -360,6 +367,7 @@ class MesaViewModel @Inject constructor(
                     it.copy(
                         canChargeOrders = RestaurantPermissions.canChargeOrders(perms),
                         canAnularComanda = RestaurantPermissions.canAnularComanda(perms),
+                        canCreateProduct = RestaurantPermissions.hasPermission(perms, RestaurantPermissions.PERM_ADMIN),
                         canOperateCash = RestaurantPermissions.canChargeCashByRole(employeeType, perms),
                     )
                 }
@@ -490,6 +498,65 @@ class MesaViewModel @Inject constructor(
     }
 
     fun addToCart(product: PosProduct) = onProductClick(product)
+
+    // ── Alta rápida de producto desde el catálogo (permiso de administración, igual que en escritorio) ──
+
+    fun openQuickCreateProduct(initialName: String = "") {
+        if (!_uiState.value.canCreateProduct) return
+        _uiState.update { it.copy(quickCreate = com.bendey.restaurant.core.ui.pos.ProductQuickCreateState(initialName = initialName)) }
+        if (_uiState.value.preparationAreas.isEmpty()) {
+            viewModelScope.launch {
+                when (val areas = preparationAreasRepository.listPreparationAreas(activeOnly = true)) {
+                    is AppResult.Success -> _uiState.update { it.copy(preparationAreas = areas.data) }
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    fun dismissQuickCreateProduct() {
+        if (_uiState.value.quickCreate?.saving == true) return
+        _uiState.update { it.copy(quickCreate = null) }
+    }
+
+    fun submitQuickCreateProduct(form: com.bendey.restaurant.core.domain.products.ProductFormInput) {
+        val current = _uiState.value.quickCreate ?: return
+        if (current.saving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(quickCreate = current.copy(saving = true, error = null)) }
+            when (val result = productsRepository.createProduct(form)) {
+                is AppResult.Success -> {
+                    val created = result.data
+                    var snack: String? = null
+                    if (digitalMenuRepository.setMenuChannelEnabled(created.id, form.menuChannelEnabled) is AppResult.Error) {
+                        snack = "Producto creado; no se pudo guardar el canal menú digital"
+                    }
+                    _uiState.update { it.copy(quickCreate = null) }
+                    // Se busca por su código (único, recién generado) para agregarlo con los datos del catálogo.
+                    val branchId = sessionStore.userSessionFlow.first()?.activeBranch?.id
+                    val match = (posRepository.loadProducts(
+                        query = created.code,
+                        categoryId = null,
+                        page = 1,
+                        branchId = branchId,
+                        catalogOnly = true,
+                    ) as? AppResult.Success)?.data?.first?.firstOrNull { it.id == created.id }
+                    if (match != null) {
+                        onProductClick(match)
+                        if (snack == null) snack = "«${created.name}» agregado"
+                    } else {
+                        snack = "Producto creado; búscalo en el catálogo para agregarlo"
+                    }
+                    _uiState.update { it.copy(snackMessage = snack) }
+                    reloadProducts()
+                }
+                is AppResult.Error -> _uiState.update {
+                    it.copy(quickCreate = current.copy(saving = false, error = result.message))
+                }
+                AppResult.Loading -> Unit
+            }
+        }
+    }
 
     fun onProductClick(product: PosProduct) {
         if (!product.availableForSale) {

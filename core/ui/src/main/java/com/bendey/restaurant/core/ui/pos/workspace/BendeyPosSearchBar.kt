@@ -46,6 +46,8 @@ fun BendeyPosSearchBar(
     modifier: Modifier = Modifier,
     placeholder: String = "Buscar producto…",
     onBarcodeScan: (() -> Unit)? = null,
+    /** Botón «Nuevo» para crear un producto sin salir; null = sin botón. */
+    onNewProduct: (() -> Unit)? = null,
 ) {
     val fieldHeight = AdaptivePos.searchBarMinHeight(profile)
     val qrSize = AdaptivePos.searchBarQrSize(profile)
@@ -111,6 +113,9 @@ fun BendeyPosSearchBar(
                 }
             },
         )
+        if (onNewProduct != null) {
+            com.bendey.restaurant.core.ui.pos.PosNewProductButton(onClick = onNewProduct, height = fieldHeight)
+        }
         if (query.isEmpty() && onBarcodeScan != null) {
             Box(
                 modifier = Modifier

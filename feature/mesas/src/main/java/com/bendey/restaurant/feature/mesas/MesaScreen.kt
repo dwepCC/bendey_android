@@ -573,6 +573,13 @@ fun MesaScreen(
         onUnitsChange = viewModel::setVoidUnits,
     )
 
+    com.bendey.restaurant.core.ui.pos.ProductQuickCreateDialog(
+        state = state.quickCreate,
+        categories = state.categories,
+        preparationAreas = state.preparationAreas,
+        onDismiss = viewModel::dismissQuickCreateProduct,
+        onSubmit = viewModel::submitQuickCreateProduct,
+    )
     ManualProductDialog(
         open = showManualProduct,
         onDismiss = { showManualProduct = false },
@@ -710,6 +717,8 @@ private fun CatalogSection(
                             BendeyPosCatalogWorkspace(
                                 searchQuery = state.searchQuery,
                                 onSearchChange = viewModel::setSearchQuery,
+                                onNewProduct = if (state.canCreateProduct) ({ viewModel.openQuickCreateProduct() }) else null,
+                                onCreateFromSearch = if (state.canCreateProduct) viewModel::openQuickCreateProduct else null,
                                 categories = state.categories,
                                 selectedCategoryId = state.selectedCategoryId,
                                 onCategorySelect = viewModel::selectCategory,
@@ -733,6 +742,8 @@ private fun CatalogSection(
                             BendeyPosCatalogPane(
                                 searchQuery = state.searchQuery,
                                 onSearchChange = viewModel::setSearchQuery,
+                                onNewProduct = if (state.canCreateProduct) ({ viewModel.openQuickCreateProduct() }) else null,
+                                onCreateFromSearch = if (state.canCreateProduct) viewModel::openQuickCreateProduct else null,
                                 categories = state.categories,
                                 selectedCategoryId = state.selectedCategoryId,
                                 onCategorySelect = viewModel::selectCategory,

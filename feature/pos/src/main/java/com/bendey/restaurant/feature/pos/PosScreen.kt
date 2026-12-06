@@ -218,6 +218,8 @@ fun PosScreen(
                                     currency = currency,
                                     assetsBaseUrl = viewModel.assetsBaseUrl,
                                     onSearch = viewModel::setSearchQuery,
+                                    onNewProduct = if (state.canCreateProduct) ({ viewModel.openQuickCreateProduct() }) else null,
+                                    onCreateFromSearch = if (state.canCreateProduct) viewModel::openQuickCreateProduct else null,
                                     onCategory = viewModel::selectCategory,
                                     onPreparationArea = viewModel::setPreparationAreaFilter,
                                     onAdd = viewModel::onProductClick,
@@ -271,6 +273,8 @@ fun PosScreen(
                             currency = currency,
                             assetsBaseUrl = viewModel.assetsBaseUrl,
                             onSearch = viewModel::setSearchQuery,
+                            onNewProduct = if (state.canCreateProduct) ({ viewModel.openQuickCreateProduct() }) else null,
+                            onCreateFromSearch = if (state.canCreateProduct) viewModel::openQuickCreateProduct else null,
                             onCategory = viewModel::selectCategory,
                             onPreparationArea = viewModel::setPreparationAreaFilter,
                             onAdd = viewModel::onProductClick,
@@ -310,6 +314,8 @@ fun PosScreen(
                     currency = currency,
                     assetsBaseUrl = viewModel.assetsBaseUrl,
                     onSearch = viewModel::setSearchQuery,
+                    onNewProduct = if (state.canCreateProduct) ({ viewModel.openQuickCreateProduct() }) else null,
+                    onCreateFromSearch = if (state.canCreateProduct) viewModel::openQuickCreateProduct else null,
                     onCategory = viewModel::selectCategory,
                     onPreparationArea = viewModel::setPreparationAreaFilter,
                     onAdd = viewModel::onProductClick,
@@ -638,6 +644,13 @@ fun PosScreen(
         )
     }
 
+    com.bendey.restaurant.core.ui.pos.ProductQuickCreateDialog(
+        state = state.quickCreate,
+        categories = state.categories,
+        preparationAreas = state.preparationAreas,
+        onDismiss = viewModel::dismissQuickCreateProduct,
+        onSubmit = viewModel::submitQuickCreateProduct,
+    )
     ManualProductDialog(
         open = showManualProduct,
         onDismiss = { showManualProduct = false },
@@ -747,6 +760,8 @@ private fun CatalogPane(
     barcodeScanEnabled: Boolean = false,
     onBarcodeScanChange: ((Boolean) -> Unit)? = null,
     catalogBottomPadding: Dp = 12.dp,
+    onNewProduct: (() -> Unit)? = null,
+    onCreateFromSearch: ((String) -> Unit)? = null,
 ) {
     val isLandscapeWorkspace = workspaceMode == BendeyPosWorkspaceMode.MediumLandscape ||
         workspaceMode == BendeyPosWorkspaceMode.Expanded
@@ -788,6 +803,8 @@ private fun CatalogPane(
                         BendeyPosCatalogWorkspace(
                             searchQuery = state.searchQuery,
                             onSearchChange = onSearch,
+                            onNewProduct = onNewProduct,
+                            onCreateFromSearch = onCreateFromSearch,
                             categories = state.categories,
                             selectedCategoryId = state.selectedCategoryId,
                             onCategorySelect = onCategory,
@@ -826,6 +843,8 @@ private fun CatalogPane(
                         BendeyPosCatalogPane(
                             searchQuery = state.searchQuery,
                             onSearchChange = onSearch,
+                            onNewProduct = onNewProduct,
+                            onCreateFromSearch = onCreateFromSearch,
                             categories = state.categories,
                             selectedCategoryId = state.selectedCategoryId,
                             onCategorySelect = onCategory,
@@ -861,6 +880,8 @@ private fun CatalogPane(
                         BendeyPosCatalogWorkspace(
                             searchQuery = state.searchQuery,
                             onSearchChange = onSearch,
+                            onNewProduct = onNewProduct,
+                            onCreateFromSearch = onCreateFromSearch,
                             categories = emptyList(),
                             selectedCategoryId = null,
                             onCategorySelect = {},
