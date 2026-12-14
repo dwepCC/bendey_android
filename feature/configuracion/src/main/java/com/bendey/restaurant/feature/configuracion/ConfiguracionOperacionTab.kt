@@ -9,8 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import com.bendey.restaurant.core.designsystem.components.BendeyFilterChip
@@ -58,8 +62,24 @@ fun OperacionTab(
     viewModel: ConfiguracionViewModel,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        OperacionStaffHeader(state, viewModel)
+    // Toda la pestaña es UNA lista que se desplaza. Antes las tarjetas iban en una Column fija y solo
+    // se desplazaba la lista de usuarios: en un teléfono las tarjetas de abajo (pago contra entrega,
+    // zonas, descuentos…) quedaban fuera de la pantalla, sin forma de llegar a ellas.
+    BendeyLazyColumn(
+        state = rememberLazyListState(),
+        contentPadding = PaddingValues(bottom = BendeySpacing.md),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        item(key = "staff-header") { OperacionStaffHeader(state, viewModel) }
+        item(key = "settings-cards") { OperacionSettingsCards(state, viewModel) }
+        operacionStaffItems(state, viewModel)
+    }
+}
+
+/** Tarjetas de ajustes de la pestaña Operación, una debajo de otra. */
+@Composable
+private fun OperacionSettingsCards(state: ConfiguracionUiState, viewModel: ConfiguracionViewModel) {
+    Column {
         BendeyManagementCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -102,7 +122,6 @@ fun OperacionTab(
         DiscountControlCard(viewModel)
         PosStockControlCard(viewModel)
         ManualPaymentCard(viewModel)
-        OperacionStaffList(state, viewModel, modifier = Modifier.weight(1f))
     }
 }
 
@@ -284,32 +303,31 @@ private fun OperacionStaffHeader(state: ConfiguracionUiState, viewModel: Configu
     }
 }
 
-@Composable
-private fun OperacionStaffList(
+/** Usuarios del restaurante, como filas de la misma lista que las tarjetas de ajustes. */
+private fun LazyListScope.operacionStaffItems(
     state: ConfiguracionUiState,
     viewModel: ConfiguracionViewModel,
-    modifier: Modifier = Modifier,
 ) {
     if (state.staffLoading && state.staffRows.isEmpty()) {
-        Text("Cargando usuarios…", modifier = Modifier.padding(BendeySpacing.md), color = BendeyColors.OnSurfaceVariant)
+        item(key = "staff-loading") {
+            Text("Cargando usuarios…", modifier = Modifier.padding(BendeySpacing.md), color = BendeyColors.OnSurfaceVariant)
+        }
     } else if (state.staffRows.isEmpty()) {
-        val viewState = ListStateDecider.decide(state.staffLoading, state.staffLoadError, state.staffRows.size)
-        BendeyListPlaceholder(
-            viewState = viewState,
-            emptyCopy = EmptyStatesCopy.personal,
-            onRetry = viewModel::loadStaffManagement,
-            onCreate = viewModel::openCreateStaff,
-            canAct = state.canManageRestaurantSettings,
-            modifier = modifier,
-        )
+        item(key = "staff-empty") {
+            val viewState = ListStateDecider.decide(state.staffLoading, state.staffLoadError, state.staffRows.size)
+            BendeyListPlaceholder(
+                viewState = viewState,
+                emptyCopy = EmptyStatesCopy.personal,
+                onRetry = viewModel::loadStaffManagement,
+                onCreate = viewModel::openCreateStaff,
+                canAct = state.canManageRestaurantSettings,
+                modifier = Modifier.fillMaxWidth().padding(BendeySpacing.md),
+            )
+        }
     } else {
-        BendeyLazyColumn(
-            state = rememberLazyListState(),
-            contentPadding = PaddingValues(BendeySpacing.md),
-            verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-            modifier = modifier,
-        ) {
-            items(state.staffRows, key = { it.userId }) { row ->
+        item(key = "staff-gap") { Spacer(Modifier.height(BendeySpacing.xs)) }
+        items(state.staffRows, key = { it.userId }) { row ->
+            Box(Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs)) {
                 StaffManagementCard(
                     row = row,
                     onEdit = { viewModel.openEditStaff(row) },
