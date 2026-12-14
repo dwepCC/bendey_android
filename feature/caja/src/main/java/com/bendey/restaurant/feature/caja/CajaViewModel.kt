@@ -15,6 +15,8 @@ import com.bendey.restaurant.core.domain.cash.CashBankMovement
 import com.bendey.restaurant.core.domain.cash.CashMethodBalance
 import com.bendey.restaurant.core.domain.cash.CashMovement
 import com.bendey.restaurant.core.domain.cash.CashMovementType
+import com.bendey.restaurant.core.domain.cash.findPossibleDuplicate
+import com.bendey.restaurant.core.domain.cash.mergeSessionMovements
 import com.bendey.restaurant.core.domain.cash.CashPaymentMethod
 import com.bendey.restaurant.core.domain.restaurant.BranchOperationalStatus
 import com.bendey.restaurant.core.domain.restaurant.MesasRepository
@@ -151,6 +153,10 @@ data class CajaUiState(
     val tab: CajaTab = CajaTab.SESSION,
     val session: CashSession? = null,
     val movements: List<CashMovement> = emptyList(),
+    /** Manuales de la sesión con Yape, Plin… (cuenta del método, no gaveta): se listan, no suman al efectivo. */
+    val otherMovements: List<CashMovement> = emptyList(),
+    /** Movimiento parecido de los últimos minutos: se pregunta antes de guardar otro igual. */
+    val duplicateOf: CashMovement? = null,
     val historySessions: List<CashSessionBrief> = emptyList(),
     val report: CashSessionReport? = null,
     /** Saldo de cada método no efectivo en la caja abierta, para la pestaña Sesión. */
@@ -218,6 +224,9 @@ data class CajaUiState(
     val reportPickerQuery: String = "",
 ) {
     val currentBalance: Double get() = session?.expectedBalance ?: 0.0
+
+    /** Efectivo + otros métodos de la sesión, más reciente primero (para «Últimos movimientos»). */
+    val sessionMovements: List<CashMovement> get() = mergeSessionMovements(movements, otherMovements)
 }
 
 @HiltViewModel
@@ -343,7 +352,7 @@ class CajaViewModel @Inject constructor(
                         )
                     }
                     session?.let { loadMovements(it.id) }
-                        ?: _uiState.update { it.copy(movements = emptyList()) }
+                        ?: _uiState.update { it.copy(movements = emptyList(), otherMovements = emptyList()) }
                     if (session == null) loadOpeningSuggestions()
                     // Saldos de Yape, Plin… de la caja abierta. Si falla, el bloque no aparece.
                     val balances = session?.let { (cashRepository.getSessionReport(it.id) as? AppResult.Success)?.data?.methodBalances }
@@ -490,7 +499,16 @@ class CajaViewModel @Inject constructor(
         _uiState.update { it.copy(movementForm = transform(it.movementForm)) }
     }
 
-    fun confirmMovement() {
+    fun confirmMovement() = saveMovement(confirmed = false)
+
+    /** La cajera vio el aviso y quiere registrar otro igual de todas formas. */
+    fun confirmDuplicateMovement() = saveMovement(confirmed = true)
+
+    fun dismissDuplicateWarning() {
+        _uiState.update { it.copy(duplicateOf = null) }
+    }
+
+    private fun saveMovement(confirmed: Boolean) {
         val session = _uiState.value.session ?: return
         val form = _uiState.value.movementForm
         val amount = form.amount.replace(",", ".").toDoubleOrNull()
@@ -498,21 +516,27 @@ class CajaViewModel @Inject constructor(
             _uiState.update { it.copy(error = "Ingresa un monto válido") }
             return
         }
+        val input = AddCashMovementInput(
+            type = form.type,
+            category = form.category,
+            amount = amount,
+            reference = form.reference,
+            notes = form.notes,
+            paymentMethod = form.paymentMethod,
+            titular = form.titular,
+        )
+        // Aviso, no bloqueo: si en los últimos minutos ya hay uno igual, se pregunta antes de guardar.
+        if (!confirmed) {
+            val parecido = findPossibleDuplicate(input, _uiState.value.sessionMovements)
+            if (parecido != null) {
+                _uiState.update { it.copy(duplicateOf = parecido) }
+                return
+            }
+        }
         viewModelScope.launch {
-            _uiState.update { it.copy(actionLoading = true, error = null) }
+            _uiState.update { it.copy(actionLoading = true, error = null, duplicateOf = null) }
             when (
-                val result = cashRepository.addMovement(
-                    session.id,
-                    AddCashMovementInput(
-                        type = form.type,
-                        category = form.category,
-                        amount = amount,
-                        reference = form.reference,
-                        notes = form.notes,
-                        paymentMethod = form.paymentMethod,
-                        titular = form.titular,
-                    ),
-                )
+                val result = cashRepository.addMovement(session.id, input)
             ) {
                 is AppResult.Success -> {
                     refresh()
@@ -765,6 +789,7 @@ class CajaViewModel @Inject constructor(
                             actionLoading = false,
                             session = null,
                             movements = emptyList(),
+                            otherMovements = emptyList(),
                             showCloseDialog = false,
                             showOpenDialog = true,
                             openForm = OpenCashForm(),
@@ -1286,9 +1311,13 @@ class CajaViewModel @Inject constructor(
     }
 
     private suspend fun loadMovements(sessionId: Int) {
-        when (val result = cashRepository.listMovements(sessionId)) {
-            is AppResult.Success -> _uiState.update { it.copy(movements = result.data) }
-            is AppResult.Error -> _uiState.update { it.copy(error = result.message) }
+        // Las dos listas se publican juntas: si el efectivo llegaba primero y los otros métodos después,
+        // la lista se armaba en dos tiempos. Si los otros fallan, queda solo el efectivo, como antes.
+        val result = cashRepository.listMovements(sessionId)
+        val otros = (cashRepository.listOtherMethodMovements(sessionId) as? AppResult.Success)?.data.orEmpty()
+        when (result) {
+            is AppResult.Success -> _uiState.update { it.copy(movements = result.data, otherMovements = otros) }
+            is AppResult.Error -> _uiState.update { it.copy(error = result.message, otherMovements = otros) }
             AppResult.Loading -> Unit
         }
     }

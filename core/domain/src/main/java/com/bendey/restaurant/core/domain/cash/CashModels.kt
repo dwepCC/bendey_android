@@ -97,6 +97,12 @@ data class CashMovement(
     val notes: String?,
     val titular: String?,
     val createdAt: String?,
+    /** Método con que se registró («cash» en la gaveta; «plin», «yape»… en otra cuenta). */
+    val paymentMethod: String = "cash",
+    /** true = va a la cuenta de su método (Yape, Plin…), no a la gaveta: no cambia el efectivo. */
+    val otherMethod: Boolean = false,
+    /** Anulado: sigue en la lista para que se vea, pero no es plata. */
+    val cancelled: Boolean = false,
 )
 
 data class AddCashMovementInput(

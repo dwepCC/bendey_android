@@ -193,6 +193,8 @@ data class CashMovementDto(
     val notes: String? = null,
     val titular: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
+    /** Con fecha = anulado: sigue en la lista pero no es plata. */
+    @SerialName("cancelled_at") val cancelledAt: String? = null,
 )
 
 @Serializable
@@ -350,6 +352,12 @@ data class BankMovementReportRowDto(
     val description: String = "",
     val reference: String = "",
     @SerialName("user_name") val userName: String = "",
+    /** A quién se pagó o de quién entró (movimientos manuales). */
+    val titular: String = "",
+    val category: String = "",
+    /** true si lo registró una persona desde Caja (no un cobro de venta). */
+    val manual: Boolean = false,
+    @SerialName("cancelled_at") val cancelledAt: String? = null,
 )
 
 @Serializable

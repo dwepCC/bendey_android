@@ -173,6 +173,28 @@ class CashRepositoryImpl @Inject constructor(
             .map { it.toDomain() }
     }
 
+    override suspend fun listOtherMethodMovements(sessionId: Int): AppResult<List<CashMovement>> = apiCall {
+        tenantRetrofitProvider.create<CashbankApi>()
+            .listBankMovementsReport(sessionId = sessionId, onlyManual = true)
+            .data
+            .filter { it.manual }
+            .map { r ->
+                CashMovement(
+                    id = r.id,
+                    type = if (r.type == "credit") CashMovementType.INCOME else CashMovementType.EXPENSE,
+                    category = r.category,
+                    reference = r.reference,
+                    amount = r.amount,
+                    notes = null,
+                    titular = r.titular.ifBlank { null },
+                    createdAt = r.date,
+                    paymentMethod = r.method,
+                    otherMethod = true,
+                    cancelled = !r.cancelledAt.isNullOrBlank(),
+                )
+            }
+    }
+
     override suspend fun addMovement(
         sessionId: Int,
         input: AddCashMovementInput,
@@ -597,6 +619,8 @@ private fun CashMovementDto.toDomain() = CashMovement(
     notes = notes,
     titular = titular,
     createdAt = createdAt,
+    paymentMethod = paymentMethod?.ifBlank { null } ?: "cash",
+    cancelled = !cancelledAt.isNullOrBlank(),
 )
 
 private fun MovementReportRowDto.toMovementReportDomain() = CashMovementReportRow(

@@ -94,6 +94,7 @@ import com.bendey.restaurant.core.domain.copy.CashCopy
 import com.bendey.restaurant.core.domain.cash.CashBankMovement
 import com.bendey.restaurant.core.domain.cash.CashMovement
 import com.bendey.restaurant.core.domain.cash.CashMovementType
+import com.bendey.restaurant.core.domain.cash.movementAgo
 import com.bendey.restaurant.core.domain.cash.CashPaymentMethod
 import com.bendey.restaurant.core.domain.cash.CashSessionBrief
 import com.bendey.restaurant.core.domain.cash.CashSessionReport
@@ -223,6 +224,16 @@ fun CajaScreen(
             onDismiss = viewModel::dismissMovementDialog,
             onConfirm = viewModel::confirmMovement,
             onFormChange = viewModel::updateMovementForm,
+        )
+    }
+    state.duplicateOf?.let { existing ->
+        DuplicateMovementDialog(
+            existing = existing,
+            methodLabel = cashMethodLabel(existing.paymentMethod, state.paymentMethods),
+            currency = currency,
+            loading = state.actionLoading,
+            onDismiss = viewModel::dismissDuplicateWarning,
+            onConfirm = viewModel::confirmDuplicateMovement,
         )
     }
     if (state.showPaymentMethodDialog) {
@@ -487,19 +498,36 @@ private fun SessionMovementsList(
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs),
     )
+    // Efectivo + Yape/Plin/tarjeta/transferencia: un gasto con Plin no está en la gaveta, y sin
+    // esta lista la cajera no lo encontraba y lo registraba otra vez.
+    val list = state.sessionMovements
+    val listState = rememberLazyListState()
+    // Con claves, la lista se queda en la fila que estaba viendo cuando llega una más nueva arriba
+    // (el último registro quedaba escondido). Lo más reciente es lo que importa: se vuelve arriba.
+    val newestKey = list.firstOrNull()?.let { (if (it.otherMethod) "b" else "c") + it.id }
+    LaunchedEffect(newestKey) { listState.scrollToItem(0) }
     BendeyLazyColumn(
-        state = rememberLazyListState(),
+        state = listState,
         contentPadding = rememberBendeyLazyListContentPadding(horizontal = BendeySpacing.md, top = BendeySpacing.xs),
         verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
         modifier = modifier,
     ) {
-        if (state.movements.isEmpty()) {
+        if (list.isEmpty()) {
             item {
                 Text("Todavía no hay movimientos en esta caja", color = BendeyColors.OnSurfaceVariant)
             }
         }
-        items(state.movements.take(8), key = { it.id }) { movement ->
-            MovementCard(movement, currency)
+        if (state.otherMovements.isNotEmpty()) {
+            item(key = "other-methods-note") {
+                Text(
+                    "Los marcados con Yape, Plin, tarjeta o transferencia van a la cuenta de ese método: no cambian el efectivo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BendeyColors.OnSurfaceVariant,
+                )
+            }
+        }
+        items(list.take(20), key = { (if (it.otherMethod) "b" else "c") + it.id }) { movement ->
+            MovementCard(movement, currency, methodLabel = cashMethodLabel(movement.paymentMethod, state.paymentMethods))
         }
     }
 }
@@ -1434,9 +1462,13 @@ private fun ClosedCashCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MovementCard(movement: CashMovement, currency: NumberFormat) {
+private fun MovementCard(movement: CashMovement, currency: NumberFormat, methodLabel: String = "") {
     val isIncome = movement.type == CashMovementType.INCOME
-    val accent = if (isIncome) BendeyColors.Success else BendeyColors.Error
+    val accent = when {
+        movement.cancelled -> BendeyColors.OnSurfaceVariant
+        isIncome -> BendeyColors.Success
+        else -> BendeyColors.Error
+    }
     BendeyListRow {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1444,7 +1476,11 @@ private fun MovementCard(movement: CashMovement, currency: NumberFormat) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(cashMovementCategoryLabel(movement.category), fontWeight = FontWeight.Medium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(cashMovementCategoryLabel(movement.category), fontWeight = FontWeight.Medium)
+                    if (movement.otherMethod) MovementTag(methodLabel.ifBlank { movement.paymentMethod }, BendeyColors.AccentPurple)
+                    if (movement.cancelled) MovementTag("Anulado", BendeyColors.OnSurfaceVariant)
+                }
                 movement.titular?.takeIf { it.isNotBlank() }?.let {
                     Text("Titular: $it", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
                 }
@@ -1455,9 +1491,64 @@ private fun MovementCard(movement: CashMovement, currency: NumberFormat) {
                     Text(TenantDateTime.formatDateTimeOrRaw(raw), style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant)
                 }
             }
-            Text("${if (isIncome) "+" else "-"}${currency.format(movement.amount)}", color = accent, fontWeight = FontWeight.Bold)
+            Text(
+                "${if (isIncome) "+" else "-"}${currency.format(movement.amount)}",
+                color = accent,
+                fontWeight = FontWeight.Bold,
+                textDecoration = if (movement.cancelled) TextDecoration.LineThrough else null,
+            )
         }
     }
+}
+
+/** Etiqueta chica junto a la categoría: el método (Plin, Yape…) o «Anulado». */
+@Composable
+private fun MovementTag(text: String, color: androidx.compose.ui.graphics.Color) {
+    Text(
+        text.uppercase(java.util.Locale("es", "PE")),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = color,
+        modifier = Modifier
+            .background(color.copy(alpha = 0.12f), BendeyShapeTokens.xs)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
+
+/** Nombre del método como lo configuró el negocio; si no está, el genérico («plin» → «Plin»). */
+private fun cashMethodLabel(code: String, methods: List<CashPaymentMethod>): String {
+    val found = methods.firstOrNull { it.code.equals(code, ignoreCase = true) }
+    return cashMethodDisplayName(found?.name.orEmpty(), code)
+}
+
+/** Aviso de posible duplicado: pregunta, no bloquea. */
+@Composable
+private fun DuplicateMovementDialog(
+    existing: CashMovement,
+    methodLabel: String,
+    currency: NumberFormat,
+    loading: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val what = if (existing.type == CashMovementType.INCOME) "un ingreso" else "un gasto"
+    val who = existing.titular?.takeIf { it.isNotBlank() } ?: existing.reference.takeIf { it.isNotBlank() }
+    BendeyAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("¿Registrar otro igual?") },
+        text = {
+            Text(
+                "Ya registraste $what de ${currency.format(existing.amount)}" +
+                    (who?.let { " ($it)" } ?: "") +
+                    " con $methodLabel ${movementAgo(existing.createdAt)}. ¿Quieres registrar otro igual?",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            BendeyPrimaryButton(if (loading) "Guardando…" else "Sí, registrar otro", onConfirm, enabled = !loading)
+        },
+        dismissButton = { BendeyTextButton(text = "No, ya está registrado", onClick = onDismiss) },
+    )
 }
 
 @Composable

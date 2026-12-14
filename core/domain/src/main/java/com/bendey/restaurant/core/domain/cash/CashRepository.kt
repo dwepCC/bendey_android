@@ -25,6 +25,11 @@ interface CashRepository {
     suspend fun getSessionReport(sessionId: Int): AppResult<CashSessionReport>
     suspend fun saveArqueo(sessionId: Int, arqueo: Map<String, Int>): AppResult<Double>
     suspend fun listMovements(sessionId: Int): AppResult<List<CashMovement>>
+    /**
+     * Ingresos y gastos manuales de la sesión con Yape, Plin, tarjeta o transferencia. Van a la cuenta
+     * del método y no a la gaveta, así que [listMovements] no los trae.
+     */
+    suspend fun listOtherMethodMovements(sessionId: Int): AppResult<List<CashMovement>>
     suspend fun addMovement(
         sessionId: Int,
         input: AddCashMovementInput,

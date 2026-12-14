@@ -150,6 +150,8 @@ interface CashbankApi {
         @Query("session_id") sessionId: Int? = null,
         @Query("type") type: String? = null,
         @Query("payment_method") paymentMethod: String? = null,
+        /** Solo lo registrado a mano desde Caja (sin cobros de venta). */
+        @Query("only_manual") onlyManual: Boolean? = null,
     ): BankMovementsReportResponseDto
 
     @GET("/api/cashbank/sessions/{sessionId}/report/products")
