@@ -55,73 +55,106 @@ import com.bendey.restaurant.core.ui.components.BendeyOption
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
 import com.bendey.restaurant.core.ui.components.BendeySimpleSelect
 import com.bendey.restaurant.core.ui.components.BendeyTextField
+import com.bendey.restaurant.core.ui.layout.rememberBendeyLazyListContentPadding
+import androidx.compose.ui.unit.dp
 
+/**
+ * Ajustes > Operación estaba todo en una pestaña: usuarios, controles de caja y seis tarjetas de
+ * delivery, con el «+ Usuario» arriba y la lista de usuarios al final. Ahora son tres pestañas:
+ * Personal, Operación y Delivery, cada una una sola lista que se desplaza completa (con el margen
+ * de la barra inferior, para que la última fila no quede debajo de ella).
+ */
+@Composable
+private fun ConfigSettingsList(
+    modifier: Modifier,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
+    BendeyLazyColumn(
+        state = rememberLazyListState(),
+        contentPadding = rememberBendeyLazyListContentPadding(horizontal = 0.dp, top = BendeySpacing.xs),
+        modifier = modifier.fillMaxSize(),
+        content = content,
+    )
+}
+
+/** Personal: quién trabaja en el restaurante, su rol y su PIN. */
+@Composable
+fun PersonalTab(
+    state: ConfiguracionUiState,
+    viewModel: ConfiguracionViewModel,
+    modifier: Modifier = Modifier,
+) {
+    ConfigSettingsList(modifier) {
+        item(key = "staff-header") { OperacionStaffHeader(state, viewModel) }
+        operacionStaffItems(state, viewModel)
+    }
+}
+
+/** Operación: lo que controla la caja y la venta en el local. */
 @Composable
 fun OperacionTab(
     state: ConfiguracionUiState,
     viewModel: ConfiguracionViewModel,
     modifier: Modifier = Modifier,
 ) {
-    // Toda la pestaña es UNA lista que se desplaza. Antes las tarjetas iban en una Column fija y solo
-    // se desplazaba la lista de usuarios: en un teléfono las tarjetas de abajo (pago contra entrega,
-    // zonas, descuentos…) quedaban fuera de la pantalla, sin forma de llegar a ellas.
-    BendeyLazyColumn(
-        state = rememberLazyListState(),
-        contentPadding = PaddingValues(bottom = BendeySpacing.md),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        item(key = "staff-header") { OperacionStaffHeader(state, viewModel) }
-        item(key = "settings-cards") { OperacionSettingsCards(state, viewModel) }
-        operacionStaffItems(state, viewModel)
+    ConfigSettingsList(modifier) {
+        item(key = "pin") {
+            BendeyManagementCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
+                    BendeySectionTitle(text = "PIN de anulación")
+                    Text(
+                        if (state.settings?.hasDeletionPin == true) "Configurado" else "Sin configurar",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BendeyColors.OnSurfaceVariant,
+                    )
+                    if (state.canManageRestaurantSettings) {
+                        BendeyPrimaryButton("Configurar PIN", viewModel::openPinDialog, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+        item(key = "discounts") { DiscountControlCard(viewModel) }
+        item(key = "pos-stock") { PosStockControlCard(viewModel) }
     }
 }
 
-/** Tarjetas de ajustes de la pestaña Operación, una debajo de otra. */
+/** Delivery: reparto y pedidos del marketplace, en el orden en que se configuran. */
 @Composable
-private fun OperacionSettingsCards(state: ConfiguracionUiState, viewModel: ConfiguracionViewModel) {
-    Column {
-        BendeyManagementCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                BendeySectionTitle(text = "PIN de anulación")
-                Text(
-                    if (state.settings?.hasDeletionPin == true) "Configurado" else "Sin configurar",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-                if (state.canManageRestaurantSettings) {
-                    BendeyPrimaryButton("Configurar PIN", viewModel::openPinDialog, modifier = Modifier.fillMaxWidth())
+fun DeliveryTab(
+    state: ConfiguracionUiState,
+    viewModel: ConfiguracionViewModel,
+    modifier: Modifier = Modifier,
+) {
+    ConfigSettingsList(modifier) {
+        item(key = "earning") {
+            BendeyManagementCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
+                    BendeySectionTitle(text = "Ganancia por entrega")
+                    val earning = state.settings?.deliveryEarningPerOrder ?: 0.0
+                    Text(
+                        if (earning > 0) Money.prefix() + "%.2f por entrega, mostrado en Bendey Delivery".format(earning) else "Sin configurar",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BendeyColors.OnSurfaceVariant,
+                    )
+                    if (state.canManageRestaurantSettings) {
+                        BendeyPrimaryButton("Configurar monto", viewModel::openEarningDialog, modifier = Modifier.fillMaxWidth())
+                    }
                 }
             }
         }
-        BendeyManagementCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                BendeySectionTitle(text = "Ganancia por entrega")
-                val earning = state.settings?.deliveryEarningPerOrder ?: 0.0
-                Text(
-                    if (earning > 0) Money.prefix() + "%.2f por entrega, mostrado en Bendey Delivery".format(earning) else "Sin configurar",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-                if (state.canManageRestaurantSettings) {
-                    BendeyPrimaryButton("Configurar monto", viewModel::openEarningDialog, modifier = Modifier.fillMaxWidth())
-                }
-            }
-        }
-        DeliveryFeeCard(viewModel)
-        CodCard(viewModel)
-        DeliveryRulesCard(viewModel)
-        DeliveryZonesCard(viewModel)
-        DiscountControlCard(viewModel)
-        PosStockControlCard(viewModel)
-        ManualPaymentCard(viewModel)
+        item(key = "fee") { DeliveryFeeCard(viewModel) }
+        item(key = "rules") { DeliveryRulesCard(viewModel) }
+        item(key = "zones") { DeliveryZonesCard(viewModel) }
+        item(key = "cod") { CodCard(viewModel) }
+        item(key = "manual-pay") { ManualPaymentCard(viewModel) }
     }
 }
 
@@ -296,7 +329,16 @@ private fun OperacionStaffHeader(state: ConfiguracionUiState, viewModel: Configu
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BendeySectionTitle(text = "Usuarios del restaurante")
+        Column(Modifier.weight(1f)) {
+            BendeySectionTitle(text = "Usuarios del restaurante")
+            if (state.staffRows.isNotEmpty()) {
+                Text(
+                    staffCountLabel(state.staffRows),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BendeyColors.OnSurfaceVariant,
+                )
+            }
+        }
         if (state.canManageRestaurantSettings) {
             BendeyPrimaryButton("+ Usuario", viewModel::openCreateStaff, fillWidth = false)
         }
@@ -326,7 +368,7 @@ private fun LazyListScope.operacionStaffItems(
         }
     } else {
         item(key = "staff-gap") { Spacer(Modifier.height(BendeySpacing.xs)) }
-        items(state.staffRows, key = { it.userId }) { row ->
+        items(sortStaffForSettings(state.staffRows), key = { it.userId }) { row ->
             Box(Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs)) {
                 StaffManagementCard(
                     row = row,

@@ -24,6 +24,7 @@ fun UserSession?.canSeeOnboarding(): Boolean =
  */
 object ConfigTabHint {
     const val OPERACION = "OPERACION"
+    const val PERSONAL = "PERSONAL"
     const val MENU_DIGITAL = "MENU_DIGITAL"
     const val BRANCHES = "BRANCHES"
 

@@ -174,7 +174,9 @@ private fun ConfigTabContent(
 ) {
     when (state.tab) {
         ConfigTab.GENERAL -> GeneralTab(state, onOpenPrinting, viewModel, modifier)
+        ConfigTab.PERSONAL -> PersonalTab(state, viewModel, modifier)
         ConfigTab.OPERACION -> OperacionTab(state, viewModel, modifier)
+        ConfigTab.DELIVERY -> DeliveryTab(state, viewModel, modifier)
         ConfigTab.BRANCHES -> BranchesTab(state, viewModel, modifier)
         ConfigTab.SERIES -> SeriesTab(state, viewModel, onNavigateToSubscription, modifier)
         ConfigTab.MENU_DIGITAL -> MenuDigitalTab(modifier = modifier)

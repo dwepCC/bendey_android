@@ -19,6 +19,7 @@ internal fun OnboardingDestination.route(): String = when (this) {
     OnboardingDestination.MESAS_ADMIN -> BendeyRoutes.MESAS_ADMIN
     OnboardingDestination.IMPRESORAS -> BendeyRoutes.PRINTING_TEST
     OnboardingDestination.CONFIG_OPERACION,
+    OnboardingDestination.CONFIG_PERSONAL,
     OnboardingDestination.CONFIG_MENU_DIGITAL,
     OnboardingDestination.CONFIG_SUCURSALES,
     -> BendeyRoutes.CONFIGURACION
@@ -28,6 +29,7 @@ internal fun OnboardingDestination.route(): String = when (this) {
 
 internal fun OnboardingDestination.configTab(): String? = when (this) {
     OnboardingDestination.CONFIG_OPERACION -> ConfigTabHint.OPERACION
+    OnboardingDestination.CONFIG_PERSONAL -> ConfigTabHint.PERSONAL
     OnboardingDestination.CONFIG_MENU_DIGITAL -> ConfigTabHint.MENU_DIGITAL
     OnboardingDestination.CONFIG_SUCURSALES -> ConfigTabHint.BRANCHES
     else -> null

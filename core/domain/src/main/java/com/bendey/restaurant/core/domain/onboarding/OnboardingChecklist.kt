@@ -22,6 +22,9 @@ enum class OnboardingDestination {
     MESAS_ADMIN,
     IMPRESORAS,
     CONFIG_OPERACION,
+
+    /** Ajustes > Personal: crear al equipo y su PIN. */
+    CONFIG_PERSONAL,
     CONFIG_MENU_DIGITAL,
     CONFIG_SUCURSALES,
     REPARTIDORES,
@@ -227,7 +230,7 @@ private fun copyFor(key: OnboardingStepKey): StepCopy = when (key) {
         "Agrega a tu equipo",
         "Crea un PIN para cada mozo y cocinero.",
         "Agregar equipo",
-        nav(OnboardingDestination.CONFIG_OPERACION),
+        nav(OnboardingDestination.CONFIG_PERSONAL),
     )
     OnboardingStepKey.QR_MENU -> StepCopy(
         "Activa tu carta QR",

@@ -329,7 +329,7 @@ class OnboardingChecklistTest {
         assertEquals(OnboardingAction.Navigate(OnboardingDestination.CONFIG_SUCURSALES), act(OnboardingStepKey.BRANCHES))
         assertEquals(OnboardingAction.Navigate(OnboardingDestination.CONFIG_MENU_DIGITAL), act(OnboardingStepKey.QR_MENU))
         assertEquals(OnboardingAction.Navigate(OnboardingDestination.CONFIG_OPERACION), act(OnboardingStepKey.AUTH_PIN))
-        assertEquals(OnboardingAction.Navigate(OnboardingDestination.CONFIG_OPERACION), act(OnboardingStepKey.TEAM))
+        assertEquals(OnboardingAction.Navigate(OnboardingDestination.CONFIG_PERSONAL), act(OnboardingStepKey.TEAM))
         assertEquals(OnboardingAction.Navigate(OnboardingDestination.MESAS_ADMIN), act(OnboardingStepKey.TABLES))
         assertEquals(OnboardingAction.RequestSunat, act(OnboardingStepKey.SUNAT))
     }

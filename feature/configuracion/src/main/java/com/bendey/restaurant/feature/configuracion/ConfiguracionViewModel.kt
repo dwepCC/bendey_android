@@ -42,7 +42,9 @@ import javax.inject.Inject
 
 enum class ConfigTab(val label: String) {
     GENERAL("General"),
+    PERSONAL("Personal"),
     OPERACION("Operación"),
+    DELIVERY("Delivery"),
     BRANCHES("Sucursales"),
     SERIES("Series"),
     MENU_DIGITAL("Menú Digital"),
@@ -307,7 +309,7 @@ class ConfiguracionViewModel @Inject constructor(
         _uiState.update { it.copy(tab = tab, error = null) }
         when (tab) {
             ConfigTab.SERIES -> loadSeries()
-            ConfigTab.OPERACION -> loadStaffManagement()
+            ConfigTab.PERSONAL -> loadStaffManagement()
             else -> Unit
         }
     }

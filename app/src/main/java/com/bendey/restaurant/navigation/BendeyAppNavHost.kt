@@ -698,6 +698,7 @@ private fun MainShell(
                     when (id) {
                         NextActionId.PRINTER -> OnboardingDestination.IMPRESORAS
                         NextActionId.QR_MENU -> OnboardingDestination.CONFIG_MENU_DIGITAL
+                        NextActionId.TEAM -> OnboardingDestination.CONFIG_PERSONAL
                         else -> OnboardingDestination.CONFIG_OPERACION
                     },
                     permissions.permissions,

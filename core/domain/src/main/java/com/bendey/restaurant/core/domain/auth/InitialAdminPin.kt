@@ -31,5 +31,5 @@ fun normalizeInitialPin(raw: String?): String? {
 fun initialPinNotice(pin: String?): String? {
     if (normalizeInitialPin(pin) == null) return null
     return "Sirve para entrar a las estaciones Cocina y Delivery. Anótalo: no se vuelve a mostrar. " +
-        "Puedes cambiarlo en Ajustes → Operación → Usuarios del restaurante."
+        "Puedes cambiarlo en Ajustes → Personal."
 }
