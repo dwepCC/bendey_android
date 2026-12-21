@@ -3,6 +3,11 @@ package com.bendey.restaurant.core.ui.layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -32,13 +37,28 @@ fun BendeyRestaurantShell(
     topBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     showBottomBar: Boolean = true,
+    /**
+     * Reserva abajo la barra de navegación de Android (3 botones o gestos). Va en true con la navegación
+     * de tablet en horizontal (sin barra inferior de la app): sin esto, los botones del pie
+     * ("Enviar a cocina", "Cobrar") quedaban debajo del botón Inicio del sistema y el toque
+     * mandaba al escritorio (reclamo de tablet, 20-dic). Consume el inset: los
+     * `navigationBarsPadding()` de las pantallas ya no suman otra vez.
+     */
+    reserveNavigationBar: Boolean = false,
     content: @Composable (Modifier) -> Unit,
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(BendeyColors.Rest900)
-            .bendeyTopSystemInsetsPadding(),
+            .bendeyTopSystemInsetsPadding()
+            .then(
+                if (reserveNavigationBar) {
+                    Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         topBar()
         Box(

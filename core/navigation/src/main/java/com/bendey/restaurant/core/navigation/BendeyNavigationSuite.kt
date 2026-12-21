@@ -43,6 +43,7 @@ fun BendeyNavigationSuite(
         BendeyRestaurantShell(
             topBar = topBar,
             showBottomBar = showBottomNavigation,
+            reserveNavigationBar = !BendeyAdaptiveNavigationPolicy.usesMobileNavigationChrome(profile, physicalPortrait),
             modifier = modifier,
             bottomBar = {
                 if (showBottomNavigation && visibleBottomBarDestinations.isNotEmpty()) {
