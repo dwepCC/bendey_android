@@ -87,6 +87,8 @@ fun BendeyPosCartPane(
     totalLabel: String = "Total",
     /** Tarifa de delivery (D2.0) que ya incluye `total`; 0 no muestra la línea. */
     deliveryFee: Double = 0.0,
+    /** Importe de cada línea (con el impuesto si el precio no lo incluye). */
+    lineTotal: (PosCartLine) -> Double = { it.lineTotal },
 ) {
     Column(
         modifier = modifier
@@ -171,6 +173,7 @@ fun BendeyPosCartPane(
                 items(lines, key = { it.key }) { line ->
                     BendeyCartLineCard(
                         line = line,
+                        lineTotal = lineTotal(line),
                         currency = currency,
                         editablePrice = editablePrice,
                         showNotesButton = showLineNotes,
@@ -237,6 +240,7 @@ fun BendeyPosCartPane(
 @Composable
 private fun BendeyCartLineCard(
     line: PosCartLine,
+    lineTotal: Double,
     currency: NumberFormat,
     editablePrice: Boolean = false,
     showNotesButton: Boolean = false,
@@ -353,7 +357,7 @@ private fun BendeyCartLineCard(
                     Spacer(modifier = Modifier.weight(1f))
                 }
                 Text(
-                    currency.format(line.lineTotal),
+                    currency.format(lineTotal),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = BendeyColors.Primary,

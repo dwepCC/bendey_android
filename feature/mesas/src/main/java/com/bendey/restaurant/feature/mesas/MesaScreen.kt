@@ -917,6 +917,7 @@ private fun CartSection(
     BendeyPosCartPane(
         title = "Nuevo pedido (${state.cartCount})",
         lines = state.cart,
+        lineTotal = state::cartLineTotal,
         total = state.cartTotal,
         currency = currency,
         sending = state.sending,

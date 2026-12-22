@@ -1080,6 +1080,7 @@ private fun CartPane(
             BendeyPosCartPane(
                 title = cartTitle,
                 lines = state.cart,
+                lineTotal = state::cartLineTotal,
                 total = cartTotal,
                 deliveryFee = state.deliveryFeeShown,
                 currency = currency,

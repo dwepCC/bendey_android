@@ -12,10 +12,8 @@ import com.bendey.restaurant.core.domain.locale.LabelKey
  * cobrar: sin esto, el cajero cobra el total sin RC y el backend rechaza el pago por insuficiente
  * en cuanto agrega el RC al total real ("monto pagado menor al total").
  *
- * `subtotalRatio` es subtotal-sin-IGV / total-con-IGV de lo que se está cobrando — Android no
- * trae desglose de afectación por línea en el carrito (a diferencia del POS de escritorio), así
- * que siempre se asume 100% gravado con la tasa de IGV vigente (`CheckoutMeta.taxRate`), igual
- * que hace Mesa en Tauri.
+ * `subtotalRatio` es subtotal-sin-IGV / total-con-IGV de lo que se está cobrando (ver [checkoutBase]).
+ * Sin él se asume 100% gravado con la tasa de IGV vigente (`CheckoutMeta.taxRate`).
  */
 fun calcServiceChargePreview(
     total: Double,
@@ -23,11 +21,12 @@ fun calcServiceChargePreview(
     rate: Double,
     enabled: Boolean,
     taxRatePercent: Double,
+    subtotalRatio: Double = 1.0 / (1.0 + taxRatePercent / 100.0),
 ): Double {
     if (!enabled || rate <= 0 || total <= 0) return 0.0
-    val subtotalRatio = 1.0 / (1.0 + taxRatePercent / 100.0)
     val rawSubtotal = total * subtotalRatio
-    val netSubtotal = (rawSubtotal - discountAmount * subtotalRatio).coerceAtLeast(0.0)
+    // A 6 decimales, como el subtotal del servidor: 8,499999… × 5 % daba 0,42 y se guardaba 0,43.
+    val netSubtotal = roundSunat((rawSubtotal - discountAmount * subtotalRatio).coerceAtLeast(0.0))
     return roundDisplay(netSubtotal * rate / 100.0)
 }
 

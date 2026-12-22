@@ -111,6 +111,7 @@ data class PosCartLine(
 ) {
     val key: String get() = cartKey.ifBlank { "p-${product.id}" }
     val effectiveUnitPrice: Double get() = unitPrice ?: product.salePrice
+    /** Precio × cantidad, SIN el impuesto si el precio no lo incluye. Para cobrar, `cartLineTotals`. */
     val lineTotal: Double get() = effectiveUnitPrice * quantity
 }
 

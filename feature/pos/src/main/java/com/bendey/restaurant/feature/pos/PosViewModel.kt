@@ -29,10 +29,15 @@ import com.bendey.restaurant.core.domain.billing.CheckoutMeta
 import com.bendey.restaurant.core.domain.billing.CheckoutPaymentDraft
 import com.bendey.restaurant.core.domain.billing.VoidComandas
 import com.bendey.restaurant.core.domain.billing.VoidedComanda
+import com.bendey.restaurant.core.domain.billing.CheckoutBase
 import com.bendey.restaurant.core.domain.billing.calcCheckoutDiscountAmount
+import com.bendey.restaurant.core.domain.billing.cartLineTotals
+import com.bendey.restaurant.core.domain.billing.checkoutBase
+import com.bendey.restaurant.core.domain.billing.isComandaBillable
 import com.bendey.restaurant.core.domain.billing.calcPayableTotalWithServiceCharge
 import com.bendey.restaurant.core.domain.billing.calcServiceChargePreview
 import com.bendey.restaurant.core.domain.billing.partitionComandasFromSession
+import com.bendey.restaurant.core.domain.billing.TaxConfig
 import com.bendey.restaurant.core.domain.billing.resolveTaxRatePercent
 import com.bendey.restaurant.core.domain.billing.roundSunat
 import com.bendey.restaurant.core.domain.pos.ComboConfigureState
@@ -269,7 +274,16 @@ data class PosUiState(
 ) {
     val isDirectSale: Boolean get() = orderType == PosOrderType.QUICK_SALE
     val isRestaurantOrder: Boolean get() = !isDirectSale
-    val cartTotal: Double get() = cart.sumOf { it.lineTotal }
+    private val taxConfig: TaxConfig
+        get() = TaxConfig(
+            taxRate = resolveTaxRatePercent(checkoutMeta?.taxRate),
+            isNRUS = checkoutMeta?.isNRUS ?: false,
+            hasAmazonBenefit = checkoutMeta?.hasAmazonBenefit ?: false,
+        )
+
+    /** Lo que cuesta la línea, con el impuesto aunque el precio no lo incluya. */
+    fun cartLineTotal(line: PosCartLine): Double = cartLineTotals(line, taxConfig).total
+    val cartTotal: Double get() = roundSunat(cart.sumOf(::cartLineTotal))
     val cartCount: Int get() = cart.sumOf { it.quantity }
 
     /**
@@ -324,7 +338,15 @@ data class PosUiState(
             .map { o -> o.copy(comandas = o.comandas.filterNot { it.isDeliveryFee }) }
             .filter { it.comandas.isNotEmpty() }
 
-    val checkoutRawTotal: Double get() = roundMoney(sessionTotal + cartTotal + deliveryFeePreview)
+    private val checkoutBase: CheckoutBase
+        get() = checkoutBase(
+            cart = cart,
+            comandas = sessionOrders.flatMap { it.comandas }.filter { it.isComandaBillable() },
+            sessionTotal = sessionTotal,
+            taxConfig = taxConfig,
+        )
+
+    val checkoutRawTotal: Double get() = roundSunat(checkoutBase.total + deliveryFeePreview)
     val canClearCart: Boolean get() = cart.isNotEmpty() && kitchenOrders.isEmpty()
     val hasSentComandas: Boolean get() = kitchenOrders.isNotEmpty()
     val pendingOrdersCount: Int get() = pendingOrders.size
@@ -348,7 +370,8 @@ data class PosUiState(
             discountAmount = checkoutDiscountAmount,
             rate = serviceChargeRate,
             enabled = serviceChargeEnabled,
-            taxRatePercent = resolveTaxRatePercent(checkoutMeta?.taxRate),
+            taxRatePercent = taxConfig.taxRate,
+            subtotalRatio = checkoutBase.subtotalRatio,
         )
 
     val checkoutPayableTotal: Double
@@ -358,8 +381,9 @@ data class PosUiState(
             value = discountNumeric,
             serviceChargeRate = serviceChargeRate,
             serviceChargeEnabled = serviceChargeEnabled,
-            taxRatePercent = resolveTaxRatePercent(checkoutMeta?.taxRate),
+            taxRatePercent = taxConfig.taxRate,
             nonDiscountableAmount = deliveryFeeShown,
+            subtotalRatio = checkoutBase.subtotalRatio,
         )
 
     val canCheckout: Boolean get() = canChargeOrders && checkoutRawTotal > 0 && !checkoutSubmitting && !sending

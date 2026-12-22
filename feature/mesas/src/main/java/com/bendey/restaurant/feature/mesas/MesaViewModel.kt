@@ -33,10 +33,12 @@ import com.bendey.restaurant.core.domain.billing.partitionComandasFromSession
 import com.bendey.restaurant.core.domain.billing.SplitUnits
 import com.bendey.restaurant.core.domain.billing.VoidComandas
 import com.bendey.restaurant.core.domain.billing.VoidedComanda
-import com.bendey.restaurant.core.domain.billing.sumComandasPayableTotal
 import com.bendey.restaurant.core.domain.billing.TaxConfig
 import com.bendey.restaurant.core.domain.billing.resolveTaxRatePercent
+import com.bendey.restaurant.core.domain.billing.CheckoutBase
 import com.bendey.restaurant.core.domain.billing.calcCheckoutDiscountAmount
+import com.bendey.restaurant.core.domain.billing.cartLineTotals
+import com.bendey.restaurant.core.domain.billing.checkoutBase
 import com.bendey.restaurant.core.domain.billing.calcPayableTotalWithServiceCharge
 import com.bendey.restaurant.core.domain.billing.calcServiceChargePreview
 import com.bendey.restaurant.core.domain.billing.paidCoversTotal
@@ -213,7 +215,16 @@ data class MesaUiState(
     /** Guardando comensales/nota desde los chips de la cabecera. */
     val savingSessionDetails: Boolean = false,
 ) {
-    val cartTotal: Double get() = cart.sumOf { it.lineTotal }
+    private val taxConfig: TaxConfig
+        get() = TaxConfig(
+            taxRate = resolveTaxRatePercent(checkoutMeta?.taxRate),
+            isNRUS = checkoutMeta?.isNRUS ?: false,
+            hasAmazonBenefit = checkoutMeta?.hasAmazonBenefit ?: false,
+        )
+
+    /** Lo que cuesta la línea, con el impuesto aunque el precio no lo incluya. */
+    fun cartLineTotal(line: PosCartLine): Double = cartLineTotals(line, taxConfig).total
+    val cartTotal: Double get() = roundSunat(cart.sumOf(::cartLineTotal))
     val cartCount: Int get() = cart.sumOf { it.quantity }
     val sessionTotal: Double get() = session?.totalAmount ?: 0.0
 
@@ -225,26 +236,16 @@ data class MesaUiState(
     val selectedPendingComandas: List<SessionComandaSummary>
         get() = pendingComandaRows.filter { selectedComandaIds.contains(it.comanda.id) }.map { it.comanda }
 
-    val checkoutComandasTotal: Double
-        get() {
-            val selected = pendingComandaRows
-                .filter { selectedComandaIds.contains(it.comanda.id) }
-                .map { it.comanda }
-            val taxRate = resolveTaxRatePercent(checkoutMeta?.taxRate)
-            val taxConfig = TaxConfig(
-                taxRate = taxRate,
-                isNRUS = checkoutMeta?.isNRUS ?: false,
-                hasAmazonBenefit = checkoutMeta?.hasAmazonBenefit ?: false,
-            )
-            return sumComandasPayableTotal(selected, taxRate, taxConfig, billQuantities)
-        }
+    private val checkoutBase: CheckoutBase
+        get() = checkoutBase(
+            cart = cart,
+            comandas = if (splitBillEnabled) selectedPendingComandas else pendingComandaRows.map { it.comanda },
+            sessionTotal = if (splitBillEnabled) null else sessionTotal,
+            taxConfig = taxConfig,
+            quantities = if (splitBillEnabled) billQuantities else emptyMap(),
+        )
 
-    val checkoutRawTotal: Double
-        get() = if (splitBillEnabled) {
-            roundMoney(cartTotal + checkoutComandasTotal)
-        } else {
-            roundMoney(sessionTotal + cartTotal)
-        }
+    val checkoutRawTotal: Double get() = checkoutBase.total
 
     val isFullPendingSelection: Boolean
         get() {
@@ -277,7 +278,8 @@ data class MesaUiState(
             discountAmount = checkoutDiscountAmount,
             rate = serviceChargeRate,
             enabled = serviceChargeEnabled,
-            taxRatePercent = resolveTaxRatePercent(checkoutMeta?.taxRate),
+            taxRatePercent = taxConfig.taxRate,
+            subtotalRatio = checkoutBase.subtotalRatio,
         )
 
     val checkoutPayableTotal: Double
@@ -287,7 +289,8 @@ data class MesaUiState(
             value = discountNumeric,
             serviceChargeRate = serviceChargeRate,
             serviceChargeEnabled = serviceChargeEnabled,
-            taxRatePercent = resolveTaxRatePercent(checkoutMeta?.taxRate),
+            taxRatePercent = taxConfig.taxRate,
+            subtotalRatio = checkoutBase.subtotalRatio,
         )
 
     val sessionOrders: List<SessionOrderSummary> get() = session?.orders.orEmpty()

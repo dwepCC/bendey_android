@@ -70,20 +70,28 @@ object SplitUnits {
         if (value >= comanda.quantity) quantities - comanda.id else quantities + (comanda.id to value.coerceAtLeast(1))
 }
 
+/** Subtotal, impuesto y total de la línea. */
+fun comandaTotals(
+    comanda: SessionComandaSummary,
+    taxRatePercent: Double,
+    taxConfig: TaxConfig = TaxConfig(),
+    quantity: Double = comanda.quantity,
+): ItemTaxBreakdown = calcItem(
+    unitPrice = comanda.unitPrice,
+    quantity = quantity,
+    discount = 0.0,
+    igvAffectationType = defaultAffectation(comanda.igvAffectationType, taxConfig),
+    priceIncludesIgv = comanda.priceIncludesIgv ?: true,
+    taxRatePercent = taxRatePercent,
+    taxConfig = taxConfig,
+)
+
 fun comandaPayableTotal(
     comanda: SessionComandaSummary,
     taxRatePercent: Double,
     taxConfig: TaxConfig = TaxConfig(),
     quantity: Double = comanda.quantity,
-): Double = calcItem(
-    unitPrice = comanda.unitPrice,
-    quantity = quantity,
-    discount = 0.0,
-    igvAffectationType = comanda.igvAffectationType ?: defaultAffectation(null),
-    priceIncludesIgv = comanda.priceIncludesIgv ?: true,
-    taxRatePercent = taxRatePercent,
-    taxConfig = taxConfig,
-).total
+): Double = comandaTotals(comanda, taxRatePercent, taxConfig, quantity).total
 
 fun sumComandasPayableTotal(
     comandas: List<SessionComandaSummary>,
