@@ -371,6 +371,7 @@ object ErrorCatalog {
         "DOC_REQUEST_EXISTS" to e("Ya hay una solicitud", "Este pedido ya tiene una solicitud de comprobante. Actualiza para ver el estado.", ErrorAction.REFRESH),
         "DOC_REQUEST_NOT_PENDING" to e("Solicitud ya atendida", "Esta solicitud ya fue emitida o cancelada. Actualiza la lista.", ErrorAction.REFRESH),
         "DOC_REQUEST_NO_SERIES" to e("Falta la serie", "No hay una serie activa para ese comprobante en esta sucursal. Pídele al administrador que la cree en Ajustes.", ErrorAction.CONTACT_ADMIN),
+        "DOC_REQUEST_BUYER_REQUIRED" to e("Falta la cédula o el RUC", "El total supera el máximo para consumidor final. Cancela la solicitud y pídela otra vez con la cédula o el RUC del cliente.", ErrorAction.BACK_TO_TRY),
         "DOC_REQUEST_BOLETA_LIMIT" to e("Falta el DNI", "Una boleta de S/ 700 o más necesita el DNI del cliente. Cancela la solicitud y pídela otra vez con el DNI.", ErrorAction.BACK_TO_TRY),
         "CASH_PENDING_SETTLEMENT" to e("Efectivo por recibir", "Tienes efectivo de delivery ya facturado que el repartidor aún no te entrega. Recíbelo en la pestaña Rendiciones de Entregas antes de cerrar la caja.", ErrorAction.REFRESH),
         "PAYMENT_NOT_PENDING_REVIEW" to e("Pago ya atendido", "Este pago ya fue validado o rechazado. Actualiza la lista.", ErrorAction.REFRESH),
@@ -463,6 +464,12 @@ object ErrorCatalog {
             val entry = byCode[code] ?: if (isSummaryVoid(code)) SUMMARY_VOID_ENTRY else null
             if (entry != null) {
                 val message = when (code) {
+                    // El texto del catálogo habla de DNI de 8 y RUC de 11 dígitos: en el país sin boleta (Ecuador) va este.
+                    "DOC_REQUEST_INVALID" -> if (CountryText.hasReceiptDoc()) {
+                        entry.message
+                    } else {
+                        "Revisa los datos de la factura: RUC de 13 dígitos (termina en 001) o cédula de 10 dígitos, y el nombre del cliente."
+                    }
                     "PIN_LOCKED" -> pinLockedMessage(failure.serverMessage, entry.message)
                     // Texto con datos del momento (cuantos platos, cuando abre): se prefiere el del servidor.
                     in SERVER_TEXT_CODES -> readableServerMessage(failure.serverMessage) ?: entry.message

@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.domain.delivery
 
+import com.bendey.restaurant.core.domain.locale.CountryText
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.model.AppResult
 
@@ -12,7 +13,7 @@ data class DocRequest(
     val clientName: String,
     val amount: Double,
 ) {
-    val label: String get() = if (docKind == "factura") LabelKey.DOC_INVOICE.text else LabelKey.DOC_RECEIPT.text
+    val label: String get() = if (docKind == "factura" || !CountryText.hasReceiptDoc()) LabelKey.DOC_INVOICE.text else LabelKey.DOC_RECEIPT.text
 }
 
 /** Un pedido cobrado en efectivo contra entrega que aun no se rindio. */

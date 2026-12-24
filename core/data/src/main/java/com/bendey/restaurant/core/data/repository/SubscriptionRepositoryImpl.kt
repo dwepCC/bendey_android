@@ -62,6 +62,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 price = it.price,
                 annualPrice = it.annualPrice,
                 featured = it.featured,
+                currency = it.currency.ifBlank { "PEN" },
+                quotaMode = it.quotaMode,
             )
         }
     }
@@ -100,7 +102,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     override suspend fun planChangeEstimate(planId: Int): AppResult<PlanChangeEstimate> = apiCall {
         val dto = api.planChangeEstimate(planId)
-        PlanChangeEstimate(dto.direction, dto.amount, dto.daysRemaining, dto.periodEnd)
+        PlanChangeEstimate(dto.direction, dto.amount, dto.daysRemaining, dto.periodEnd, dto.quoteCurrency, dto.quoteAmount)
     }
 
     override suspend fun scheduleDowngrade(planId: Int): AppResult<SubscriptionActionResult> =

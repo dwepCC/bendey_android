@@ -1,7 +1,8 @@
 package com.bendey.restaurant.feature.subscription
 
-// Paquete de país (I4c): los montos de planes y suscripción de Bendey son SIEMPRE en soles (PEN), sea cual
+// Paquete de país (I4c): los COBROS de la suscripción de Bendey son SIEMPRE en soles (PEN), sea cual
 // sea el país del tenant. Por eso aquí «S/» va fijo y NO se usa Money.format (que sigue al tenant).
+// El precio de lista del plan sí lleva su moneda (Ecuador: dólares): AvailablePlan.priceLabel.
 
 import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
 import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
@@ -42,6 +43,7 @@ import com.bendey.restaurant.core.designsystem.components.BendeyStatusChip
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.catalog.resolvePublicAssetUrl
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 import com.bendey.restaurant.core.domain.subscription.AvailablePlan
 import com.bendey.restaurant.core.domain.subscription.BillingInvoice
 import com.bendey.restaurant.core.domain.subscription.SubscriptionPayment
@@ -355,8 +357,7 @@ fun SubscriptionScreen(
         )
     } else if (state.planChangeDialogOpen && cotizacion != null) {
         PaymentFormDialog(
-            title = "Cambiar a ${state.planChangeTarget?.name.orEmpty()}: pagas S/ " + "%.2f".format(cotizacion.amount) +
-                " por ${cotizacion.daysRemaining} días",
+            title = "Cambiar a ${state.planChangeTarget?.name.orEmpty()}: pagas " + cotizacion.payLabel,
             state = state,
             // Un cambio de plan no se cobra contra un período existente: lo aprueba el Panel Central.
             periodos = emptyList(),
@@ -401,7 +402,7 @@ private fun PlanCard(plan: AvailablePlan, isCurrent: Boolean, onSelect: () -> Un
                 )
             }
             Text(
-                "S/ ${"%.0f".format(plan.price)}/mes",
+                plan.priceLabel,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -596,7 +597,10 @@ private fun PaymentFormDialog(
         val metodos = state.hub?.paymentConfig?.methods.orEmpty()
             .filter { it.enabled }
             .map { BendeyOption(it.key, it.label) }
-            .ifEmpty { PAYMENT_METHOD_OPTIONS }
+            .ifEmpty {
+                // Yape y Plin son de Perú.
+                PAYMENT_METHOD_OPTIONS.filter { TenantLocaleHolder.current.isPeru || it.value !in setOf("yape", "plin") }
+            }
         BendeySimpleSelect(
             options = metodos,
             selectedValue = form.paymentMethod,

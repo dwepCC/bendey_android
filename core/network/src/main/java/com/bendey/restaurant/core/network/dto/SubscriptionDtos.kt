@@ -173,6 +173,10 @@ data class AvailablePlanItemDto(
     val price: Double = 0.0,
     @SerialName("annual_price") val annualPrice: Double = 0.0,
     val featured: Boolean = false,
+    /** PEN (Perú) o USD (Ecuador, precio sin IVA). */
+    val currency: String = "PEN",
+    /** `bolsa` (Ecuador): el precio es el de la bolsa de comprobantes del año. */
+    @SerialName("quota_mode") val quotaMode: String = "",
 )
 
 @Serializable
@@ -203,4 +207,6 @@ data class PlanChangeEstimateDto(
     val amount: Double = 0.0,
     @SerialName("days_remaining") val daysRemaining: Int = 0,
     @SerialName("period_end") val periodEnd: String = "",
+    @SerialName("quote_currency") val quoteCurrency: String = "",
+    @SerialName("quote_amount") val quoteAmount: Double = 0.0,
 )

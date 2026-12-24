@@ -1,6 +1,7 @@
 package com.bendey.restaurant.core.data.locale
 
 import com.bendey.restaurant.core.domain.locale.IdentityTypeOption
+import com.bendey.restaurant.core.domain.locale.SeriesDocOption
 import com.bendey.restaurant.core.domain.locale.TaxRateOption
 import com.bendey.restaurant.core.domain.locale.TenantLocale
 import kotlinx.serialization.json.Json
@@ -73,6 +74,8 @@ object TenantLocaleJson {
             identityTypes = if (isPeru) emptyList() else identityTypesOf(o["identity_types"]),
             invoiceFinalConsumerMax = if (isPeru) 0.0 else finalConsumerMaxOf(o["doc_kinds"]),
             taxRates = if (isPeru) emptyList() else taxRatesOf(o["tax_rates"]),
+            countryServiceChargeMax = if (isPeru) 0.0 else (o["service_charge_max_rate"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() } ?: 0.0,
+            seriesDocs = if (isPeru) emptyList() else seriesDocsOf(o["doc_kinds"]),
         ).sanitized()
     }
 
@@ -99,6 +102,14 @@ object TenantLocaleJson {
             ?.let { (it["final_consumer_max"] as? JsonPrimitive)?.doubleOrNull }
             ?.takeIf { it.isFinite() && it > 0.0 }
             ?: 0.0
+
+    /** `doc_kinds` con serie propia que la app conoce, en el orden del servidor. */
+    private fun seriesDocsOf(el: JsonElement?): List<SeriesDocOption> =
+        (el as? JsonArray).orEmpty().mapNotNull { item ->
+            val o = item as? JsonObject ?: return@mapNotNull null
+            val code = o["code"].str()?.takeIf(SeriesDocOption::knows) ?: return@mapNotNull null
+            SeriesDocOption(code, o["label"].str() ?: code)
+        }
 
     /** `tax_rates` (solo Ecuador): se descartan las filas sin código o sin tarifa numérica. */
     private fun taxRatesOf(el: JsonElement?): List<TaxRateOption> =

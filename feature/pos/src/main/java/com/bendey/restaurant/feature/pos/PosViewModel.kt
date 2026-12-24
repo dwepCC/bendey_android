@@ -1560,25 +1560,14 @@ class PosViewModel @Inject constructor(
         if (!ContactDocType.supportsConsulta(form.docType.code)) return
         val num = sanitizeDocNumber(form.docType, form.docNumber)
         val tenantRuc = state.tenantRuc.filter { it.isDigit() }
-        if (tenantRuc.length != 11) {
-            _uiState.update { it.copy(clientQuickAddError = "No se pudo obtener el ${LabelKey.TAX_ID.text} de la empresa") }
+        ContactDocType.consultaError(form.docType, num, tenantRuc)?.let { msg ->
+            _uiState.update { it.copy(clientQuickAddError = msg) }
             return
-        }
-        when (form.docType) {
-            ContactDocType.RUC -> if (num.length != 11) {
-                _uiState.update { it.copy(clientQuickAddError = "Ingresa un ${LabelKey.TAX_ID.text} de 11 dígitos") }
-                return
-            }
-            ContactDocType.DNI -> if (num.length != 8) {
-                _uiState.update { it.copy(clientQuickAddError = "Ingresa un ${LabelKey.NATIONAL_ID.text} de 8 dígitos") }
-                return
-            }
-            else -> return
         }
         viewModelScope.launch {
             _uiState.update { it.copy(clientQuickAddConsulting = true, clientQuickAddError = null) }
             when (form.docType) {
-                ContactDocType.RUC -> when (val result = contactsRepository.consultRuc(tenantRuc, num)) {
+                ContactDocType.RUC, ContactDocType.EC_RUC -> when (val result = contactsRepository.consultRuc(tenantRuc, num)) {
                     is AppResult.Success -> {
                         val data = result.data
                         val razonSocial = data.razonSocial
@@ -1602,12 +1591,12 @@ class PosViewModel @Inject constructor(
                     }
                     AppResult.Loading -> Unit
                 }
-                ContactDocType.DNI -> when (val result = contactsRepository.consultDni(tenantRuc, num)) {
+                ContactDocType.DNI, ContactDocType.EC_CEDULA -> when (val result = contactsRepository.consultDni(tenantRuc, num)) {
                     is AppResult.Success -> {
                         val data = result.data
                         val nombreCompleto = data.nombreCompleto
                         if (!data.success || nombreCompleto.isNullOrBlank()) {
-                            _uiState.update { it.copy(clientQuickAddConsulting = false, clientQuickAddError = "No se encontró el ${LabelKey.NATIONAL_ID.text}") }
+                            _uiState.update { it.copy(clientQuickAddConsulting = false, clientQuickAddError = if (form.docType == ContactDocType.EC_CEDULA) "No se encontró la cédula: escribe el nombre a mano" else "No se encontró el ${LabelKey.NATIONAL_ID.text}") }
                         } else {
                             _uiState.update {
                                 it.copy(
@@ -1615,6 +1604,7 @@ class PosViewModel @Inject constructor(
                                     clientQuickAddForm = it.clientQuickAddForm.copy(
                                         docNumber = num,
                                         businessName = nombreCompleto,
+                                        address = data.direccion?.takeIf { d -> d.isNotBlank() } ?: it.clientQuickAddForm.address,
                                     ),
                                 )
                             }

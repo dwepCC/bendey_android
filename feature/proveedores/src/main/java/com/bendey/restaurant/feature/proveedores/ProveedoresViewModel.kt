@@ -153,25 +153,14 @@ class ProveedoresViewModel @Inject constructor(
         }
         val num = sanitizeDocNumber(form.docType, form.docNumber)
         val tenantRuc = state.tenantRuc.filter { it.isDigit() }
-        if (tenantRuc.length != 11) {
-            _uiState.update { it.copy(error = "No se pudo obtener el ${LabelKey.TAX_ID.text} de la empresa") }
+        ContactDocType.consultaError(form.docType, num, tenantRuc)?.let { msg ->
+            _uiState.update { it.copy(error = msg) }
             return
-        }
-        when (form.docType) {
-            ContactDocType.RUC -> if (num.length != 11) {
-                _uiState.update { it.copy(error = "Ingresa un ${LabelKey.TAX_ID.text} de 11 dígitos") }
-                return
-            }
-            ContactDocType.DNI -> if (num.length != 8) {
-                _uiState.update { it.copy(error = "Ingresa un ${LabelKey.NATIONAL_ID.text} de 8 dígitos") }
-                return
-            }
-            else -> return
         }
         viewModelScope.launch {
             _uiState.update { it.copy(consulting = true, error = null) }
             when (form.docType) {
-                ContactDocType.RUC -> when (
+                ContactDocType.RUC, ContactDocType.EC_RUC -> when (
                     val result = contactsRepository.consultRuc(tenantRuc, num)
                 ) {
                     is AppResult.Success -> {
@@ -191,7 +180,7 @@ class ProveedoresViewModel @Inject constructor(
                                         address = data.direccion.orEmpty(),
                                         ubigeo = data.ubigeo?.takeIf { u -> u.length >= 6 }.orEmpty(),
                                     ),
-                                    snackMessage = "Datos obtenidos correctamente",
+                                    snackMessage = data.estadoWarning ?: "Datos obtenidos correctamente",
                                 )
                             }
                         }
@@ -201,7 +190,7 @@ class ProveedoresViewModel @Inject constructor(
                     }
                     AppResult.Loading -> Unit
                 }
-                ContactDocType.DNI -> when (
+                ContactDocType.DNI, ContactDocType.EC_CEDULA -> when (
                     val result = contactsRepository.consultDni(tenantRuc, num)
                 ) {
                     is AppResult.Success -> {
@@ -209,7 +198,7 @@ class ProveedoresViewModel @Inject constructor(
                         val nombreCompleto = data.nombreCompleto
                         if (!data.success || nombreCompleto.isNullOrBlank()) {
                             _uiState.update {
-                                it.copy(consulting = false, error = "No se encontró el ${LabelKey.NATIONAL_ID.text}")
+                                it.copy(consulting = false, error = if (form.docType == ContactDocType.EC_CEDULA) "No se encontró la cédula: escribe el nombre a mano" else "No se encontró el ${LabelKey.NATIONAL_ID.text}")
                             }
                         } else {
                             _uiState.update {
@@ -218,6 +207,7 @@ class ProveedoresViewModel @Inject constructor(
                                     form = it.form.copy(
                                         docNumber = num,
                                         businessName = nombreCompleto,
+                                        address = data.direccion?.takeIf { d -> d.isNotBlank() } ?: it.form.address,
                                     ),
                                     snackMessage = "Datos obtenidos correctamente",
                                 )

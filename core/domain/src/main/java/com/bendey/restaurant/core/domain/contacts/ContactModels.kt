@@ -54,9 +54,30 @@ enum class ContactDocType(val code: String) {
         fun fromCode(code: String?): ContactDocType =
             entries.firstOrNull { it.code == code?.trim() } ?: RUC
 
-        fun supportsConsulta(code: String): Boolean {
-            val c = fromCode(code)
-            return c == DNI || c == RUC
+        /** Perú: DNI y RUC (RENIEC/SUNAT). Ecuador: RUC y cédula (SRI); el servidor elige la fuente por país. */
+        fun supportsConsulta(code: String): Boolean = fromCode(code) in CONSULTA_TYPES
+
+        private val CONSULTA_TYPES = setOf(DNI, RUC, EC_RUC, EC_CEDULA)
+
+        /**
+         * Por qué no se puede consultar todavía, o null si se puede: el RUC de la empresa (11 dígitos en
+         * Perú, 13 en Ecuador) y el largo del documento, ya pasado por [sanitizeDocNumber].
+         */
+        fun consultaError(docType: ContactDocType, number: String, tenantRuc: String): String? {
+            if (tenantRuc.length != if (docType.isPeruvian) 11 else 13) {
+                return "No se pudo obtener el ${LabelKey.TAX_ID.text} de la empresa"
+            }
+            return when (docType) {
+                RUC -> if (number.length != 11) "Ingresa un ${LabelKey.TAX_ID.text} de 11 dígitos" else null
+                DNI -> if (number.length != 8) "Ingresa un ${LabelKey.NATIONAL_ID.text} de 8 dígitos" else null
+                EC_RUC -> if (number.length != 13 || !number.endsWith("001")) {
+                    "Ingresa un RUC de 13 dígitos que termine en 001"
+                } else {
+                    null
+                }
+                EC_CEDULA -> if (number.length != 10) "Ingresa una cédula de 10 dígitos" else null
+                else -> "Consulta disponible solo para ${LabelKey.NATIONAL_ID.text} o ${LabelKey.TAX_ID.text}"
+            }
         }
 
         /**
@@ -120,11 +141,21 @@ data class ConsultaRucResult(
     val razonSocial: String? = null,
     val direccion: String? = null,
     val ubigeo: String? = null,
-)
+    /** Ecuador: estado del RUC en el SRI (ACTIVO, SUSPENDIDO…). */
+    val estado: String? = null,
+) {
+    /** Aviso si el RUC no está activo ante el SRI; null en Perú, activo o sin dato. Se puede facturar igual. */
+    val estadoWarning: String?
+        get() = estado?.trim()?.uppercase()
+            ?.takeIf { !TenantLocaleHolder.current.isPeru && it.isNotEmpty() && it != "ACTIVO" }
+            ?.let { "Atención: el RUC figura como $it en el SRI" }
+}
 
 data class ConsultaDniResult(
     val success: Boolean,
     val nombreCompleto: String? = null,
+    /** Solo Ecuador (cédula), si la fuente la trae. */
+    val direccion: String? = null,
 )
 
 fun CustomerContact.toFormInput() = ContactFormInput(

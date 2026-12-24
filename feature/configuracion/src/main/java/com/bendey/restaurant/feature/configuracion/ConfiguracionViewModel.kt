@@ -19,6 +19,7 @@ import com.bendey.restaurant.core.domain.catalog.SettingsRepository
 import com.bendey.restaurant.core.domain.catalog.SunatConfig
 import com.bendey.restaurant.core.domain.catalog.SunatConfigFormInput
 import com.bendey.restaurant.core.domain.locale.LabelKey
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 import com.bendey.restaurant.core.domain.model.AppResult
 import com.bendey.restaurant.core.domain.onboarding.ConfigTabHint
 import com.bendey.restaurant.core.domain.onboarding.OnboardingPreferencesUpdate
@@ -659,8 +660,8 @@ class ConfiguracionViewModel @Inject constructor(
         val state = _uiState.value
         val branchId = state.serviceChargeDialogBranchId ?: return
         val rate = state.serviceChargeDialogRate.toDoubleOrNull()
-        if (state.serviceChargeDialogEnabled && (rate == null || rate < 0.0 || rate > 13.0)) {
-            _uiState.update { it.copy(serviceChargeDialogError = "El porcentaje debe estar entre 0% y 13%") }
+        if (state.serviceChargeDialogEnabled && (rate == null || rate < 0.0 || rate > TenantLocaleHolder.current.serviceChargeMaxRate)) {
+            _uiState.update { it.copy(serviceChargeDialogError = "El porcentaje debe estar entre 0% y ${TenantLocaleHolder.current.serviceChargeMaxRate.toInt()}%") }
             return
         }
         viewModelScope.launch {

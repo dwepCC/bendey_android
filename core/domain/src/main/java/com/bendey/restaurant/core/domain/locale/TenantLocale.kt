@@ -36,7 +36,15 @@ data class TenantLocale(
     val invoiceFinalConsumerMax: Double = 0.0,
     /** Tarifas del impuesto por producto (`tax_rates`, solo Ecuador). Vacío = catálogo SUNAT 07. */
     val taxRates: List<TaxRateOption> = emptyList(),
+    /** Tope de la propina del país (`service_charge_max_rate`, EC: 10); 0 = no vino. */
+    val countryServiceChargeMax: Double = 0.0,
+    /** Comprobantes del país (`doc_kinds`) para crear series. Vacío = Perú (códigos SUNAT a mano). */
+    val seriesDocs: List<SeriesDocOption> = emptyList(),
 ) {
+    /** Porcentaje máximo del recargo al consumo (Perú, 13) o de la propina (Ecuador, 10: el SRI rechaza más). */
+    val serviceChargeMaxRate: Double
+        get() = if (isPeru) 13.0 else countryServiceChargeMax.takeIf { it > 0.0 } ?: 10.0
+
     /**
      * El país usa las reglas de comprador de SUNAT: factura solo con RUC de 11 dígitos, boleta con
      * cliente sin documento hasta S/ 700. Solo Perú.
@@ -140,6 +148,27 @@ data class IdentityTypeOption(
     val maxLength: Int = 0,
     val numeric: Boolean = false,
 )
+
+/** Un comprobante del país con serie: código de la autoridad y el tipo y categoría que le tocan. */
+data class SeriesDocOption(val code: String, val label: String) {
+    /** Como los siembra el alta del servidor (pkg/country/ec/provision.go). */
+    val docType: String get() = EC_SERIES.getValue(code).first
+    val category: String get() = EC_SERIES.getValue(code).second
+
+    companion object {
+        private val EC_SERIES = mapOf(
+            "00" to ("NOTA DE VENTA" to "venta"),
+            "01" to ("FACTURA" to "venta"),
+            "03" to ("LIQUIDACION_COMPRA" to "compra"),
+            "04" to ("NOTA_CREDITO" to "nota_credito"),
+            "05" to ("NOTA_DEBITO" to "nota_debito"),
+            "06" to ("GUIA_REMISION" to "guia_remision"),
+            "07" to ("RETENCION" to "retencion"),
+        )
+
+        fun knows(code: String): Boolean = code in EC_SERIES
+    }
+}
 
 /** Una tarifa del impuesto elegible por producto (`tax_rates` del locale, solo Ecuador). */
 data class TaxRateOption(

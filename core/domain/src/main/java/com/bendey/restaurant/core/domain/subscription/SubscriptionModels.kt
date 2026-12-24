@@ -134,7 +134,17 @@ data class AvailablePlan(
     val price: Double,
     val annualPrice: Double,
     val featured: Boolean,
-)
+    val currency: String = "PEN",
+    val quotaMode: String = "",
+) {
+    /** «S/ 50/mes» en Perú; «$ 25.00/año + IVA» en un plan de Ecuador (en dólares, por la bolsa del año). */
+    val priceLabel: String
+        get() {
+            val period = if (quotaMode == "bolsa") "/año" else "/mes"
+            if (currency != "USD") return "S/ ${"%.0f".format(price)}$period"
+            return "$ " + String.format(java.util.Locale.US, "%.2f", price) + period + " + IVA"
+        }
+}
 
 data class SubscriptionActionResult(
     val success: Boolean,
@@ -172,6 +182,19 @@ data class PlanChangeEstimate(
     val amount: Double,
     val daysRemaining: Int,
     val periodEnd: String,
+    /** Plan en dólares: total con IVA en su moneda; [amount] es ese total en soles al cambio del día. */
+    val quoteCurrency: String = "",
+    val quoteAmount: Double = 0.0,
 ) {
+    /** Lo que se paga, con su equivalente en la moneda del plan: «S/ 107.81 (USD 28.75 con IVA) por 12 días». */
+    val payLabel: String
+        get() = "S/ " + "%.2f".format(amount) +
+            (if (quoteCurrency.isNotBlank() && quoteAmount > 0) {
+                " ($quoteCurrency " + String.format(java.util.Locale.US, "%.2f", quoteAmount) + " con IVA)"
+            } else {
+                ""
+            }) +
+            (if (daysRemaining > 0 || quoteCurrency.isBlank()) " por $daysRemaining días" else "")
+
     val esBaja: Boolean get() = direction == "down"
 }

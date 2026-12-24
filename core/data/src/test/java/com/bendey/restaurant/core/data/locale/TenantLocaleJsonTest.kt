@@ -124,7 +124,9 @@ class TenantLocaleJsonTest {
                 {"key":"national_id","code":"05","label":"Cédula","min":10,"max":10,"numeric":true},
                 {"key":"other","code":"07","label":"Consumidor final","min":13,"max":13,"numeric":true},
                 {"label":"sin código"}],
-              "doc_kinds":[{"kind":"invoice","code":"01","label":"Factura","final_consumer_max":50}],
+              "service_charge_max_rate":10,
+              "doc_kinds":[{"kind":"invoice","code":"01","label":"Factura","final_consumer_max":50},
+                {"kind":"credit_note","code":"04","label":"Nota de crédito"},{"kind":"rara","code":"99","label":"Desconocida"}],
               "tax_rates":[{"code":"4","label":"IVA 15%","rate":15,"default":true},{"code":"0","label":"IVA 0%","rate":0},
                 {"code":"x","label":"roto","rate":"quince"}]}}
             """.trimIndent(),
@@ -137,6 +139,8 @@ class TenantLocaleJsonTest {
         assertEquals("4", ec.defaultTaxCode)
         assertEquals(15.0, ec.taxRateOf("4")!!, 0.0)
         assertNull(ec.taxRateOf("10"))
+        assertEquals(10.0, ec.serviceChargeMaxRate, 0.0)
+        assertEquals(listOf("01", "04"), ec.seriesDocs.map { it.code })
     }
 
     @Test fun peruKeepsCountryCatalogsEmpty() {
@@ -146,6 +150,8 @@ class TenantLocaleJsonTest {
         assertNull(pe.finalConsumerMax)
         assertNull(pe.countryTaxRates)
         assertNull(pe.defaultTaxCode)
+        assertEquals(emptyList<Any>(), pe.seriesDocs)
+        assertEquals(13.0, pe.serviceChargeMaxRate, 0.0)
     }
 
     @Test fun peruIgnoresServerLabelsThatDiffer() {

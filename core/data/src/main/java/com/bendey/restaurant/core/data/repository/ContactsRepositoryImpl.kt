@@ -152,6 +152,7 @@ class ContactsRepositoryImpl @Inject constructor(
         ConsultaDniResult(
             success = response.success,
             nombreCompleto = response.nombreCompleto,
+            direccion = response.direccion,
         )
     }
 
@@ -164,6 +165,7 @@ class ContactsRepositoryImpl @Inject constructor(
             razonSocial = response.razonSocial,
             direccion = response.direccion,
             ubigeo = response.ubigeo,
+            estado = response.estado,
         )
     }
 }

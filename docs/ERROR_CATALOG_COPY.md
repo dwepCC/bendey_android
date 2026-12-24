@@ -173,6 +173,7 @@ Reglas (UX-REDESIGN §15.2-§15.4): tuteo, sin jerga; todo error de comanda, cob
 | `DOC_REQUEST_EXISTS` | Ya hay una solicitud | Este pedido ya tiene una solicitud de comprobante. Actualiza para ver el estado. | [Actualizar] |
 | `DOC_REQUEST_NOT_PENDING` | Solicitud ya atendida | Esta solicitud ya fue emitida o cancelada. Actualiza la lista. | [Actualizar] |
 | `DOC_REQUEST_NO_SERIES` | Falta la serie | No hay una serie activa para ese comprobante en esta sucursal. Pídele al administrador que la cree en Ajustes. | [Hablar con el administrador] |
+| `DOC_REQUEST_BUYER_REQUIRED` | Falta la cédula o el RUC | El total supera el máximo para consumidor final. Cancela la solicitud y pídela otra vez con la cédula o el RUC del cliente. | [Volver a intentar] |
 | `DOC_REQUEST_BOLETA_LIMIT` | Falta el DNI | Una boleta de S/ 700 o más necesita el DNI del cliente. Cancela la solicitud y pídela otra vez con el DNI. | [Volver a intentar] |
 | `CASH_PENDING_SETTLEMENT` | Efectivo por recibir | Tienes efectivo de delivery ya facturado que el repartidor aún no te entrega. Recíbelo en la pestaña Rendiciones de Entregas antes de cerrar la caja. | [Actualizar] |
 | `PAYMENT_NOT_PENDING_REVIEW` | Pago ya atendido | Este pago ya fue validado o rechazado. Actualiza la lista. | [Actualizar] |

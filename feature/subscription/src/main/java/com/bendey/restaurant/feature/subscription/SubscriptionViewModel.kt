@@ -6,6 +6,7 @@ package com.bendey.restaurant.feature.subscription
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bendey.restaurant.core.domain.model.AppResult
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 import com.bendey.restaurant.core.domain.subscription.AvailablePlan
 import com.bendey.restaurant.core.domain.subscription.BillingHub
 import com.bendey.restaurant.core.domain.subscription.BillingInvoice
@@ -31,7 +32,7 @@ data class PaymentFormState(
     /** A que periodo se aplica el pago. Sin esto el comprobante nace huerfano y NO se puede aprobar. */
     val cicloId: Int? = null,
     val amount: String = "",
-    val paymentMethod: String = "yape",
+    val paymentMethod: String = if (TenantLocaleHolder.current.isPeru) "yape" else "transfer",
     val reference: String = "",
     val notes: String = "",
     val receipt: ReceiptDraft? = null,

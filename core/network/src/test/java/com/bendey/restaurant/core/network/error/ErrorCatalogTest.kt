@@ -218,6 +218,7 @@ class ErrorCatalogTest {
             "DOC_REQUEST_EXISTS" to Pair("Este pedido ya tiene una solicitud de comprobante. Actualiza para ver el estado.", ErrorAction.REFRESH),
             "DOC_REQUEST_NOT_PENDING" to Pair("Esta solicitud ya fue emitida o cancelada. Actualiza la lista.", ErrorAction.REFRESH),
             "DOC_REQUEST_NO_SERIES" to Pair("No hay una serie activa para ese comprobante en esta sucursal. Pídele al administrador que la cree en Ajustes.", ErrorAction.CONTACT_ADMIN),
+            "DOC_REQUEST_BUYER_REQUIRED" to Pair("El total supera el máximo para consumidor final. Cancela la solicitud y pídela otra vez con la cédula o el RUC del cliente.", ErrorAction.BACK_TO_TRY),
             "DOC_REQUEST_BOLETA_LIMIT" to Pair("Una boleta de S/ 700 o más necesita el DNI del cliente. Cancela la solicitud y pídela otra vez con el DNI.", ErrorAction.BACK_TO_TRY),
             "CASH_PENDING_SETTLEMENT" to Pair("Tienes efectivo de delivery ya facturado que el repartidor aún no te entrega. Recíbelo en la pestaña Rendiciones de Entregas antes de cerrar la caja.", ErrorAction.REFRESH),
             "PAYMENT_NOT_PENDING_REVIEW" to Pair("Este pago ya fue validado o rechazado. Actualiza la lista.", ErrorAction.REFRESH),

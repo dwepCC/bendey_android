@@ -50,6 +50,7 @@ data class ConsultaRucRequestDto(
 data class ConsultaDniResponseDto(
     val success: Boolean = false,
     @SerialName("nombre_completo") val nombreCompleto: String? = null,
+    val direccion: String? = null,
 )
 
 @Serializable
@@ -58,4 +59,5 @@ data class ConsultaRucResponseDto(
     @SerialName("razon_social") val razonSocial: String? = null,
     val direccion: String? = null,
     val ubigeo: String? = null,
+    val estado: String? = null,
 )

@@ -2,6 +2,7 @@ package com.bendey.restaurant.core.domain.delivery
 
 import com.bendey.restaurant.core.domain.billing.SalePrintData
 import com.bendey.restaurant.core.domain.catalog.resolvePublicAssetUrl
+import com.bendey.restaurant.core.domain.locale.CountryText
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.model.AppResult
 
@@ -52,7 +53,7 @@ data class PaymentReview(
     val expiresAtMs: Long?,
 ) {
     val wantsDocument: Boolean get() = docKind == "boleta" || docKind == "factura"
-    val docLabel: String get() = if (docKind == "factura") LabelKey.DOC_INVOICE.text else LabelKey.DOC_RECEIPT.text
+    val docLabel: String get() = if (docKind == "factura" || !CountryText.hasReceiptDoc()) LabelKey.DOC_INVOICE.text else LabelKey.DOC_RECEIPT.text
 }
 
 /** Resultado de validar un pago: la venta ya existe y el pedido está en cocina. */

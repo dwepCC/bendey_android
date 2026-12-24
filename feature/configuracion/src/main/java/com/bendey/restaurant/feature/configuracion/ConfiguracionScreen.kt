@@ -4,6 +4,7 @@ import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
 import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -213,11 +214,22 @@ private fun GeneralTab(
             BendeyManagementCard {
                 Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
                     BendeySectionTitle(text = "${LabelKey.TAX_AUTHORITY.text} / ${LabelKey.TAX_NAME.text}")
+                    // Ecuador: el IVA se elige en cada producto; no hay tasa única, NRUS ni Amazonía que editar.
+                    val countryRates = TenantLocaleHolder.current.countryTaxRates
                     state.sunat?.let { sunat ->
-                        Text("${LabelKey.TAX_NAME.text}: ${sunat.taxRate}%", style = MaterialTheme.typography.bodySmall)
+                        if (countryRates == null) {
+                            Text("${LabelKey.TAX_NAME.text}: ${sunat.taxRate}%", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            Text(
+                                "La tarifa se elige en cada producto: " + countryRates.joinToString { it.label } + ".",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                         Text(if (sunat.sunatEnabled) "Facturación electrónica activa" else "Facturación electrónica desactivada", style = MaterialTheme.typography.bodySmall)
                     }
-                    BendeyPrimaryButton("Editar configuración ${LabelKey.TAX_NAME.text}", viewModel::openEditSunat, modifier = Modifier.fillMaxWidth(), enabled = state.canManageRestaurantSettings)
+                    if (countryRates == null) {
+                        BendeyPrimaryButton("Editar configuración ${LabelKey.TAX_NAME.text}", viewModel::openEditSunat, modifier = Modifier.fillMaxWidth(), enabled = state.canManageRestaurantSettings)
+                    }
                 }
             }
         }
@@ -598,7 +610,7 @@ private fun SeriesCard(
  *
  * No todos los restaurantes usan el ERP — esta pantalla existe para que un tenant que solo
  * trabaja con Bendey Resto también pueda activarlo/configurarlo. Mismo endpoint que el ERP; el
- * backend es quien valida el rango (0-13%) y quien realmente aplica el RC al facturar.
+ * backend es quien valida el rango (0-13% en Perú, 0-10% en Ecuador) y quien realmente aplica el RC al facturar.
  */
 @Composable private fun ServiceChargeFormDialog(state: ConfiguracionUiState, viewModel: ConfiguracionViewModel) {
     BendeyFormDialog(
@@ -625,7 +637,7 @@ private fun SeriesCard(
                 "Porcentaje",
                 enabled = state.serviceChargeDialogEnabled,
             )
-            Text("Máximo permitido: 13%", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
+            Text("Máximo permitido: ${TenantLocaleHolder.current.serviceChargeMaxRate.toInt()}%", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
             state.serviceChargeDialogError?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.Error)
             }
@@ -695,14 +707,32 @@ private fun SeriesCard(
             color = BendeyColors.OnSurfaceVariant,
         )
     }
-    BendeyTextField(form.docType, { v -> viewModel.updateSeriesForm { it.copy(docType = v) } }, "Tipo documento", enabled = !fieldsLocked)
+    // Ecuador: se elige el comprobante y con él van el código, el tipo y la categoría (04 es nota de crédito, no 07).
+    val countryDocs = TenantLocaleHolder.current.seriesDocs.filter { billingModuleEnabled || it.code == "00" }
+    if (countryDocs.isNotEmpty()) {
+        BendeySimpleSelect(
+            options = countryDocs.map { BendeyOption(it.code, "${it.code} - ${it.label}") },
+            selectedValue = form.sunatCode,
+            onSelect = { code ->
+                countryDocs.firstOrNull { it.code == code }?.let { doc ->
+                    viewModel.updateSeriesForm { it.copy(sunatCode = doc.code, docType = doc.docType, category = doc.category) }
+                }
+            },
+            label = "Comprobante",
+            enabled = !fieldsLocked,
+        )
+    } else {
+        BendeyTextField(form.docType, { v -> viewModel.updateSeriesForm { it.copy(docType = v) } }, "Tipo documento", enabled = !fieldsLocked)
+    }
     BendeyTextField(form.series, { v -> viewModel.updateSeriesForm { it.copy(series = v) } }, "Serie *", enabled = !fieldsLocked)
-    BendeyTextField(
-        form.sunatCode,
-        { v -> viewModel.updateSeriesForm { it.copy(sunatCode = v) } },
-        "Código ${LabelKey.TAX_AUTHORITY.text}",
-        enabled = !fieldsLocked && billingModuleEnabled,
-    )
+    if (countryDocs.isEmpty()) {
+        BendeyTextField(
+            form.sunatCode,
+            { v -> viewModel.updateSeriesForm { it.copy(sunatCode = v) } },
+            "Código ${LabelKey.TAX_AUTHORITY.text}",
+            enabled = !fieldsLocked && billingModuleEnabled,
+        )
+    }
     if (form.id != null) {
         // EL CORRELATIVO NO LLEVA `enabled = !fieldsLocked`: es lo único editable con la serie en uso.
         // Los campos de arriba definen la identidad del comprobante ante SUNAT y para cambiarlos se crea
