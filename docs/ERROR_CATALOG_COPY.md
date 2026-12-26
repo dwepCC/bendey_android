@@ -138,6 +138,49 @@ Reglas (UX-REDESIGN §15.2-§15.4): tuteo, sin jerga; todo error de comanda, cob
 | `LOGIN_PIN_AMBIGUOUS` | PIN repetido | Este PIN está repetido en el sistema. Avisa a tu administrador para que lo cambie. | [Hablar con el administrador] |
 | `LOGIN_PIN_RATE_LIMITED` | Demasiados intentos | Demasiados intentos. Espera unos minutos y vuelve a intentar. | [Volver a intentar] |
 | `LOGIN_STATION_INVALID` | Estación no válida | Esa estación no existe. Elige tu estación de nuevo. | [Cambiar estación] |
+| `COMANDA_VOID_QUANTITY_INVALID` | Cantidad no válida | No se anuló nada. Elige unidades enteras, desde 1 hasta lo que se pidió. | [Volver a intentar] |
+| `COMANDA_SPLIT_INVALID` | Cantidad no válida | No se cobró. Revisa las cantidades que elegiste de cada plato: unidades enteras y sin pasar de lo pedido. | [Volver a intentar] |
+| `CONTACT_DOC_DUPLICATE` | Contacto repetido | Ya tienes un contacto activo con ese número de documento. Búscalo en la lista. | [Volver a intentar] |
+| `CONTACT_DOC_INVALID` | Documento no válido | El número no corresponde al tipo de documento elegido. Revísalo y vuelve a intentar. | [Volver a intentar] |
+| `CONTACT_EMAIL_INVALID` | Correo no válido | Revisa el correo electrónico: no tiene un formato válido. | [Volver a intentar] |
+| `CONTACT_HAS_DEBT` | Tiene deuda pendiente | Este contacto tiene cuentas por cobrar pendientes. Cóbralas o anúlalas en Bendey ERP antes de eliminarlo. | [Volver a intentar] |
+| `CONTACT_PROTECTED` | Contacto protegido | El cliente genérico no se puede eliminar ni desactivar. | [Volver a intentar] |
+| `CONTACT_TYPE_INVALID` | Tipo no válido | Elige si el contacto es cliente, proveedor o ambos. | [Volver a intentar] |
+| `CREDIT_WALKIN_NOT_ALLOWED` | Elige un cliente | No se registró la venta. Para vender a crédito elige un cliente identificado, no el genérico. | [Volver a intentar] |
+| `CXC_PAYMENT_VOID_CASH_REQUIRED` | Abre tu caja | No se anuló nada: el cobro es de una caja ya cerrada. Abre tu caja en esta sucursal y vuelve a intentar. | [Abrir caja] |
+| `CXP_HAS_ACTIVE_PAYMENTS` | Compra con pagos | No se anuló la compra porque ya tiene pagos registrados. Anula primero esos pagos en Bendey ERP. | [Volver a intentar] |
+| `CXP_SCHEMA_PENDING` | Aún no disponible | Las compras a crédito aún no están disponibles para este restaurante; intenta de nuevo en unos minutos. | [Actualizar] |
+| `DASHBOARD_UNAVAILABLE` | No se pudo cargar | No se pudieron cargar los datos del resumen. Vuelve a intentar en unos segundos. | [Reintentar] |
+| `INVALID_DATE` | Fecha no válida | Revisa las fechas elegidas y vuelve a intentar. | [Volver a intentar] |
+| `INVALID_PAGINATION` | No se pudo cargar | No se pudo cargar la lista de productos. Actualiza; si sigue igual, avisa a soporte. | [Actualizar] · [Contactar a soporte] |
+| `PRODUCTS_UNAVAILABLE` | No se pudo cargar | No se pudieron cargar los productos. Vuelve a intentar en unos segundos. | [Reintentar] |
+| `PURCHASE_ALREADY_VOIDED` | Compra ya anulada | Esta compra ya estaba anulada. Actualiza la lista. | [Actualizar] |
+| `PURCHASE_CREDIT_DUE_DATE_REQUIRED` | Falta el vencimiento | No se registró la compra. Si es a crédito, indica la fecha de vencimiento. | [Volver a intentar] |
+| `PURCHASE_CREDIT_INSTALLMENTS_INVALID` | Cuotas no válidas | No se registró la compra. Las cuotas deben sumar el total y vencer después de la fecha de emisión. | [Volver a intentar] |
+| `PURCHASE_DATE_FUTURE` | Fecha no válida | No se registró la compra. La fecha no puede ser posterior a hoy. | [Volver a intentar] |
+| `PURCHASE_DOCUMENT_DUPLICATE` | Compra repetida | No se registró: ya tienes una compra de este proveedor con ese tipo, serie y número. | [Volver a intentar] |
+| `PURCHASE_PAYMENT_CONDITION_INVALID` | Forma de pago no válida | No se registró la compra. Elige si es al contado o a crédito. | [Volver a intentar] |
+| `PURCHASE_PAYMENT_METHOD_REQUIRED` | Falta el método de pago | No se registró la compra. Elige con qué método la pagaste. | [Volver a intentar] |
+| `PURCHASE_SUPPLIER_INVALID` | Proveedor no válido | No se registró la compra. El proveedor no existe o está inactivo: elige otro. | [Volver a intentar] |
+| `PURCHASE_SUPPLIER_REQUIRED` | Falta el proveedor | No se registró la compra. Elige el proveedor. | [Volver a intentar] |
+| `PURCHASE_VOID_CASH_REQUIRED` | Abre tu caja | No se anuló la compra. Se pagó en efectivo: abre tu caja para que el dinero vuelva a ella e intenta de nuevo. | [Abrir caja] |
+| `INVOICE_FINAL_CONSUMER_LIMIT` | Identifica al cliente | No se emitió la factura ni se registró un cobro. El total supera el máximo para consumidor final: elige un cliente con su cédula o RUC. | [Volver a intentar] |
+| `REFUND_REISSUED_SALE` | Comprobante re-emitido | No se registró otra devolución: el dinero de este comprobante ya pasó al comprobante nuevo. | [Ver Ventas] |
+| `REPORT_DOC_KIND_INVALID` | Tipo no válido | Elige boleta, factura o nota de venta para filtrar el reporte. | [Volver a intentar] |
+| `REPORT_EXPORT_NOT_ALLOWED` | No incluido en tu plan | Tu plan no incluye exportar reportes. | [Ver planes] · [Hablar con el administrador] |
+| `SALE_DOCTYPE_SERIES_MISMATCH` | Serie equivocada | No se emitió el comprobante: la serie elegida es de otro tipo. Elige la serie que corresponde. | [Volver a intentar] |
+| `SALE_ISSUE_DATE_TOO_OLD` | Fecha fuera de plazo | No se emitió el comprobante: la fecha de emisión ya pasó el plazo permitido. Elige una más reciente. | [Volver a intentar] |
+| `SALE_ISSUE_DATE_IN_FUTURE` | Fecha futura | No se emitió el comprobante: la fecha de emisión no puede ser posterior a hoy. | [Volver a intentar] |
+| `SALE_ITEM_DISCOUNT_INVALID` | Descuento no válido | No se cobró. El descuento de un producto no puede ser negativo ni mayor que su importe. | [Volver a intentar] |
+| `SALE_ITEM_PRICE_INVALID` | Precio no válido | No se cobró. El precio de un producto no puede ser negativo. | [Volver a intentar] |
+| `SALE_ITEM_QUANTITY_INVALID` | Cantidad no válida | No se cobró. La cantidad de cada producto debe ser mayor que cero. | [Volver a intentar] |
+| `SALE_PAYMENT_AMOUNT_INVALID` | Monto no válido | No se cobró. El monto de un pago no puede ser negativo. | [Volver a intentar] |
+| `SALE_PAYMENT_METHOD_INVALID` | Método de pago no válido | No se cobró. El método de pago no existe o está inactivo: elige otro. | [Volver a intentar] |
+| `SALE_PRODUCT_INACTIVE` | Producto inactivo | No se cobró. Uno de los productos está inactivo: quítalo o actívalo en Productos. | [Volver a intentar] |
+| `SALE_PRODUCT_NOT_FOUND` | Producto no encontrado | No se cobró. Uno de los productos ya no existe: quítalo y vuelve a intentar. | [Volver a intentar] |
+| `SALE_TOTAL_INVALID` | Total no válido | No se cobró. El total no puede ser negativo: revisa precios y descuentos. | [Volver a intentar] |
+| `SERIES_NOT_ASSIGNED` | Serie no asignada | Esa serie no está asignada a tu usuario. Elige una de las tuyas o habla con tu administrador. | [Volver a intentar] · [Hablar con el administrador] |
+| `TAX_ID_INVALID` | RUC no válido | El RUC no es válido. Revisa que tenga 13 dígitos y termine en 001. | [Volver a intentar] |
 | `DELIVERY_CANCEL_REASON_REQUIRED` | Falta el motivo | Escribe el motivo de la cancelación (mínimo 3 letras) y vuelve a intentar. | [Volver a intentar] |
 | `DRIVER_INACTIVE` | Repartidor dado de baja | Ese repartidor ya no está activo. Elige a otro. | [Volver a intentar] |
 | `DRIVER_UNAVAILABLE` | Repartidor no disponible | Ese repartidor está marcado como no disponible. Elige a otro o espera a que se conecte. | [Volver a intentar] |

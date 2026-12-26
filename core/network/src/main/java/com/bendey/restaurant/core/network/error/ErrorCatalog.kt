@@ -333,6 +333,50 @@ object ErrorCatalog {
             ErrorAction.BACK_TO_TRY,
         ),
         "LOGIN_STATION_INVALID" to e("Estación no válida", "Esa estación no existe. Elige tu estación de nuevo.", ErrorAction.CHANGE_STATION),
+        // --- Ventas, compras, contactos y reportes (mismo orden que Tauri) ---
+        "COMANDA_VOID_QUANTITY_INVALID" to e("Cantidad no válida", "No se anuló nada. Elige unidades enteras, desde 1 hasta lo que se pidió.", ErrorAction.BACK_TO_TRY),
+        "COMANDA_SPLIT_INVALID" to e("Cantidad no válida", "No se cobró. Revisa las cantidades que elegiste de cada plato: unidades enteras y sin pasar de lo pedido.", ErrorAction.BACK_TO_TRY),
+        "CONTACT_DOC_DUPLICATE" to e("Contacto repetido", "Ya tienes un contacto activo con ese número de documento. Búscalo en la lista.", ErrorAction.BACK_TO_TRY),
+        "CONTACT_DOC_INVALID" to e("Documento no válido", "El número no corresponde al tipo de documento elegido. Revísalo y vuelve a intentar.", ErrorAction.BACK_TO_TRY),
+        "CONTACT_EMAIL_INVALID" to e("Correo no válido", "Revisa el correo electrónico: no tiene un formato válido.", ErrorAction.BACK_TO_TRY),
+        "CONTACT_HAS_DEBT" to e("Tiene deuda pendiente", "Este contacto tiene cuentas por cobrar pendientes. Cóbralas o anúlalas en Bendey ERP antes de eliminarlo.", ErrorAction.BACK_TO_TRY),
+        "CONTACT_PROTECTED" to e("Contacto protegido", "El cliente genérico no se puede eliminar ni desactivar.", ErrorAction.BACK_TO_TRY),
+        "CONTACT_TYPE_INVALID" to e("Tipo no válido", "Elige si el contacto es cliente, proveedor o ambos.", ErrorAction.BACK_TO_TRY),
+        "CREDIT_WALKIN_NOT_ALLOWED" to e("Elige un cliente", "No se registró la venta. Para vender a crédito elige un cliente identificado, no el genérico.", ErrorAction.BACK_TO_TRY),
+        "CXC_PAYMENT_VOID_CASH_REQUIRED" to e("Abre tu caja", "No se anuló nada: el cobro es de una caja ya cerrada. Abre tu caja en esta sucursal y vuelve a intentar.", ErrorAction.OPEN_CASH),
+        "CXP_HAS_ACTIVE_PAYMENTS" to e("Compra con pagos", "No se anuló la compra porque ya tiene pagos registrados. Anula primero esos pagos en Bendey ERP.", ErrorAction.BACK_TO_TRY),
+        "CXP_SCHEMA_PENDING" to e("Aún no disponible", "Las compras a crédito aún no están disponibles para este restaurante; intenta de nuevo en unos minutos.", ErrorAction.REFRESH),
+        "DASHBOARD_UNAVAILABLE" to e("No se pudo cargar", "No se pudieron cargar los datos del resumen. Vuelve a intentar en unos segundos.", ErrorAction.RETRY),
+        "INVALID_DATE" to e("Fecha no válida", "Revisa las fechas elegidas y vuelve a intentar.", ErrorAction.BACK_TO_TRY),
+        "INVALID_PAGINATION" to e("No se pudo cargar", "No se pudo cargar la lista de productos. Actualiza; si sigue igual, avisa a soporte.", ErrorAction.REFRESH, ErrorAction.CONTACT_SUPPORT),
+        "PRODUCTS_UNAVAILABLE" to e("No se pudo cargar", "No se pudieron cargar los productos. Vuelve a intentar en unos segundos.", ErrorAction.RETRY),
+        "PURCHASE_ALREADY_VOIDED" to e("Compra ya anulada", "Esta compra ya estaba anulada. Actualiza la lista.", ErrorAction.REFRESH),
+        "PURCHASE_CREDIT_DUE_DATE_REQUIRED" to e("Falta el vencimiento", "No se registró la compra. Si es a crédito, indica la fecha de vencimiento.", ErrorAction.BACK_TO_TRY),
+        "PURCHASE_CREDIT_INSTALLMENTS_INVALID" to e("Cuotas no válidas", "No se registró la compra. Las cuotas deben sumar el total y vencer después de la fecha de emisión.", ErrorAction.BACK_TO_TRY),
+        "PURCHASE_DATE_FUTURE" to e("Fecha no válida", "No se registró la compra. La fecha no puede ser posterior a hoy.", ErrorAction.BACK_TO_TRY),
+        "PURCHASE_DOCUMENT_DUPLICATE" to e("Compra repetida", "No se registró: ya tienes una compra de este proveedor con ese tipo, serie y número.", ErrorAction.BACK_TO_TRY),
+        "PURCHASE_PAYMENT_CONDITION_INVALID" to e("Forma de pago no válida", "No se registró la compra. Elige si es al contado o a crédito.", ErrorAction.BACK_TO_TRY),
+        "PURCHASE_PAYMENT_METHOD_REQUIRED" to e("Falta el método de pago", "No se registró la compra. Elige con qué método la pagaste.", ErrorAction.BACK_TO_TRY),
+        "PURCHASE_SUPPLIER_INVALID" to e("Proveedor no válido", "No se registró la compra. El proveedor no existe o está inactivo: elige otro.", ErrorAction.BACK_TO_TRY),
+        "PURCHASE_SUPPLIER_REQUIRED" to e("Falta el proveedor", "No se registró la compra. Elige el proveedor.", ErrorAction.BACK_TO_TRY),
+        "PURCHASE_VOID_CASH_REQUIRED" to e("Abre tu caja", "No se anuló la compra. Se pagó en efectivo: abre tu caja para que el dinero vuelva a ella e intenta de nuevo.", ErrorAction.OPEN_CASH),
+        "INVOICE_FINAL_CONSUMER_LIMIT" to e("Identifica al cliente", "No se emitió la factura ni se registró un cobro. El total supera el máximo para consumidor final: elige un cliente con su cédula o RUC.", ErrorAction.BACK_TO_TRY),
+        "REFUND_REISSUED_SALE" to e("Comprobante re-emitido", "No se registró otra devolución: el dinero de este comprobante ya pasó al comprobante nuevo.", ErrorAction.GO_SALES),
+        "REPORT_DOC_KIND_INVALID" to e("Tipo no válido", "Elige boleta, factura o nota de venta para filtrar el reporte.", ErrorAction.BACK_TO_TRY),
+        "REPORT_EXPORT_NOT_ALLOWED" to e("No incluido en tu plan", "Tu plan no incluye exportar reportes.", ErrorAction.VIEW_PLANS, ErrorAction.CONTACT_ADMIN),
+        "SALE_DOCTYPE_SERIES_MISMATCH" to e("Serie equivocada", "No se emitió el comprobante: la serie elegida es de otro tipo. Elige la serie que corresponde.", ErrorAction.BACK_TO_TRY),
+        "SALE_ISSUE_DATE_TOO_OLD" to e("Fecha fuera de plazo", "No se emitió el comprobante: la fecha de emisión ya pasó el plazo permitido. Elige una más reciente.", ErrorAction.BACK_TO_TRY),
+        "SALE_ISSUE_DATE_IN_FUTURE" to e("Fecha futura", "No se emitió el comprobante: la fecha de emisión no puede ser posterior a hoy.", ErrorAction.BACK_TO_TRY),
+        "SALE_ITEM_DISCOUNT_INVALID" to e("Descuento no válido", "No se cobró. El descuento de un producto no puede ser negativo ni mayor que su importe.", ErrorAction.BACK_TO_TRY),
+        "SALE_ITEM_PRICE_INVALID" to e("Precio no válido", "No se cobró. El precio de un producto no puede ser negativo.", ErrorAction.BACK_TO_TRY),
+        "SALE_ITEM_QUANTITY_INVALID" to e("Cantidad no válida", "No se cobró. La cantidad de cada producto debe ser mayor que cero.", ErrorAction.BACK_TO_TRY),
+        "SALE_PAYMENT_AMOUNT_INVALID" to e("Monto no válido", "No se cobró. El monto de un pago no puede ser negativo.", ErrorAction.BACK_TO_TRY),
+        "SALE_PAYMENT_METHOD_INVALID" to e("Método de pago no válido", "No se cobró. El método de pago no existe o está inactivo: elige otro.", ErrorAction.BACK_TO_TRY),
+        "SALE_PRODUCT_INACTIVE" to e("Producto inactivo", "No se cobró. Uno de los productos está inactivo: quítalo o actívalo en Productos.", ErrorAction.BACK_TO_TRY),
+        "SALE_PRODUCT_NOT_FOUND" to e("Producto no encontrado", "No se cobró. Uno de los productos ya no existe: quítalo y vuelve a intentar.", ErrorAction.BACK_TO_TRY),
+        "SALE_TOTAL_INVALID" to e("Total no válido", "No se cobró. El total no puede ser negativo: revisa precios y descuentos.", ErrorAction.BACK_TO_TRY),
+        "SERIES_NOT_ASSIGNED" to e("Serie no asignada", "Esa serie no está asignada a tu usuario. Elige una de las tuyas o habla con tu administrador.", ErrorAction.BACK_TO_TRY, ErrorAction.CONTACT_ADMIN),
+        "TAX_ID_INVALID" to e("RUC no válido", "El RUC no es válido. Revisa que tenga 13 dígitos y termine en 001.", ErrorAction.BACK_TO_TRY),
         // --- Delivery (D0/D1): bloque al final, alfabético por clave (mismo orden que Tauri) ---
         "DELIVERY_CANCEL_REASON_REQUIRED" to e("Falta el motivo", "Escribe el motivo de la cancelación (mínimo 3 letras) y vuelve a intentar.", ErrorAction.BACK_TO_TRY),
         "DRIVER_INACTIVE" to e("Repartidor dado de baja", "Ese repartidor ya no está activo. Elige a otro.", ErrorAction.BACK_TO_TRY),
@@ -444,7 +488,10 @@ object ErrorCatalog {
 
     fun has(code: String?): Boolean = code != null && (byCode.containsKey(code) || isSummaryVoid(code))
 
-    private val SERVER_TEXT_CODES = setOf("SESSION_HAS_SERVED_ITEMS", "OUTSIDE_BUSINESS_HOURS")
+    private val SERVER_TEXT_CODES = setOf(
+        "SESSION_HAS_SERVED_ITEMS", "OUTSIDE_BUSINESS_HOURS",
+        "CONTACT_DOC_DUPLICATE", "CONTACT_DOC_INVALID", "SALE_ISSUE_DATE_TOO_OLD", "SALE_ISSUE_DATE_IN_FUTURE",
+    )
 
     private fun isSummaryVoid(code: String) = code.startsWith("SUMMARY_VOID_")
 
