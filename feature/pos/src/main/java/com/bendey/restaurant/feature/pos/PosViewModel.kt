@@ -60,6 +60,7 @@ import com.bendey.restaurant.core.domain.billing.ContactBrief
 import com.bendey.restaurant.core.domain.contacts.ContactDocType
 import com.bendey.restaurant.core.domain.contacts.ContactFormInput
 import com.bendey.restaurant.core.domain.contacts.ContactsRepository
+import com.bendey.restaurant.core.domain.contacts.EcRucConfirm
 import com.bendey.restaurant.core.domain.contacts.sanitizeDocNumber
 import com.bendey.restaurant.core.domain.pos.comboComponentModifiersList
 import com.bendey.restaurant.core.domain.pos.loadComboComponentMetadata
@@ -423,6 +424,7 @@ class PosViewModel @Inject constructor(
 
     private val paymentSyncer = SessionPaymentSyncer(deliveryRepository)
 
+    private val ecRucConfirm = EcRucConfirm()
     private val _uiState = MutableStateFlow(PosUiState())
     val uiState: StateFlow<PosUiState> = _uiState.asStateFlow()
 
@@ -1630,6 +1632,10 @@ class PosViewModel @Inject constructor(
         val form = state.clientQuickAddForm
         if (form.businessName.trim().isEmpty() || form.docNumber.trim().isEmpty()) {
             _uiState.update { it.copy(clientQuickAddError = "Nombre y documento son obligatorios") }
+            return
+        }
+        ecRucConfirm.warningFor(form)?.let { warning ->
+            _uiState.update { it.copy(clientQuickAddError = warning) }
             return
         }
         viewModelScope.launch {

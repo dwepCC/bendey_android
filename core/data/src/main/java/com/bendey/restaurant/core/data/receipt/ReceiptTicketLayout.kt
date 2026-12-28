@@ -26,7 +26,14 @@ internal data class ReceiptTextLine(
 fun formatServiceChargeLabel(rate: Double, fallback: String = LabelKey.SERVICE_CHARGE.peruAs("Recargo Consumo")): String {
     if (rate <= 0) return fallback
     val trimmed = "%.2f".format(rate).trimEnd('0').trimEnd('.')
-    return "RC $trimmed%"
+    return "${LabelKey.SERVICE_CHARGE.peruAs("RC")} $trimmed%"
+}
+
+/** Pie fiscal del ticket en Ecuador: ambiente, clave de acceso, dónde consultar y RUC del proveedor. Vacío en Perú. */
+internal fun ecFiscalLines(data: SalePrintData): List<String> {
+    val sri = sriTicketLines(data.accessKey, data.fiscalEnvironment)
+    if (sri.isEmpty()) return emptyList()
+    return sri + "Consulte en srienlinea.sri.gob.ec" + listOfNotNull(data.ec?.softwareProviderRuc?.let { "RUC Proveedor: $it" })
 }
 
 /** Líneas de ticket alineadas con [com.bendey.restaurant.platform.printing.escpos.DocumentLayoutBuilder]. */
@@ -71,7 +78,9 @@ internal object ReceiptTicketLayout {
         left("Fecha Emision: ${data.issueDate}")
         data.issueTime?.takeIf { it.isNotBlank() }?.let { left("Hora Emision: $it") }
         data.clientName?.takeIf { it.isNotBlank() }?.let { wrapLeft("Cliente: $it") }
-        data.clientDocNumber?.takeIf { it.isNotBlank() }?.let { left("Doc: $it") }
+        // Ecuador (print_data.ec): el consumidor final lleva su identificación del SRI, no el número interno.
+        val clientDoc = if (data.ec != null) EcRideModel.buyerId(data) else data.clientDocNumber.orEmpty()
+        if (clientDoc.isNotBlank()) left("Doc: $clientDoc")
 
         divider()
         left(itemHeader())
@@ -87,7 +96,7 @@ internal object ReceiptTicketLayout {
         if (data.affectationTotals.isEmpty()) {
             if (data.taxAmount > 0) right("${LabelKey.TAX_NAME.text}: ${money.format(data.taxAmount)}")
         } else {
-            affectationTotalsRows(data.affectationTotals, data.taxAmount, TenantLocaleHolder.current).forEach {
+            affectationTotalsRows(data.affectationTotals, data.taxAmount, TenantLocaleHolder.current, data.ec).forEach {
                 right("${it.label}: ${money.format(it.amount)}")
             }
         }
@@ -122,11 +131,10 @@ internal object ReceiptTicketLayout {
             center("Consulte en sunat.gob.pe")
         }
         // Ecuador: el SRI no usa QR; van el ambiente y la clave de acceso.
-        val sri = sriTicketLines(data.accessKey, data.fiscalEnvironment)
+        val sri = ecFiscalLines(data)
         if (sri.isNotEmpty()) {
             divider()
             sri.forEach { line -> EscPosTextUtils.wrapText(line, cols).forEach { center(it) } }
-            center("Consulte en srienlinea.sri.gob.ec")
         }
 
         left("")

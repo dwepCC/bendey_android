@@ -4,13 +4,19 @@ import com.bendey.restaurant.core.data.printer.printserver.PrintDeliveryMode
 import com.bendey.restaurant.core.data.printer.printserver.PrintServerClient
 import com.bendey.restaurant.core.data.printer.printserver.PrintServerConnectionManager
 import com.bendey.restaurant.core.data.printer.printserver.toPrintOutcome
+import com.bendey.restaurant.core.data.receipt.EcRideModel
 import com.bendey.restaurant.core.data.receipt.ReceiptLogoLoader
 import com.bendey.restaurant.core.data.receipt.ReceiptModifierLines
+import com.bendey.restaurant.core.data.receipt.ecFiscalLines
+import com.bendey.restaurant.core.data.receipt.formatServiceChargeLabel
 import com.bendey.restaurant.core.domain.billing.SalePrintData
+import com.bendey.restaurant.core.domain.billing.affectationTotalsRows
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 import com.bendey.restaurant.core.domain.print.PrintOutcome
 import com.bendey.restaurant.platform.printing.escpos.DocumentPrintInput
 import com.bendey.restaurant.platform.printing.escpos.DocumentPrintLine
 import com.bendey.restaurant.platform.printing.escpos.DocumentPrintPayment
+import com.bendey.restaurant.platform.printing.escpos.DocumentPrintTotal
 import com.bendey.restaurant.platform.printing.escpos.EscPosAlign
 import com.bendey.restaurant.platform.printing.escpos.EscPosBuilder
 import com.bendey.restaurant.platform.printing.escpos.EscPosLogoRaster
@@ -141,7 +147,7 @@ class DocumentPrintService @Inject constructor(
     }
 }
 
-private fun SalePrintData.toInput(logoRaster: ByteArray?, openCashDrawer: Boolean = false) = DocumentPrintInput(
+internal fun SalePrintData.toInput(logoRaster: ByteArray?, openCashDrawer: Boolean = false) = DocumentPrintInput(
     docType = docType,
     sunatCode = sunatCode,
     number = number,
@@ -152,7 +158,7 @@ private fun SalePrintData.toInput(logoRaster: ByteArray?, openCashDrawer: Boolea
     companyAddress = companyAddress,
     branchName = branchName,
     clientName = clientName,
-    clientDocNumber = clientDocNumber,
+    clientDocNumber = if (ec != null) EcRideModel.buyerId(this) else clientDocNumber,
     items = items.map {
         DocumentPrintLine(
             description = it.description,
@@ -179,4 +185,11 @@ private fun SalePrintData.toInput(logoRaster: ByteArray?, openCashDrawer: Boolea
     sunatHash = sunatHash,
     logoRaster = logoRaster,
     openCashDrawer = openCashDrawer,
+    totalRows = if (TenantLocaleHolder.current.isPeru) {
+        emptyList()
+    } else {
+        affectationTotalsRows(affectationTotals, taxAmount, TenantLocaleHolder.current, ec).map { DocumentPrintTotal(it.label, it.amount) } +
+            listOfNotNull(DocumentPrintTotal(formatServiceChargeLabel(serviceChargeRate), serviceChargeAmount).takeIf { it.amount > 0 })
+    },
+    fiscalLines = ecFiscalLines(this),
 )

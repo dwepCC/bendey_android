@@ -22,6 +22,9 @@ data class DocumentPrintPayment(
     val amount: Double,
 )
 
+/** Fila de totales ya calculada (Ecuador: subtotal e IVA por tarifa, ICE, propina). */
+data class DocumentPrintTotal(val label: String, val amount: Double)
+
 data class DocumentPrintInput(
     val docType: String,
     val sunatCode: String = "",
@@ -53,6 +56,10 @@ data class DocumentPrintInput(
     val logoRaster: ByteArray? = null,
     /** Abrir la gaveta de caja tras imprimir (solo comprobantes; venta ↔ efectivo). */
     val openCashDrawer: Boolean = false,
+    /** Ecuador: desglose que reemplaza a la única línea del impuesto. Vacío en Perú. */
+    val totalRows: List<DocumentPrintTotal> = emptyList(),
+    /** Ecuador: ambiente, clave de acceso y RUC del proveedor, en lugar del QR. Vacío en Perú. */
+    val fiscalLines: List<String> = emptyList(),
 )
 
 /** Ticket de venta — port de buildSaleDocumentEscPos (QR SUNAT en CPE electrónicos). */
@@ -105,7 +112,8 @@ object DocumentLayoutBuilder {
 
         b.divider(cols)
         b.align(EscPosAlign.RIGHT)
-        if (input.taxAmount > 0) b.line("${LabelKey.TAX_NAME.text}: ${money(input.taxAmount)}")
+        input.totalRows.forEach { b.line("${it.label}: ${money(it.amount)}") }
+        if (input.totalRows.isEmpty() && input.taxAmount > 0) b.line("${LabelKey.TAX_NAME.text}: ${money(input.taxAmount)}")
         val descuentoTotal = input.items.sumOf { it.discount }
         if (descuentoTotal > 0.009) b.line("Descuento: -${money(descuentoTotal)}")
         b.bold(true)
@@ -146,6 +154,12 @@ object DocumentLayoutBuilder {
             }
             EscPosTextUtils.wrapText("Representacion impresa CPE", cols).forEach { b.line(it) }
             EscPosTextUtils.wrapText("Consulte en sunat.gob.pe", cols).forEach { b.line(it) }
+        }
+
+        if (input.fiscalLines.isNotEmpty()) {
+            b.divider(cols)
+            b.align(EscPosAlign.CENTER)
+            input.fiscalLines.forEach { line -> EscPosTextUtils.wrapText(line, cols).forEach { b.line(it) } }
         }
 
         b.line()

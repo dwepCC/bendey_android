@@ -38,5 +38,5 @@ fun formatServiceChargeLabel(rate: Double): String {
     } else {
         "%.2f".format(rate).trimEnd('0').trimEnd('.')
     }
-    return "RC $trimmed%"
+    return "${LabelKey.SERVICE_CHARGE.peruAs("RC")} $trimmed%"
 }

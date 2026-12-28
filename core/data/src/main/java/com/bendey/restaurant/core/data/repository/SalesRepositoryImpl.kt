@@ -285,6 +285,7 @@ private fun SaleDetailResponseDto.toDomain(): SaleDetail {
         refundableAmount = saleDto.refundableAmount,
         refundedAmount = saleDto.refundedAmount,
         detailMode = saleDto.detailMode,
+        sendError = com.bendey.restaurant.core.domain.billing.fiscalSendError(invoice?.sunatMessage, invoice?.jobLastError),
         contact = contact?.toDomain(),
         items = items.map {
             SaleDetailLine(

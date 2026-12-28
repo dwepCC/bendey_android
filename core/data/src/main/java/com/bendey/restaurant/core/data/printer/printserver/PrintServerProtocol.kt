@@ -116,6 +116,26 @@ data class RemoteDocumentJobRequest(
     val legendText: String? = null,
     val qrData: String? = null,
     val sunatHash: String? = null,
+    /** Ecuador: lo que el ticket de la PC necesita y Perú no tiene (misma forma que `print_data`). */
+    val accessKey: String? = null,
+    val fiscalEnvironment: String? = null,
+    val clientDocType: String? = null,
+    val serviceChargeRate: Double = 0.0,
+    val totalsByAffectation: Map<String, RemoteAffectTotalDto>? = null,
+    val ec: RemoteEcDto? = null,
+)
+
+@Serializable
+data class RemoteAffectTotalDto(
+    val subtotal: Double,
+    @SerialName("tax_amount") val taxAmount: Double,
+)
+
+@Serializable
+data class RemoteEcDto(
+    @SerialName("software_provider_ruc") val softwareProviderRuc: String? = null,
+    val ice: Double = 0.0,
+    val irbpnr: Double = 0.0,
 )
 
 @Serializable
@@ -223,4 +243,11 @@ fun SalePrintData.toRemoteJob(jobId: String) = RemoteDocumentJobRequest(
     legendText = legendText,
     qrData = qrData,
     sunatHash = sunatHash,
+    accessKey = accessKey,
+    fiscalEnvironment = fiscalEnvironment,
+    clientDocType = clientDocType,
+    serviceChargeRate = serviceChargeRate,
+    totalsByAffectation = affectationTotals.takeIf { it.isNotEmpty() }
+        ?.mapValues { (_, v) -> RemoteAffectTotalDto(v.subtotal, v.taxAmount) },
+    ec = ec?.let { RemoteEcDto(it.softwareProviderRuc, it.ice, it.irbpnr) },
 )

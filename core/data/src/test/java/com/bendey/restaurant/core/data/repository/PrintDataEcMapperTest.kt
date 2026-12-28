@@ -22,7 +22,7 @@ class PrintDataEcMapperTest {
          "items":[{"code":"P1","description":"Pizza","quantity":2,"unit_price":5.75,"discount":0.5,"subtotal":11.0,"total":12.65}],
          "ec":{"authorized_at":"30/10/2026 10:15:00","matriz_address":"Av. Matriz","accounting_required":true,
                "special_contributor":"123","withholding_agent":"","rimpe_legend":"CONTRIBUYENTE RÉGIMEN RIMPE",
-               "client_email":"ana@x.ec","payments":[{"code":"01","label":"SIN UTILIZACION DEL SISTEMA FINANCIERO","amount":12.65}]}}
+               "client_email":"ana@x.ec","software_provider_ruc":"0503342289001","payments":[{"code":"01","label":"SIN UTILIZACION DEL SISTEMA FINANCIERO","amount":12.65}]}}
     """.trimIndent()
 
     @Test
@@ -36,6 +36,7 @@ class PrintDataEcMapperTest {
         assertEquals("123", d.ec?.specialContributor)
         assertNull(d.ec?.withholdingAgent) // vacío = no es agente
         assertEquals("ana@x.ec", d.ec?.clientEmail)
+        assertEquals("0503342289001", d.ec?.softwareProviderRuc)
         assertEquals("01", d.ec?.payments?.single()?.code)
         assertEquals(12.65, d.ec?.payments?.single()?.amount ?: 0.0, 0.0)
         assertEquals("001-001-000000005", d.affectedDocNumber)

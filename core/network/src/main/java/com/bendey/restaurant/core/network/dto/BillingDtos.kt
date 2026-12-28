@@ -132,6 +132,9 @@ data class PrintEcDto(
     @SerialName("withholding_agent") val withholdingAgent: String? = null,
     @SerialName("rimpe_legend") val rimpeLegend: String? = null,
     @SerialName("client_email") val clientEmail: String? = null,
+    @SerialName("software_provider_ruc") val softwareProviderRuc: String? = null,
+    val ice: Double = 0.0,
+    val irbpnr: Double = 0.0,
     val payments: List<PrintEcPaymentDto> = emptyList(),
 )
 
@@ -458,6 +461,15 @@ data class SaleDetailResponseDto(
     val payments: List<SalePaymentDto> = emptyList(),
     @SerialName("print_data") val printData: PrintDataDto? = null,
     val contact: SaleContactDto? = null,
+    val invoice: SaleInvoiceDto? = null,
+)
+
+/** Respuesta fiscal de la venta (solo lo que se muestra en el detalle). */
+@Serializable
+data class SaleInvoiceDto(
+    @SerialName("sunat_message") val sunatMessage: String? = null,
+    /** Motivo del último envío que no llegó a la autoridad tributaria. */
+    @SerialName("job_last_error") val jobLastError: String? = null,
 )
 
 @Serializable

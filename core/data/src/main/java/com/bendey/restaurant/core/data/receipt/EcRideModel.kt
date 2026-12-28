@@ -66,7 +66,7 @@ internal object EcRideModel {
 
     /** Totales del A4: bases por tarifa, subtotal sin impuestos, descuento, impuestos, propina y valor total. */
     fun ridTotals(data: SalePrintData, locale: TenantLocale = TenantLocaleHolder.current): List<EcTotalRow> {
-        val rows = affectationTotalsRows(data.affectationTotals, data.taxAmount, locale)
+        val rows = affectationTotalsRows(data.affectationTotals, data.taxAmount, locale, data.ec)
         val out = mutableListOf<EcTotalRow>()
         rows.filter { it.key.startsWith("base_") }.forEach { out += EcTotalRow(it.label.uppercase(), it.amount) }
         out += EcTotalRow("SUBTOTAL SIN IMPUESTOS", data.subtotal)
@@ -80,7 +80,7 @@ internal object EcRideModel {
 
     /** Totales del ticket (formato de la referencia): subtotal, bases por tarifa, descuento, impuestos, propina. */
     fun ticketTotals(data: SalePrintData, locale: TenantLocale = TenantLocaleHolder.current): List<EcTotalRow> {
-        val rows = affectationTotalsRows(data.affectationTotals, data.taxAmount, locale)
+        val rows = affectationTotalsRows(data.affectationTotals, data.taxAmount, locale, data.ec)
         val out = mutableListOf<EcTotalRow>()
         out += EcTotalRow("Subtotal", data.subtotal)
         rows.filter { it.key.startsWith("base_") }.forEach { out += EcTotalRow(it.label, it.amount) }
@@ -91,13 +91,24 @@ internal object EcRideModel {
         return out
     }
 
-    /** «Información Adicional» del A4: correo y teléfono del comprador (si no es consumidor final) y observaciones. */
+    /** Identificación del consumidor final en el SRI (ficha 2.34, tabla 6). */
+    const val FINAL_CONSUMER_ID = "9999999999999"
+
+    /** Identificación del comprador que se imprime; vacía si no tiene. */
+    fun buyerId(data: SalePrintData): String =
+        if (isFinalConsumer(data)) FINAL_CONSUMER_ID else data.clientDocNumber.orEmpty().trim()
+
+    /**
+     * «Información Adicional» del A4: correo y teléfono del comprador (si no es consumidor final), observaciones y
+     * RUC del proveedor del sistema.
+     */
     fun additionalInfo(data: SalePrintData): List<Pair<String, String>> {
         val cons = isFinalConsumer(data)
         val out = mutableListOf<Pair<String, String>>()
         data.ec?.clientEmail?.takeIf { !cons && it.isNotBlank() }?.let { out += "Correo" to it }
         data.clientPhone?.takeIf { !cons && it.isNotBlank() }?.let { out += "Teléfono" to it }
         data.notes?.takeIf { it.isNotBlank() }?.let { out += "Observaciones" to it }
+        data.ec?.softwareProviderRuc?.let { out += "RUC Proveedor" to it }
         return out
     }
 

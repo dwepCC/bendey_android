@@ -1,5 +1,7 @@
 package com.bendey.restaurant.core.data.receipt
 
+import com.bendey.restaurant.core.data.printer.printserver.toRemoteJob
+import com.bendey.restaurant.core.data.printer.toInput
 import com.bendey.restaurant.core.domain.billing.AffectationTotal
 import com.bendey.restaurant.core.domain.billing.SalePrintData
 import com.bendey.restaurant.core.domain.billing.SalePrintEc
@@ -8,6 +10,7 @@ import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.TaxRateOption
 import com.bendey.restaurant.core.domain.locale.TenantLocale
 import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
+import com.bendey.restaurant.platform.printing.escpos.DocumentLayoutBuilder
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +26,30 @@ class EcRideModelTest {
             TaxRateOption("0", "IVA 0%", 0.0),
         ),
     )
+
+    @Test
+    fun `ticket termico y relevo a la PC llevan los datos del SRI`() {
+        TenantLocaleHolder.set(ec)
+        val venta = factura(client = "CONSUMIDOR FINAL", doc = "99999999", docType = "07").copy(
+            ec = SalePrintEc(softwareProviderRuc = "0503342289001", ice = 1.0),
+            fiscalEnvironment = "pruebas", serviceChargeAmount = 1.0, serviceChargeRate = 10.0,
+        )
+        val text = DocumentLayoutBuilder.build(venta.toInput(null)).toString(Charsets.ISO_8859_1)
+        listOf("Doc: 9999999999999", "3010202601179", "RUC Proveedor: 0503342289001", "ICE:", "${LabelKey.TAX_NAME.text} 15 %", "srienlinea", "10%: ")
+            .forEach { assertTrue("falta $it", text.contains(it)) }
+        assertFalse(text.contains("sunat", ignoreCase = true))
+        val job = venta.toRemoteJob("x")
+        assertEquals("0503342289001", job.ec?.softwareProviderRuc)
+        assertEquals(1.5, job.totalsByAffectation?.get("4")?.taxAmount ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun `el ticket termico de Peru no cambia`() {
+        val boleta = factura(code = "03", doc = "12345678", docType = "1").copy(ec = null, accessKey = null, currency = "PEN")
+        val input = boleta.toInput(null)
+        assertTrue(input.totalRows.isEmpty() && input.fiscalLines.isEmpty())
+        assertEquals("12345678", input.clientDocNumber)
+    }
 
     @After fun reset() = TenantLocaleHolder.set(TenantLocale.PE)
 
@@ -122,6 +149,13 @@ class EcRideModelTest {
         )
         val cons = withEmail.copy(clientDocType = "07", clientDocNumber = "9999999999999")
         assertEquals(listOf("Observaciones" to "Mesa 4"), EcRideModel.additionalInfo(cons))
+    }
+
+    @Test fun `ruc del proveedor e identificacion del consumidor final`() {
+        val conProveedor = factura().copy(ec = SalePrintEc(softwareProviderRuc = "0503342289001"))
+        assertEquals(listOf("RUC Proveedor" to "0503342289001"), EcRideModel.additionalInfo(conProveedor))
+        assertEquals("9999999999999", EcRideModel.buyerId(factura(client = null, doc = null, docType = null)))
+        assertEquals("9999999999999", EcRideModel.buyerId(factura(docType = "07", doc = "99999999")))
     }
 
     @Test fun `bloque de comprobante que se modifica solo en NC y ND con afectado`() {

@@ -120,6 +120,8 @@ data class SaleDetail(
     // "detailed" (default) | "consumption" — como se representa esta venta en el comprobante.
     // NUNCA cambia productos, stock, costos, caja ni Ledger. Ver internal/saledetail (backend).
     val detailMode: String? = null,
+    /** Por qué falló el último envío del comprobante; null si no falló o ya hay respuesta (ver fiscalSendError). */
+    val sendError: String? = null,
 ) {
     /** El repositorio ya lo compuso desde `series` y `correlative` al mapear la respuesta; aqui no
      *  queda nada que formatear. */

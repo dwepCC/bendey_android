@@ -19,7 +19,8 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.bendey.restaurant.core.domain.locale.LabelKey
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
+import com.bendey.restaurant.core.domain.rcshare.RcShareText
 
 /** Grupos de "Mi negocio" (R2b), con los mismos nombres y orden que Tauri. */
 enum class MiNegocioGroup(val title: String) {
@@ -44,7 +45,7 @@ enum class MiNegocioGroup(val title: String) {
  */
 enum class MiNegocioCard(
     val route: String,
-    val title: String,
+    private val peTitle: String,
     private val peDescription: String,
     val icon: ImageVector,
     val group: MiNegocioGroup,
@@ -68,13 +69,16 @@ enum class MiNegocioCard(
     AYUDA(BendeyRoutes.AYUDA, "Ayuda", "Guías paso a paso y preguntas frecuentes.", Icons.AutoMirrored.Filled.HelpOutline, MiNegocioGroup.CUENTA),
     ;
 
+    val title: String
+        get() = if (this == RC_REPARTO && !TenantLocaleHolder.current.isPeru) "Reparto ${RcShareText.ofCharge}" else peTitle
+
     /** Descripción visible; las de Ventas y del reparto del recargo usan las etiquetas del país (I5). */
     val description: String
         get() = when (this) {
             VENTAS ->
                 com.bendey.restaurant.core.domain.locale.CountryText.localize("Boletas, facturas, notas de crédito y devoluciones.")
             RC_REPARTO ->
-                "Deja constancia de cuánto recibió cada trabajador del ${LabelKey.SERVICE_CHARGE.text.lowercase()}."
+                "Deja constancia de cuánto recibió cada trabajador ${RcShareText.ofCharge}."
             else -> peDescription
         }
 

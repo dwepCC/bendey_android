@@ -833,6 +833,9 @@ private fun SaleDetailContent(
                     // trámite que no tiene.
                     if (!isNotaVenta(detail.docType, detail.sunatCode) && sunatEnabled) {
                         Text("Estado ${LabelKey.TAX_AUTHORITY.text}: ${billingStatusLabel(it)}", color = BendeyColors.OnSurfaceVariant)
+                        detail.sendError?.let { reason ->
+                            Text("No se envió: $reason", style = MaterialTheme.typography.bodySmall, color = BendeyColors.Error)
+                        }
                     }
                 }
                 detail.contactName?.let { Text("Cliente: $it") }
@@ -866,7 +869,7 @@ private fun SaleDetailContent(
                 // mandó el desglose; si no, solo el impuesto, como antes.
                 val affectation = detail.printData?.affectationTotals.orEmpty()
                 if (affectation.isNotEmpty()) {
-                    affectationTotalsRows(affectation, detail.taxAmount, TenantLocaleHolder.current).forEach { row ->
+                    affectationTotalsRows(affectation, detail.taxAmount, TenantLocaleHolder.current, detail.printData?.ec).forEach { row ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(row.label, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
                             Text(currency.format(row.amount), style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)

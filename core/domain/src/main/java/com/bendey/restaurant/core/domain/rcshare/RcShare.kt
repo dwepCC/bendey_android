@@ -1,6 +1,7 @@
 package com.bendey.restaurant.core.domain.rcshare
 
 import com.bendey.restaurant.core.domain.locale.LabelKey
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 import com.bendey.restaurant.core.domain.locale.Money
 
 import com.bendey.restaurant.core.domain.delivery.ReportRange
@@ -151,12 +152,21 @@ object RcShareText {
 
     fun salesCount(n: Int): String = if (n == 1) "1 venta" else "$n ventas"
 
+    /** «del recargo al consumo» en Perú; «de la propina» donde el país la llama así (Ecuador). */
+    val ofCharge: String
+        get() = LabelKey.SERVICE_CHARGE.text.lowercase().let { if (TenantLocaleHolder.current.isPeru) "del $it" else "de la $it" }
+
+    /** El criterio de SUNAT (Informe 049-2014) solo rige en Perú. */
     val HELP: String
-        get() =
+        get() = if (TenantLocaleHolder.current.isPeru) {
             "El ${LabelKey.SERVICE_CHARGE.text.lowercase()} se cobra para repartirlo entre los trabajadores. Si no se reparte todo, ${LabelKey.TAX_AUTHORITY.text} lo considera " +
                 "ingreso del negocio (Informe 049-2014). Aquí dejas constancia del reparto. Confirma el criterio con tu contador."
+        } else {
+            "La ${LabelKey.SERVICE_CHARGE.text.lowercase()} se cobra para repartirla entre los trabajadores. Aquí dejas constancia " +
+                "del reparto. Confirma el criterio con tu contador."
+        }
 
     fun overdueNotice(pending: Double): String =
-        "Quedan ${money(pending)} de ${LabelKey.SERVICE_CHARGE.text.lowercase()} sin repartir en un mes que ya terminó. " +
-            "Si no se reparten, ${LabelKey.TAX_AUTHORITY.text} los considera ingreso del negocio."
+        "Quedan ${money(pending)} de ${LabelKey.SERVICE_CHARGE.text.lowercase()} sin repartir en un mes que ya terminó." +
+            if (TenantLocaleHolder.current.isPeru) " Si no se reparten, ${LabelKey.TAX_AUTHORITY.text} los considera ingreso del negocio." else ""
 }

@@ -7,6 +7,7 @@ import com.bendey.restaurant.core.domain.contacts.ContactFormInput
 import com.bendey.restaurant.core.domain.contacts.ContactsRepository
 import com.bendey.restaurant.core.domain.contacts.PurchaseHistoryRules
 import com.bendey.restaurant.core.domain.contacts.CustomerContact
+import com.bendey.restaurant.core.domain.contacts.EcRucConfirm
 import com.bendey.restaurant.core.domain.contacts.sanitizeDocNumber
 import com.bendey.restaurant.core.domain.contacts.toFormInput
 import com.bendey.restaurant.core.domain.locale.LabelKey
@@ -60,6 +61,7 @@ class ClientesViewModel @Inject constructor(
     private val sessionStore: UserSessionStore,
 ) : ViewModel() {
 
+    private val ecRucConfirm = EcRucConfirm()
     private val _uiState = MutableStateFlow(ClientesUiState())
     val uiState: StateFlow<ClientesUiState> = _uiState.asStateFlow()
 
@@ -325,6 +327,10 @@ class ClientesViewModel @Inject constructor(
         val form = state.form
         if (form.businessName.trim().isEmpty() || form.docNumber.trim().isEmpty()) {
             _uiState.update { it.copy(error = "Nombre y documento son obligatorios") }
+            return
+        }
+        ecRucConfirm.warningFor(form)?.let { warning ->
+            _uiState.update { it.copy(error = warning) }
             return
         }
         viewModelScope.launch {

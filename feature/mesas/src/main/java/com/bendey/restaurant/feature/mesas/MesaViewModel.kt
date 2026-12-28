@@ -47,6 +47,7 @@ import com.bendey.restaurant.core.domain.billing.ContactBrief
 import com.bendey.restaurant.core.domain.contacts.ContactDocType
 import com.bendey.restaurant.core.domain.contacts.ContactFormInput
 import com.bendey.restaurant.core.domain.contacts.ContactsRepository
+import com.bendey.restaurant.core.domain.contacts.EcRucConfirm
 import com.bendey.restaurant.core.domain.contacts.sanitizeDocNumber
 import com.bendey.restaurant.core.domain.model.AppResult
 import com.bendey.restaurant.core.domain.permission.RestaurantPermissions
@@ -334,6 +335,7 @@ class MesaViewModel @Inject constructor(
 
     private val sessionId: Int = checkNotNull(savedStateHandle.get<Int>("sessionId"))
 
+    private val ecRucConfirm = EcRucConfirm()
     private val _uiState = MutableStateFlow(MesaUiState())
     val uiState: StateFlow<MesaUiState> = _uiState.asStateFlow()
 
@@ -1359,6 +1361,10 @@ class MesaViewModel @Inject constructor(
         val form = state.clientQuickAddForm
         if (form.businessName.trim().isEmpty() || form.docNumber.trim().isEmpty()) {
             _uiState.update { it.copy(clientQuickAddError = "Nombre y documento son obligatorios") }
+            return
+        }
+        ecRucConfirm.warningFor(form)?.let { warning ->
+            _uiState.update { it.copy(clientQuickAddError = warning) }
             return
         }
         viewModelScope.launch {

@@ -190,6 +190,11 @@ data class SalePrintEc(
     val withholdingAgent: String? = null,
     val rimpeLegend: String? = null,
     val clientEmail: String? = null,
+    /** RUC del proveedor del sistema (Anexo 26 del SRI): va impreso igual que en el XML. */
+    val softwareProviderRuc: String? = null,
+    /** ICE e IRBPNR del comprobante, ya incluidos en `total` (`taxAmount` es solo el IVA). */
+    val ice: Double = 0.0,
+    val irbpnr: Double = 0.0,
     val payments: List<SalePrintEcPayment> = emptyList(),
 )
 

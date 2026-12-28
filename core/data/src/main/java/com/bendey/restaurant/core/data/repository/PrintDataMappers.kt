@@ -69,6 +69,9 @@ internal fun PrintDataDto.toDomain(): SalePrintData {
                 withholdingAgent = e.withholdingAgent?.takeIf { it.isNotBlank() },
                 rimpeLegend = e.rimpeLegend?.takeIf { it.isNotBlank() },
                 clientEmail = e.clientEmail?.takeIf { it.isNotBlank() },
+                softwareProviderRuc = e.softwareProviderRuc?.takeIf { it.isNotBlank() },
+                ice = e.ice,
+                irbpnr = e.irbpnr,
                 payments = e.payments.map { SalePrintEcPayment(it.code, it.label, it.amount) },
             )
         },

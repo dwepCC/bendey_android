@@ -20,7 +20,12 @@ private fun r2(v: Double) = round(v * 100) / 100
  *   y el IGV.
  * `totals` es el `totals_by_affectation` de los datos de impresión (código → base e impuesto).
  */
-fun affectationTotalsRows(totals: Map<String, AffectationTotal>, taxAmount: Double, locale: TenantLocale): List<TotalsRow> {
+fun affectationTotalsRows(
+    totals: Map<String, AffectationTotal>,
+    taxAmount: Double,
+    locale: TenantLocale,
+    ec: SalePrintEc? = null,
+): List<TotalsRow> {
     val tax = LabelKey.TAX_NAME.text
     val rates = locale.countryTaxRates
     if (rates == null) {
@@ -61,6 +66,9 @@ fun affectationTotalsRows(totals: Map<String, AffectationTotal>, taxAmount: Doub
         val v = totals[r.code]
         if (r.rate > 0 && (r == general || (v != null && r2(v.taxAmount) != 0.0))) rows += TotalsRow("tax_${r.code}", "$tax ${pct(r.rate)}", r2(v?.taxAmount ?: 0.0))
     }
+    // ICE e IRBPNR ya vienen dentro del total: sin su fila, las cifras del comprobante no sumarían.
+    if (ec != null && ec.ice > 0) rows += TotalsRow("tax_ice", "ICE", r2(ec.ice))
+    if (ec != null && ec.irbpnr > 0) rows += TotalsRow("tax_irbpnr", "IRBPNR", r2(ec.irbpnr))
     return rows
 }
 

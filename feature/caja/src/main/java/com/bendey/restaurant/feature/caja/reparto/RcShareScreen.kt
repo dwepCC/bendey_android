@@ -2,6 +2,7 @@ package com.bendey.restaurant.feature.caja.reparto
 
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -75,7 +76,7 @@ fun RcShareScreen(
     ) {
         item {
             Text(
-                "Reparto del ${LabelKey.SERVICE_CHARGE.text.lowercase()}",
+                "Reparto ${RcShareText.ofCharge}",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = BendeyColors.OnSurface,
@@ -182,7 +183,7 @@ private fun DistributeDialog(st: RcShareUiState, vm: RcShareViewModel) {
         onDismiss = vm::closeDistribute,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.s8)) {
-            Muted("Indica cuánto recibió cada trabajador por el ${LabelKey.SERVICE_CHARGE.text.lowercase()} de este período.")
+            Muted("Indica cuánto recibió cada trabajador por ${if (TenantLocaleHolder.current.isPeru) "el" else "la"} ${LabelKey.SERVICE_CHARGE.text.lowercase()} de este período.")
             if (st.staffLoading) Muted("Cargando personal…")
             if (!st.staffLoading && st.staff.isEmpty()) Muted("No hay personal registrado. Agrégalo en Configuración.")
             st.staff.forEach { person ->

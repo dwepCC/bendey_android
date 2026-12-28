@@ -376,7 +376,7 @@ internal object EcRidePdf {
             val rows: List<List<Pair<String, String>>> = listOf(
                 listOf("Razón Social / Nombres y Apellidos:" to (data.clientName?.takeIf { it.isNotBlank() } ?: "CONSUMIDOR FINAL")),
                 listOf(
-                    "Identificación:" to (if (cons) "" else data.clientDocNumber.orEmpty()),
+                    "Identificación:" to EcRideModel.buyerId(data),
                     "Dirección:" to (if (cons) "" else data.clientAddress.orEmpty()),
                 ),
                 listOf(
@@ -612,7 +612,7 @@ internal object EcRidePdf {
             y += 1.5f
 
             val cons = EcRideModel.isFinalConsumer(data)
-            if (!cons && !data.clientDocNumber.isNullOrBlank()) left("RUC/CI:", data.clientDocNumber.orEmpty())
+            EcRideModel.buyerId(data).takeIf { it.isNotEmpty() }?.let { left("RUC/CI:", it) }
             left("Cliente:", data.clientName?.takeIf { it.isNotBlank() } ?: "CONSUMIDOR FINAL")
             left("Fecha:", data.issueDate)
             if (!cons) data.clientAddress?.let { left("Dir:", it) }
@@ -669,6 +669,10 @@ internal object EcRidePdf {
             data.notes?.let {
                 y += 1
                 left("Observaciones:", it)
+            }
+            ec?.softwareProviderRuc?.let {
+                y += 1
+                center("RUC Proveedor: $it")
             }
             data.companyAdditionalNotes?.let {
                 y += 1
