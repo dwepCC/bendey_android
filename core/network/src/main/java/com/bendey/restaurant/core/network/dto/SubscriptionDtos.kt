@@ -68,6 +68,7 @@ data class BankAccountConfigDto(
     val holder: String = "",
     val currency: String = "",
     val enabled: Boolean = true,
+    @SerialName("qr_url") val qrUrl: String = "",
 )
 
 @Serializable
@@ -79,6 +80,7 @@ data class PaymentConfigViewDto(
     @SerialName("yape_info") val yapeInfo: String = "",
     @SerialName("plin_info") val plinInfo: String = "",
     @SerialName("use_internal_hub") val useInternalHub: Boolean = true,
+    val currency: String = "PEN",
 )
 
 @Serializable
@@ -130,6 +132,7 @@ data class InvoiceViewDto(
 data class PaymentViewDto(
     val id: Int = 0,
     val amount: Double = 0.0,
+    val currency: String = "PEN",
     @SerialName("payment_method") val paymentMethod: String = "",
     val status: String = "",
     val purpose: String = "renewal",
@@ -209,4 +212,5 @@ data class PlanChangeEstimateDto(
     @SerialName("period_end") val periodEnd: String = "",
     @SerialName("quote_currency") val quoteCurrency: String = "",
     @SerialName("quote_amount") val quoteAmount: Double = 0.0,
+    val currency: String = "PEN",
 )

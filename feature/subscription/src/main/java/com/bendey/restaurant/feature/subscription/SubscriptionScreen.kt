@@ -1,7 +1,7 @@
 package com.bendey.restaurant.feature.subscription
 
-// Paquete de país (I4c): los COBROS de la suscripción de Bendey son SIEMPRE en soles (PEN), sea cual
-// sea el país del tenant. Por eso aquí «S/» va fijo y NO se usa Money.format (que sigue al tenant).
+// Los montos de la suscripción van en la moneda en que se cobra (soles, o la del país si la empresa le paga a un
+// aliado): subscriptionMoney, y NO Money.format, que sigue a la moneda del negocio.
 // El precio de lista del plan sí lleva su moneda (Ecuador: dólares): AvailablePlan.priceLabel.
 
 import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
@@ -47,6 +47,7 @@ import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 import com.bendey.restaurant.core.domain.subscription.AvailablePlan
 import com.bendey.restaurant.core.domain.subscription.BillingInvoice
 import com.bendey.restaurant.core.domain.subscription.SubscriptionPayment
+import com.bendey.restaurant.core.domain.subscription.subscriptionMoney
 import com.bendey.restaurant.core.domain.time.TenantDateTime
 import com.bendey.restaurant.core.ui.components.BendeyAlertDialog
 import com.bendey.restaurant.core.ui.components.BendeyTextButton
@@ -139,7 +140,7 @@ fun SubscriptionScreen(
                             }
                             if (hub.subscription.pendingAmount > 0) {
                                 Text(
-                                    "Pendiente: S/ ${"%.2f".format(hub.subscription.pendingAmount)}",
+                                    "Pendiente: " + subscriptionMoney(hub.subscription.pendingAmount, hub.paymentConfig.currency),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = BendeyColors.Error,
                                     modifier = Modifier.padding(top = BendeySpacing.xs),
@@ -292,7 +293,7 @@ fun SubscriptionScreen(
                             append("Vas a pagar un período de ")
                             append(sub?.planName?.ifBlank { "tu plan" } ?: "tu plan")
                             val monto = state.hub?.billingContext?.planAmount ?: 0.0
-                            if (monto > 0) append(" por S/ " + "%.2f".format(monto))
+                            if (monto > 0) append(" por " + subscriptionMoney(monto, state.hub?.paymentConfig?.currency ?: "PEN"))
                             if (suspendido) {
                                 append(". Empieza el día que pagues y vuelves a trabajar al subir tu comprobante.")
                             } else {
@@ -452,7 +453,7 @@ private fun InvoiceRow(inv: BillingInvoice) {
             }
             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                 Text(
-                    "S/ " + "%.2f".format(inv.amount),
+                    subscriptionMoney(inv.amount, inv.currency),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 BendeyStatusChip(
@@ -482,7 +483,7 @@ private fun PaymentRow(payment: SubscriptionPayment, assetsBaseUrl: String?) {
                 )
             }
             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                Text("S/ ${"%.2f".format(payment.amount)}", style = MaterialTheme.typography.bodyMedium)
+                Text(subscriptionMoney(payment.amount, payment.currency), style = MaterialTheme.typography.bodyMedium)
                 BendeyStatusChip(
                     label = paymentStatusLabel(payment.status),
                     accentColor = paymentStatusColor(payment.status),
@@ -578,7 +579,7 @@ private fun PaymentFormDialog(
         if (periodos.isNotEmpty()) {
             BendeySimpleSelect(
                 options = periodos.map {
-                    BendeyOption(it.id.toString(), "Vence " + TenantDateTime.formatDateOrRaw(it.periodEnd) + " · S/ " + "%.2f".format(it.amount))
+                    BendeyOption(it.id.toString(), "Vence " + TenantDateTime.formatDateOrRaw(it.periodEnd) + " · " + subscriptionMoney(it.amount, it.currency))
                 },
                 selectedValue = form.cicloId?.toString(),
                 onSelect = { v -> v.toIntOrNull()?.let(onPeriodoChange) },
@@ -589,7 +590,7 @@ private fun PaymentFormDialog(
         BendeyTextField(
             value = form.amount,
             onValueChange = onAmountChange,
-            label = "Monto (S/)",
+            label = "Monto (" + (if (state.hub?.paymentConfig?.currency == "USD") "$" else "S/") + ")",
             modifier = Modifier.fillMaxWidth(),
         )
         // Los métodos activos salen del Panel Central: si allá se apaga Plin, aquí deja de ofrecerse.

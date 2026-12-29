@@ -1,8 +1,5 @@
 package com.bendey.restaurant.feature.subscription
 
-// Paquete de país (I4c): los montos de planes y suscripción de Bendey son SIEMPRE en soles (PEN), sea cual
-// sea el país del tenant. Por eso aquí «S/» va fijo y NO se usa Money.format (que sigue al tenant).
-
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bendey.restaurant.core.domain.model.AppResult
@@ -116,7 +113,7 @@ class SubscriptionViewModel @Inject constructor(
                 paymentForm = PaymentFormState(
                     cicloId = pendiente?.id,
                     amount = if (monto > 0) formatAmount(monto) else "",
-                ),
+                ).conMetodoDe(hub),
             )
         }
     }
@@ -143,7 +140,7 @@ class SubscriptionViewModel @Inject constructor(
                 planChangeDialogOpen = true,
                 planChangeTarget = plan,
                 planChangeEstimate = null,
-                paymentForm = PaymentFormState(),
+                paymentForm = PaymentFormState().conMetodoDe(it.hub),
             )
         }
         // El monto lo calcula el sistema: la diferencia por los días que quedan, o nada si baja.
@@ -337,6 +334,12 @@ class SubscriptionViewModel @Inject constructor(
  */
 @Suppress("UNUSED_PARAMETER")
 private fun totalDelPeriodo(inv: BillingInvoice, hub: BillingHub): Double = inv.amount
+
+/** Si el método propuesto no está entre los que se aceptan (p. ej. solo PayPal), propone el primero que sí. */
+private fun PaymentFormState.conMetodoDe(hub: BillingHub?): PaymentFormState {
+    val activos = hub?.paymentConfig?.methods.orEmpty().filter { it.enabled }
+    return if (activos.isEmpty() || activos.any { it.key == paymentMethod }) this else copy(paymentMethod = activos.first().key)
+}
 
 private fun formatAmount(value: Double): String = if (value == value.toLong().toDouble()) {
     value.toLong().toString()

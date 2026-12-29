@@ -40,6 +40,7 @@ import com.bendey.restaurant.core.designsystem.theme.BendeyShapeTokens
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.catalog.resolvePublicAssetUrl
+import com.bendey.restaurant.core.domain.subscription.BankAccountOption
 import com.bendey.restaurant.core.domain.subscription.PaymentConfig
 
 /**
@@ -59,7 +60,7 @@ fun MetodoDePagoElegido(
     var ampliado by remember { mutableStateOf<QrDelMetodo?>(null) }
     val qr = qrDelMetodo(metodo, cfg)
     val info = infoDelMetodo(metodo, cfg)
-    val cuentas = cfg.bankAccounts
+    val cuentas = cuentasDelMetodo(metodo, cfg)
 
     // Sin QR y sin cuentas no hay nada útil que mostrar: el bloque desaparece en vez de dejar un
     // recuadro vacío que parece un error de carga.
@@ -110,7 +111,7 @@ fun MetodoDePagoElegido(
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    "  Cuentas para " + (if (metodo == "deposit") "depósito" else "transferencia"),
+                    "  " + tituloDeCuentas(metodo),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = BendeyColors.OnSurface,
@@ -139,7 +140,8 @@ fun MetodoDePagoElegido(
                     }
                     if (c.cci.isNotBlank()) {
                         Text(
-                            "CCI " + c.cci,
+                            // «CCI» es de los bancos del Perú; fuera de allí es el tipo de cuenta o la cédula.
+                            if (cfg.currency == "USD") c.cci else "CCI " + c.cci,
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             color = BendeyColors.OnSurfaceVariant,
@@ -150,6 +152,19 @@ fun MetodoDePagoElegido(
                             c.holder,
                             style = MaterialTheme.typography.bodySmall,
                             color = BendeyColors.OnSurfaceVariant,
+                        )
+                    }
+                    if (c.qrUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = resolvePublicAssetUrl(assetsBaseUrl, c.qrUrl),
+                            contentDescription = "Código QR de " + c.bank,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .padding(top = BendeySpacing.xs)
+                                .size(132.dp)
+                                .clip(BendeyShapeTokens.xs)
+                                .background(Color.White)
+                                .clickable { ampliado = QrDelMetodo(c.bank, c.qrUrl) },
                         )
                     }
                 }
@@ -259,3 +274,22 @@ internal fun conNegritas(texto: String): AnnotatedString = buildAnnotatedString 
 }
 
 private val NEGRITA = Regex("\\*([^*\\n]+)\\*")
+
+/**
+ * Las cuentas que sirven para un método: si una se llama igual (Deuna, PayPal), solo esa; si no, las que
+ * no pertenecen a otro método.
+ */
+internal fun cuentasDelMetodo(metodo: String, cfg: PaymentConfig): List<BankAccountOption> {
+    fun norm(s: String) = s.trim().lowercase()
+    val label = norm(cfg.methods.firstOrNull { it.key == metodo }?.label ?: metodo)
+    val propias = cfg.bankAccounts.filter { norm(it.bank) == label }
+    if (propias.isNotEmpty()) return propias
+    val otros = cfg.methods.map { norm(it.label) }.toSet()
+    return cfg.bankAccounts.filter { norm(it.bank) !in otros }.ifEmpty { cfg.bankAccounts }
+}
+
+internal fun tituloDeCuentas(metodo: String): String = when (metodo) {
+    "deposit" -> "Cuentas para depósito"
+    "transfer", "bank_transfer" -> "Cuentas para transferencia"
+    else -> "Datos para pagar"
+}

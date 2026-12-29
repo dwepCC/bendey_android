@@ -58,6 +58,8 @@ class RestoEcuadorTest {
         assertEquals("$ 25.00/año + IVA", plan.copy(price = 25.0, currency = "USD", quotaMode = "bolsa").priceLabel)
 
         assertEquals("S/ " + "%.2f".format(20.0) + " por 12 días", PlanChangeEstimate("up", 20.0, 12, "").payLabel)
+        // Quien le paga a un aliado de Ecuador paga directamente en dólares.
+        assertEquals("$ 28.75 por 12 días", PlanChangeEstimate("up", 28.75, 12, "", currency = "USD").payLabel)
         assertEquals(
             "S/ " + "%.2f".format(107.81) + " (USD 28.75 con IVA)",
             PlanChangeEstimate("up", 107.81, 0, "", "USD", 28.75).payLabel,

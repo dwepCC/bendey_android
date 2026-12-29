@@ -102,7 +102,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     override suspend fun planChangeEstimate(planId: Int): AppResult<PlanChangeEstimate> = apiCall {
         val dto = api.planChangeEstimate(planId)
-        PlanChangeEstimate(dto.direction, dto.amount, dto.daysRemaining, dto.periodEnd, dto.quoteCurrency, dto.quoteAmount)
+        PlanChangeEstimate(dto.direction, dto.amount, dto.daysRemaining, dto.periodEnd, dto.quoteCurrency, dto.quoteAmount, dto.currency.ifBlank { "PEN" })
     }
 
     override suspend fun scheduleDowngrade(planId: Int): AppResult<SubscriptionActionResult> =
@@ -227,12 +227,13 @@ private fun BillingHubDto.toDomain(): BillingHub = BillingHub(
     paymentConfig = PaymentConfig(
         methods = paymentConfig.methods.map { PaymentMethodOption(it.key, it.label, it.enabled) },
         bankAccounts = paymentConfig.bankAccounts.map {
-            BankAccountOption(it.bank, it.accountNumber, it.cci, it.holder, it.currency)
+            BankAccountOption(it.bank, it.accountNumber, it.cci, it.holder, it.currency, it.qrUrl)
         },
         yapeQrUrl = paymentConfig.yapeQrUrl,
         plinQrUrl = paymentConfig.plinQrUrl,
         yapeInfo = paymentConfig.yapeInfo,
         plinInfo = paymentConfig.plinInfo,
+        currency = paymentConfig.currency.ifBlank { "PEN" },
     ),
     support = SupportContact(support.whatsapp, support.email, support.phone),
     statusBanner = StatusBanner(statusBanner.variant, statusBanner.message),
@@ -260,6 +261,7 @@ private fun BillingHubDto.toDomain(): BillingHub = BillingHub(
             periodEnd = it.periodEnd,
             paidAt = it.paidAt,
             paymentId = it.paymentId,
+            currency = it.currency.ifBlank { "PEN" },
         )
     },
     payments = payments.map {
@@ -275,6 +277,7 @@ private fun BillingHubDto.toDomain(): BillingHub = BillingHub(
             createdAt = it.createdAt,
             receiptUrl = it.receiptUrl,
             billingCycleId = it.billingCycleId,
+            currency = it.currency.ifBlank { "PEN" },
         )
     },
     events = events.map { SubscriptionTimelineEvent(it.id, it.label, it.reason, it.createdAt) },

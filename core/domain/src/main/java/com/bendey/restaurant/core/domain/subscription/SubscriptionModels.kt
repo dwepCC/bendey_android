@@ -1,5 +1,12 @@
 package com.bendey.restaurant.core.domain.subscription
 
+/**
+ * Monto de la SUSCRIPCIÓN en la moneda en que se cobra: soles, o dólares si la empresa le paga a un aliado de su
+ * país. No es la moneda del negocio (Money.format): puede ser distinta.
+ */
+fun subscriptionMoney(amount: Double, currency: String): String =
+    if (currency == "USD") "$ " + String.format(java.util.Locale.US, "%.2f", amount) else "S/ " + "%.2f".format(amount)
+
 data class TenantSubscriptionView(
     val hasSubscription: Boolean = false,
     val planId: Int = 0,
@@ -46,6 +53,7 @@ data class BankAccountOption(
     val cci: String,
     val holder: String,
     val currency: String,
+    val qrUrl: String = "",
 )
 
 data class PaymentConfig(
@@ -56,6 +64,8 @@ data class PaymentConfig(
     /** Nombre y numero del titular, escritos en el Panel Central. Admite *negritas* con asteriscos. */
     val yapeInfo: String = "",
     val plinInfo: String = "",
+    /** Moneda en que se cobra la suscripción. */
+    val currency: String = "PEN",
 )
 
 data class SupportContact(
@@ -92,6 +102,7 @@ data class BillingInvoice(
     val periodEnd: String,
     val paidAt: String,
     val paymentId: Int?,
+    val currency: String = "PEN",
 )
 
 data class SubscriptionPayment(
@@ -106,6 +117,7 @@ data class SubscriptionPayment(
     val createdAt: String,
     val receiptUrl: String = "",
     val billingCycleId: Int? = null,
+    val currency: String = "PEN",
 )
 
 data class SubscriptionTimelineEvent(
@@ -182,13 +194,15 @@ data class PlanChangeEstimate(
     val amount: Double,
     val daysRemaining: Int,
     val periodEnd: String,
-    /** Plan en dólares: total con IVA en su moneda; [amount] es ese total en soles al cambio del día. */
+    /** Plan en dólares: total con IVA en su moneda; [amount] es ese total en la moneda de cobro. */
     val quoteCurrency: String = "",
     val quoteAmount: Double = 0.0,
+    /** Moneda de [amount]. */
+    val currency: String = "PEN",
 ) {
     /** Lo que se paga, con su equivalente en la moneda del plan: «S/ 107.81 (USD 28.75 con IVA) por 12 días». */
     val payLabel: String
-        get() = "S/ " + "%.2f".format(amount) +
+        get() = subscriptionMoney(amount, currency) +
             (if (quoteCurrency.isNotBlank() && quoteAmount > 0) {
                 " ($quoteCurrency " + String.format(java.util.Locale.US, "%.2f", quoteAmount) + " con IVA)"
             } else {
