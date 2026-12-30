@@ -23,6 +23,14 @@ private val PAYMENT_METHOD_ES = mapOf(
     "debito" to "Tarjeta débito",
     "credito" to "Crédito",
     "credit" to "Crédito",
+    // Ecuador (formas de pago del SRI)
+    "sin_sistema_financiero" to "Sin utilización del sistema financiero",
+    "compensacion" to "Compensación de deudas",
+    "tarjeta_debito" to "Tarjeta de débito",
+    "tarjeta_credito" to "Tarjeta de crédito",
+    "dinero_electronico" to "Dinero electrónico",
+    "otro_financiero" to "Otros con utilización del sistema financiero",
+    "endoso_titulos" to "Endoso de títulos",
 )
 
 fun salePaymentMethodLabelEs(code: String?): String {

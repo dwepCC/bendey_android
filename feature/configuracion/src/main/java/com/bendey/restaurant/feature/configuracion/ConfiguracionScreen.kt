@@ -2,6 +2,7 @@ package com.bendey.restaurant.feature.configuracion
 
 import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
 import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
+import com.bendey.restaurant.core.domain.locale.CountryText
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
 import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
@@ -747,7 +748,7 @@ private fun SeriesCard(
         if (form.documentsCount > 0) {
             Text(
                 "Esta serie ya emitió ${form.documentsCount} comprobante(s); el último fue el " +
-                    "${form.lastCorrelativeUsed}. Cambiar la numeración afecta lo que se declara a ${LabelKey.TAX_AUTHORITY.text}.",
+                    CountryText.localize("${form.lastCorrelativeUsed}. Cambiar la numeración afecta lo que se declara a SUNAT."),
                 style = MaterialTheme.typography.bodySmall,
                 color = BendeyColors.OnSurfaceVariant,
             )

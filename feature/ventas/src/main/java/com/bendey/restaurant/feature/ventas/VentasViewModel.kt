@@ -1,5 +1,6 @@
 package com.bendey.restaurant.feature.ventas
 
+import com.bendey.restaurant.core.domain.locale.CountryText
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
 
@@ -986,7 +987,7 @@ class VentasViewModel @Inject constructor(
                             selectedSaleId = null,
                             detail = null,
                             snackMessage = result.data.message
-                                ?: "Comprobante generado · revise el envío a ${LabelKey.TAX_AUTHORITY.text} en Facturación",
+                                ?: CountryText.localize("Comprobante generado · revise el envío a SUNAT en Facturación"),
                         )
                     }
                     selectTab(VentasTab.FACTURACION)
@@ -1009,7 +1010,7 @@ class VentasViewModel @Inject constructor(
                     _uiState.update { state ->
                         state.copy(
                             billingBusy = null,
-                            snackMessage = result.data.message ?: "Enviado a ${LabelKey.TAX_AUTHORITY.text}",
+                            snackMessage = result.data.message ?: CountryText.localize("Enviado a SUNAT"),
                             detail = state.detail?.copy(billingStatus = status ?: state.detail.billingStatus),
                             sales = state.sales.map { sale ->
                                 if (sale.id == saleId) sale.copy(billingStatus = status ?: sale.billingStatus) else sale
@@ -1035,7 +1036,7 @@ class VentasViewModel @Inject constructor(
                     _uiState.update { state ->
                         state.copy(
                             billingBusy = null,
-                            snackMessage = result.data.message ?: "Reenviado a ${LabelKey.TAX_AUTHORITY.text}",
+                            snackMessage = result.data.message ?: CountryText.localize("Reenviado a SUNAT"),
                             detail = state.detail?.copy(billingStatus = status ?: state.detail.billingStatus),
                             sales = state.sales.map { sale ->
                                 if (sale.id == saleId) sale.copy(billingStatus = status ?: sale.billingStatus) else sale

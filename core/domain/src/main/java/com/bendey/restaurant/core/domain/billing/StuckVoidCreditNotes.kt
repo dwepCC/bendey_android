@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.domain.billing
 
+import com.bendey.restaurant.core.domain.locale.CountryText
 import com.bendey.restaurant.core.domain.locale.LabelKey
 
 /**
@@ -49,7 +50,7 @@ object StuckVoidCopy {
     const val LOAD_ERROR_RETRY = "Reintentar"
 
     fun reason(row: StuckVoidCreditNote): String =
-        if (row.stalled) "sin respuesta de ${LabelKey.TAX_AUTHORITY.text}" else "rechazada por ${LabelKey.TAX_AUTHORITY.text}"
+        if (row.stalled) CountryText.localize("sin respuesta de SUNAT") else CountryText.localize("rechazada por SUNAT")
 
     fun systemState(row: StuckVoidCreditNote): String =
         if (row.originalCancelled) "anulada en el sistema" else "vigente en el sistema"

@@ -236,7 +236,7 @@ fun PrinterTestScreen(
                         "Solo comandas de ${preparationAreaDisplayLabel(state.editingAreaKey!!)}"
                     }
                     PrinterSlot.PRECUENTA -> "Tickets de precuenta antes de cobrar"
-                    PrinterSlot.DOCUMENTOS -> "${LabelKey.DOC_RECEIPT.text}s, ${LabelKey.DOC_INVOICE.text.lowercase()}s y notas de venta"
+                    PrinterSlot.DOCUMENTOS -> "${LabelKey.DOC_RECEIPT.text}s, ${LabelKey.DOC_INVOICE.text.lowercase()}s y ${com.bendey.restaurant.core.domain.locale.CountryText.localize("notas de venta")}"
                 },
                 connectionType = state.connectionType,
                 onConnectionType = viewModel::setConnectionType,

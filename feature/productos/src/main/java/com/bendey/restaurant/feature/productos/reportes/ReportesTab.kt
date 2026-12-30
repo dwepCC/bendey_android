@@ -25,7 +25,7 @@ enum class SalesReportSubTab(private val peLabel: String) {
             } else {
                 "${LabelKey.DOC_INVOICE.text}s"
             }
-            else -> peLabel
+            else -> com.bendey.restaurant.core.domain.locale.CountryText.localize(peLabel)
         }
 }
 

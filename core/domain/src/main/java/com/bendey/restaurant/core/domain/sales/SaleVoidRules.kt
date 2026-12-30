@@ -34,7 +34,7 @@ enum class VentasTab(val sunatCodes: String) {
             val facturas = "${LabelKey.DOC_INVOICE.text.lowercase()}s"
             return when (this) {
                 TODAS -> "Todas las ventas"
-                NOTAS -> "Solo notas de venta"
+                NOTAS -> com.bendey.restaurant.core.domain.locale.CountryText.localize("Solo notas de venta")
                 BOLETAS -> "Solo $boletas"
                 FACTURAS -> "Solo $facturas"
                 FACTURACION -> "${facturas.replaceFirstChar { it.uppercase() }} y $boletas"

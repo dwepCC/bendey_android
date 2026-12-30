@@ -2,6 +2,7 @@ package com.bendey.restaurant.feature.ventas
 
 import com.bendey.restaurant.core.domain.time.TenantDateTime
 import androidx.compose.foundation.layout.BoxWithConstraints
+import com.bendey.restaurant.core.domain.locale.CountryText
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.billing.affectationTotalsRows
 import com.bendey.restaurant.core.domain.locale.Money
@@ -827,7 +828,7 @@ private fun SaleDetailContent(
             detail == null -> Text("No se pudo cargar la venta", color = BendeyColors.Error)
             else -> {
                 Text(detail.displayNumber, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("${detail.docType} · ${TenantDateTime.formatDateOrRaw(detail.issueDate)}", color = BendeyColors.OnSurfaceVariant)
+                Text("${com.bendey.restaurant.core.domain.locale.CountryText.localize(detail.docType)} · ${TenantDateTime.formatDateOrRaw(detail.issueDate)}", color = BendeyColors.OnSurfaceVariant)
                 detail.billingStatus?.let {
                     // Una nota de venta no va a SUNAT: mostrarle un estado seria inventarle un
                     // trámite que no tiene.
@@ -948,7 +949,7 @@ private fun SaleDetailContent(
                 } else {
                     if (canSendToSunat(detail.billingStatus)) {
                         BendeyPrimaryButton(
-                            text = if (billingBusy == "send") "Enviando a ${LabelKey.TAX_AUTHORITY.text}…" else "Enviar a ${LabelKey.TAX_AUTHORITY.text}",
+                            text = if (billingBusy == "send") CountryText.localize("Enviando a SUNAT…") else CountryText.localize("Enviar a SUNAT"),
                             onClick = onSendSunat,
                             enabled = billingBusy == null,
                             modifier = Modifier.fillMaxWidth(),

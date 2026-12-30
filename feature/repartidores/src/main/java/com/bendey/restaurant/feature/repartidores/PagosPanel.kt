@@ -214,7 +214,7 @@ private fun ApproveDialog(p: PaymentReview, busy: Boolean, viewModel: PagosViewM
                 Text("Confirma que ya viste ${soles(p.amount)} en ${p.methodLabel}.", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "El pedido pasará a cocina y se generará " +
-                        (if (p.wantsDocument) "una ${p.docLabel.lowercase()}" else "una ${LabelKey.DOC_SALES_NOTE.peruAs("Nota de Venta")}") + ".",
+                        (if (p.wantsDocument) "una ${p.docLabel.lowercase()}" else com.bendey.restaurant.core.domain.locale.CountryText.localize("una Nota de Venta")) + ".",
                     style = MaterialTheme.typography.bodySmall,
                     color = BendeyColors.OnSurfaceVariant,
                 )

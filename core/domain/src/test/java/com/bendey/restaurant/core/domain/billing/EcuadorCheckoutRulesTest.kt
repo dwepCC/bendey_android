@@ -123,4 +123,12 @@ class EcuadorCheckoutRulesTest {
         assertFalse(com.bendey.restaurant.core.domain.sales.VentasTab.BOLETAS.availableInCountry())
         assertTrue(com.bendey.restaurant.core.domain.sales.VentasTab.FACTURAS.availableInCountry())
     }
+    @Test fun notaDeVentaEsComprobanteInterno() {
+        val tx = com.bendey.restaurant.core.domain.locale.CountryText::localize
+        assertEquals("una nota de venta", tx("una nota de venta"))
+        TenantLocaleHolder.set(ec.copy(labels = mapOf("doc.sales_note" to "Comprobante interno")))
+        assertEquals("Solo comprobantes internos", tx("Solo notas de venta"))
+        assertEquals("COMPROBANTE INTERNO", tx("NOTA DE VENTA"))
+        assertEquals("se genera un comprobante interno; anular el Comprobante interno", tx("se genera una nota de venta; anular la Nota de venta"))
+    }
 }
