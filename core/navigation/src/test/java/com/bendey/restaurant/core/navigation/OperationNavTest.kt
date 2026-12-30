@@ -167,7 +167,10 @@ class OperationNavTest {
     @Test
     fun `Ayuda la ve cualquier puesto, Mi plan solo el administrador`() {
         listOf(admin to "admin", cashier to "cashier", waiter to "waiter", cook to "cook", driver to "driver")
-            .forEach { (p, t) -> assertTrue(AccountMenuEntry.AYUDA in AccountMenuEntry.visible(p, t), t) }
+            .forEach { (p, t) ->
+                assertTrue(AccountMenuEntry.AYUDA in AccountMenuEntry.visible(p, t), t)
+                assertTrue(AccountMenuEntry.TUTORIALES in AccountMenuEntry.visible(p, t), t)
+            }
         assertTrue(AccountMenuEntry.MI_PLAN in AccountMenuEntry.visible(admin, "admin"))
         listOf(cashier to "cashier", waiter to "waiter", cook to "cook", driver to "driver").forEach { (p, t) ->
             assertFalse(AccountMenuEntry.MI_PLAN in AccountMenuEntry.visible(p, t), t)

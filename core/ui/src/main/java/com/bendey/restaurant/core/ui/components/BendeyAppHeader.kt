@@ -50,6 +50,7 @@ fun BendeyAppHeader(
     userMenuItems: List<BendeyUserMenuItem> = emptyList(),
     /** null = no hay centro de notificaciones: la campana no se dibuja (sin botones muertos). */
     onNotificationsClick: (() -> Unit)? = null,
+    onTutorialsClick: (() -> Unit)? = null,
     onOpenProfile: () -> Unit = {},
     onLogout: () -> Unit = {},
     leadingActions: @Composable (() -> Unit)? = null,
@@ -98,6 +99,7 @@ fun BendeyAppHeader(
             onOpenProfile = onOpenProfile,
             onLogout = onLogout,
             userMenuItems = userMenuItems,
+            onTutorialsClick = onTutorialsClick,
             leadingContent = leadingActions,
         )
     }

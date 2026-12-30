@@ -423,11 +423,14 @@ private fun MainShell(
     } else {
         null
     }
+    val goToTutoriales: () -> Unit = { mainNavController.navigate(BendeyRoutes.TUTORIALES) { launchSingleTop = true } }
+    // Dentro de los tutoriales el botón sobra.
+    val openTutoriales: (() -> Unit)? = if (currentRoute == BendeyRoutes.TUTORIALES) null else goToTutoriales
     val openAyuda: () -> Unit = { mainNavController.navigate(BendeyRoutes.AYUDA) { launchSingleTop = true } }
     // Mi cuenta: Ayuda para TODOS los puestos, Impresoras, Mi plan (solo s.m) y los atajos del cajero.
     val userMenuItems = remember(accountEntries) {
         accountEntries.map { entry ->
-            BendeyUserMenuItem(entry.label, entry.icon) {
+            BendeyUserMenuItem(entry.label, entry.icon, highlighted = entry == AccountMenuEntry.TUTORIALES) {
                 mainNavController.navigate(entry.route) { launchSingleTop = true }
             }
         }
@@ -473,6 +476,7 @@ private fun MainShell(
                                 }
                         },
                         onNotificationsClick = onBellClick,
+                        onTutorialsClick = openTutoriales,
                         onOpenProfile = { mainNavController.navigate(BendeyRoutes.PERFIL) { launchSingleTop = true } },
                         onLogout = { sessionViewModel.logout {} },
                         leadingActions = cashChipContent,
@@ -484,6 +488,7 @@ private fun MainShell(
                         onMenuClick = openMiNegocio,
                         userMenuItems = userMenuItems,
                         onNotificationsClick = onBellClick,
+                        onTutorialsClick = openTutoriales,
                         onOpenProfile = { mainNavController.navigate(BendeyRoutes.PERFIL) { launchSingleTop = true } },
                         onLogout = { sessionViewModel.logout {} },
                         leadingActions = cashChipContent,
@@ -514,6 +519,7 @@ private fun MainShell(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             dashboardGraph(
+                onOpenTutorials = goToTutoriales,
                 onOpenMesas = {
                     if (canAccessRoute(BendeyRoutes.MESAS, permissions.permissions, permissions.employeeType)) {
                         mainNavController.navigateToBottomBarDestination(BendeyRoutes.MESAS)
@@ -646,7 +652,10 @@ private fun MainShell(
                 },
                 onOpenHelp = { mainNavController.navigate(BendeyRoutes.AYUDA) { launchSingleTop = true } },
             )
-            ayudaGraph(onBack = { mainNavController.popBackStack() })
+            ayudaGraph(
+                onBack = { mainNavController.popBackStack() },
+                onOpenTutorials = goToTutoriales,
+            )
             perfilGraph(
                 onBack = { mainNavController.popBackStack() },
                 onShowMessage = onShowMessage,

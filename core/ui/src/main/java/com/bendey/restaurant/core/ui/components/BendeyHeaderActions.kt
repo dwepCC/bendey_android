@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +54,8 @@ import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 data class BendeyUserMenuItem(
     val label: String,
     val icon: ImageVector,
+    /** Se pinta como botón principal (relleno de marca) para que resalte del resto. */
+    val highlighted: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -68,6 +73,9 @@ fun BendeyHeaderActions(
     onOpenProfile: () -> Unit = {},
     onLogout: () -> Unit = {},
     userMenuItems: List<BendeyUserMenuItem> = emptyList(),
+    /** Tutoriales en video: acceso resaltado, siempre a la vista. null = no se dibuja. */
+    onTutorialsClick: (() -> Unit)? = null,
+    showTutorialsLabel: Boolean = false,
     /** Hueco antes de las acciones (p. ej. el chip de caja). */
     leadingContent: @Composable (() -> Unit)? = null,
 ) {
@@ -87,6 +95,9 @@ fun BendeyHeaderActions(
                 status = state.connection,
                 compact = compactOnlineIndicator,
             )
+        }
+        if (onTutorialsClick != null) {
+            BendeyHeaderTutorialsButton(showLabel = showTutorialsLabel, onClick = onTutorialsClick)
         }
         // Sin handler no hay campana: un botón que no hace nada es peor que no tenerlo.
         if (onNotificationsClick != null) {
@@ -116,6 +127,45 @@ fun BendeyHeaderActions(
             onLogout = onLogout,
             items = userMenuItems,
         )
+    }
+}
+
+/** Botón claro sobre la barra guinda: es lo que más contrasta, así quien empieza lo encuentra solo. */
+@Composable
+private fun BendeyHeaderTutorialsButton(showLabel: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = BendeySpacing.touchTarget)
+            .widthIn(min = BendeySpacing.touchTarget)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "Tutoriales en video" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(BendeyColors.OnPrimary)
+                .padding(horizontal = if (showLabel) BendeySpacing.sm else 6.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xxs),
+        ) {
+            Icon(
+                Icons.Default.PlayCircle,
+                contentDescription = null,
+                tint = BendeyColors.Primary,
+                modifier = Modifier.size(22.dp),
+            )
+            if (showLabel) {
+                Text(
+                    text = "Tutoriales",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = BendeyColors.Primary,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -308,7 +358,7 @@ private fun BendeyHeaderUserMenu(
                                     item.onClick()
                                 },
                             shape = BendeyShapeTokens.md,
-                            color = BendeyColors.SurfaceVariant.copy(alpha = 0.55f),
+                            color = if (item.highlighted) BendeyColors.Primary else BendeyColors.SurfaceVariant.copy(alpha = 0.55f),
                         ) {
                             Row(
                                 modifier = Modifier
@@ -322,13 +372,13 @@ private fun BendeyHeaderUserMenu(
                                     modifier = Modifier
                                         .padding(end = BendeySpacing.xs)
                                         .size(18.dp),
-                                    tint = BendeyColors.OnSurfaceVariant,
+                                    tint = if (item.highlighted) BendeyColors.OnPrimary else BendeyColors.OnSurfaceVariant,
                                 )
                                 Text(
                                     text = item.label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    color = BendeyColors.OnSurface,
+                                    fontWeight = if (item.highlighted) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (item.highlighted) BendeyColors.OnPrimary else BendeyColors.OnSurface,
                                 )
                             }
                         }

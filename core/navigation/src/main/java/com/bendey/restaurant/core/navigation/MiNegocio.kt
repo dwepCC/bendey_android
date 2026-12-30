@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Settings
@@ -67,6 +68,7 @@ enum class MiNegocioCard(
     IMPRESORAS(BendeyRoutes.PRINTING_TEST, "Impresoras", "Conecta y prueba la impresora de tickets de este equipo.", Icons.Default.Print, MiNegocioGroup.CONFIGURACION),
     MI_PLAN(BendeyRoutes.SUSCRIPCION, "Mi plan", "Tu plan, comprobantes disponibles y pagos.", Icons.Default.WorkspacePremium, MiNegocioGroup.CUENTA),
     AYUDA(BendeyRoutes.AYUDA, "Ayuda", "Guías paso a paso y preguntas frecuentes.", Icons.AutoMirrored.Filled.HelpOutline, MiNegocioGroup.CUENTA),
+    TUTORIALES(BendeyRoutes.TUTORIALES, "Tutoriales en video", "Videos cortos que muestran cómo hacer cada cosa.", Icons.Default.PlayCircle, MiNegocioGroup.CUENTA),
     ;
 
     val title: String
@@ -116,6 +118,7 @@ enum class AccountMenuEntry(val route: String, val label: String, val icon: Imag
     IMPRESORAS(BendeyRoutes.PRINTING_TEST, "Impresoras", Icons.Default.Print),
     MI_PLAN(BendeyRoutes.SUSCRIPCION, "Mi plan", Icons.Default.WorkspacePremium),
     AYUDA(BendeyRoutes.AYUDA, "Ayuda", Icons.AutoMirrored.Filled.HelpOutline),
+    TUTORIALES(BendeyRoutes.TUTORIALES, "Tutoriales en video", Icons.Default.PlayCircle),
     ;
 
     companion object {

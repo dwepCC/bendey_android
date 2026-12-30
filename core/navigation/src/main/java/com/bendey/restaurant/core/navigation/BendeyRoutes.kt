@@ -42,6 +42,8 @@ object BendeyRoutes {
     const val RC_REPARTO = "reparto_recargo"
     /** Centro de ayuda (R10.7): lo ve cualquier puesto. */
     const val AYUDA = "ayuda"
+    /** Tutoriales en video: los ve cualquier puesto. */
+    const val TUTORIALES = "tutoriales"
 
     fun pin(station: String): String = "pin/$station"
 
@@ -56,7 +58,7 @@ object BendeyRoutes {
 
     private val managementRoutes = setOf(
         VENTAS, PRODUCTOS, CLIENTES, CONFIGURACION, REPARTIDORES, REPORTES,
-        MODIFICADORES, AREAS_PREPARACION, COMBOS, MESAS_ADMIN, COMPRAS, PROVEEDORES, AYUDA, MI_NEGOCIO, PROPINAS, RC_REPARTO,
+        MODIFICADORES, AREAS_PREPARACION, COMBOS, MESAS_ADMIN, COMPRAS, PROVEEDORES, AYUDA, TUTORIALES, MI_NEGOCIO, PROPINAS, RC_REPARTO,
     )
 
     fun showsBottomBar(route: String?): Boolean {

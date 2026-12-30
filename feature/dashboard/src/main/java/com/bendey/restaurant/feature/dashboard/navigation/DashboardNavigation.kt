@@ -8,6 +8,7 @@ import com.bendey.restaurant.core.navigation.BendeyRoutes
 import com.bendey.restaurant.feature.dashboard.DashboardScreen
 
 fun NavGraphBuilder.dashboardGraph(
+    onOpenTutorials: () -> Unit = {},
     onOpenMesas: () -> Unit = {},
     onOpenVentas: () -> Unit = {},
     onNavigateToSubscription: () -> Unit = {},
@@ -16,6 +17,7 @@ fun NavGraphBuilder.dashboardGraph(
     composable(BendeyRoutes.DASHBOARD) {
         BendeyExpressiveScope {
             DashboardScreen(
+                onOpenTutorials = onOpenTutorials,
                 onOpenMesas = onOpenMesas,
                 onOpenVentas = onOpenVentas,
                 onNavigateToSubscription = onNavigateToSubscription,

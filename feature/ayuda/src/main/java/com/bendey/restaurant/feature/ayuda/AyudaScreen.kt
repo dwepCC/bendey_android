@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,11 +56,13 @@ import com.bendey.restaurant.core.ui.components.BendeySearchField
 import com.bendey.restaurant.core.ui.components.BendeySpinner
 import com.bendey.restaurant.core.ui.components.BendeySpinnerSize
 import com.bendey.restaurant.core.ui.components.BendeyVerticalScrollColumn
+import com.bendey.restaurant.core.ui.layout.rememberBendeyLazyListContentPadding
 
 /** Centro de ayuda (R10.7): mismo contenido que Tauri, buscable y filtrado por puesto. */
 @Composable
 fun AyudaScreen(
     onBack: () -> Unit = {},
+    onOpenTutorials: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: AyudaViewModel = hiltViewModel(),
 ) {
@@ -74,6 +78,9 @@ fun AyudaScreen(
             title = HelpCopy.TITLE,
             subtitle = open?.let { catalog?.category(it.categoryId)?.title },
             onBack = if (open != null) viewModel::closeArticle else onBack,
+            actions = {
+                if (open == null) BendeyPrimaryButton("Ver videos", onClick = onOpenTutorials, fillWidth = false, icon = Icons.Default.PlayCircle)
+            },
         )
         when {
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -132,10 +139,12 @@ private fun HelpList(
                 modifier = Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs),
             )
         }
+        // La barra inferior va por encima de la lista.
+        val bottomSpace = rememberBendeyLazyListContentPadding(includeBottomBar = true).calculateBottomPadding()
         when (val list = state.list) {
             is HelpListState.Browse -> BendeyLazyColumn(
                 state = rememberLazyListState(),
-                contentPadding = PaddingValues(BendeySpacing.md),
+                contentPadding = PaddingValues(BendeySpacing.md, BendeySpacing.md, BendeySpacing.md, bottomSpace),
                 verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -157,7 +166,7 @@ private fun HelpList(
             }
             is HelpListState.Results -> BendeyLazyColumn(
                 state = rememberLazyListState(),
-                contentPadding = PaddingValues(BendeySpacing.md),
+                contentPadding = PaddingValues(BendeySpacing.md, BendeySpacing.md, BendeySpacing.md, bottomSpace),
                 verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -209,6 +218,7 @@ private fun ArticleRow(article: HelpArticle, snippet: String?, onOpen: (String) 
 
 @Composable
 private fun ArticleDetail(article: HelpArticle, catalog: HelpCatalog) {
+    val bottomSpace = rememberBendeyLazyListContentPadding(includeBottomBar = true).calculateBottomPadding()
     val blocks = androidx.compose.runtime.remember(article.id) { parseHelpMarkdown(article.markdown) }
     BendeyVerticalScrollColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = BendeySpacing.md),
@@ -223,7 +233,7 @@ private fun ArticleDetail(article: HelpArticle, catalog: HelpCatalog) {
         )
         HorizontalDivider()
         blocks.forEach { HelpBlockView(it) }
-        Box(Modifier.padding(bottom = BendeySpacing.lg))
+        Box(Modifier.padding(bottom = bottomSpace))
     }
 }
 

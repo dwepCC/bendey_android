@@ -66,6 +66,7 @@ fun BendeyOperationalTopBar(
     onMenuClick: (() -> Unit)? = null,
     userMenuItems: List<BendeyUserMenuItem> = emptyList(),
     onNotificationsClick: (() -> Unit)? = null,
+    onTutorialsClick: (() -> Unit)? = null,
     onOpenProfile: () -> Unit = {},
     onLogout: () -> Unit = {},
     leadingActions: @Composable (() -> Unit)? = null,
@@ -127,6 +128,8 @@ fun BendeyOperationalTopBar(
                 onOpenProfile = onOpenProfile,
                 onLogout = onLogout,
                 userMenuItems = userMenuItems,
+                onTutorialsClick = onTutorialsClick,
+                showTutorialsLabel = profile == BendeyAdaptiveProfile.Expanded,
                 leadingContent = leadingActions,
             )
         }

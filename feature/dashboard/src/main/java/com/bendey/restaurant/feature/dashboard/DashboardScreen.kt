@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EventSeat
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Wallet
@@ -44,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.bendey.restaurant.core.ui.components.BendeyLazyColumn
+import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
 import com.bendey.restaurant.core.ui.components.BendeyTextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -94,6 +96,7 @@ import com.bendey.restaurant.core.domain.time.TenantDateTime
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
+    onOpenTutorials: () -> Unit = {},
     onOpenMesas: () -> Unit = {},
     onOpenVentas: () -> Unit = {},
     onNavigateToSubscription: () -> Unit = {},
@@ -133,6 +136,10 @@ fun DashboardScreen(
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(BendeySpacing.sectionGap),
         ) {
+            // Celular: el botón con texto va aquí porque en la barra solo cabe el ícono.
+            if (!isExpanded) {
+                item { BendeyPrimaryButton("Tutoriales en video", onClick = onOpenTutorials, icon = Icons.Default.PlayCircle) }
+            }
             if (onboarding.visible) {
                 item { onboarding.Content(onNavigate = onOnboardingNavigate) }
             }
