@@ -88,6 +88,10 @@ internal object ReceiptTicketLayout {
 
         data.items.forEach { item ->
             appendItemLines(item.quantity, item.description, item.total, money).forEach { left(it) }
+            // Lo mismo que el ticket impreso: presentación, extras y productos del combo.
+            ReceiptModifierLines.of(item.modifiersJson) { money.format(it) }.forEach { detail ->
+                EscPosTextUtils.wrapText(detail, cols - 3).forEach { left("   $it") }
+            }
         }
 
         divider()

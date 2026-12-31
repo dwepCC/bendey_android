@@ -14,6 +14,7 @@ data class OpsControlsDto(
     @SerialName("discount_control") val discountControl: Boolean = false,
     @SerialName("can_discount") val canDiscount: Boolean = true,
     @SerialName("show_pos_stock") val showPosStock: Boolean = false,
+    @SerialName("detail_combo_items") val detailComboItems: Boolean = false,
 )
 
 @Serializable
@@ -21,6 +22,7 @@ data class OpsControlsUpdateDto(
     // Parcial: el campo nulo no se toca en el servidor.
     @SerialName("discount_control") val discountControl: Boolean? = null,
     @SerialName("show_pos_stock") val showPosStock: Boolean? = null,
+    @SerialName("detail_combo_items") val detailComboItems: Boolean? = null,
 )
 
 @Serializable

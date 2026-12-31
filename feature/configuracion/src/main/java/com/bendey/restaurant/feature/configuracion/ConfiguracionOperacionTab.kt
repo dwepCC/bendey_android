@@ -1,6 +1,7 @@
 package com.bendey.restaurant.feature.configuracion
 
 import com.bendey.restaurant.core.domain.locale.Money
+import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -119,6 +120,8 @@ fun OperacionTab(
         }
         item(key = "discounts") { DiscountControlCard(viewModel) }
         item(key = "pos-stock") { PosStockControlCard(viewModel) }
+        // No aplica a Ecuador: su RIDE tiene formato propio.
+        if (TenantLocaleHolder.current.isPeru) item(key = "receipt-detail") { ReceiptDetailCard(viewModel) }
     }
 }
 
@@ -555,6 +558,36 @@ private fun PosStockControlCard(viewModel: ConfiguracionViewModel) {
                 enabled = st.canEdit && !st.saving && st.controls != null,
             )
             Text(OpsControlsCopy.POS_STOCK_HELP, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
+            if (!st.canEdit) {
+                Text(
+                    "Solo el administrador puede cambiar este control.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BendeyColors.OnSurfaceVariant,
+                )
+            }
+            st.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
+        }
+    }
+}
+
+/** «Detalle de productos en comprobantes»: los productos de cada combo en ticket y PDF (solo `s.m`; apagado por defecto). */
+@Composable
+private fun ReceiptDetailCard(viewModel: ConfiguracionViewModel) {
+    val st by viewModel.receiptDetail.collectAsState()
+    BendeyManagementCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
+            BendeySectionTitle(text = OpsControlsCopy.RECEIPT_DETAIL_TITLE)
+            BendeySwitchRow(
+                label = OpsControlsCopy.RECEIPT_DETAIL_LABEL,
+                checked = st.enabled,
+                onCheckedChange = viewModel::setDetailComboItems,
+                enabled = st.canEdit && !st.saving && st.controls != null,
+            )
+            Text(OpsControlsCopy.RECEIPT_DETAIL_HELP, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
             if (!st.canEdit) {
                 Text(
                     "Solo el administrador puede cambiar este control.",

@@ -191,6 +191,11 @@ class ConfiguracionViewModel @Inject constructor(
     val posStockControl: StateFlow<PosStockControlState> = posStockPresenter.state
     fun setShowPosStock(value: Boolean) = posStockPresenter.toggle(value)
 
+    /** «Detalle de productos en comprobantes»: lógica en [ReceiptDetailPresenter]. */
+    private val receiptDetailPresenter = ReceiptDetailPresenter(viewModelScope, opsRepository)
+    val receiptDetail: StateFlow<ReceiptDetailState> = receiptDetailPresenter.state
+    fun setDetailComboItems(value: Boolean) = receiptDetailPresenter.toggle(value)
+
     /** «Pago con captura» (D2a): su lógica vive en [ManualPaymentSettingsPresenter] (testeable sin Android). */
     private val manualPayPresenter = ManualPaymentSettingsPresenter(viewModelScope, deliveryRepository, manualPaymentRepository, cashRepository::listPaymentMethods)
     val manualPay: StateFlow<ManualPaymentSettingsState> = manualPayPresenter.state
@@ -238,6 +243,7 @@ class ConfiguracionViewModel @Inject constructor(
                 zonesPresenter.setPermissions(perms)
                 discountControlPresenter.setPermissions(perms)
                 posStockPresenter.setPermissions(perms)
+                receiptDetailPresenter.setPermissions(perms)
                 _uiState.update {
                     it.copy(
                         canManageRestaurantSettings = RestaurantPermissions.canManageRestaurantSettings(perms),
@@ -253,6 +259,7 @@ class ConfiguracionViewModel @Inject constructor(
         zonesPresenter.load()
         discountControlPresenter.load(forceRefresh = true)
         posStockPresenter.load(forceRefresh = true)
+        receiptDetailPresenter.load(forceRefresh = true)
         refresh(forceNetwork = false)
     }
 

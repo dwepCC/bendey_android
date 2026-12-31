@@ -48,6 +48,10 @@ class OpsRepositoryImpl @Inject constructor(
         api.updateOpsControls(OpsControlsUpdateDto(showPosStock = enabled)).toDomain().also { operationalDataCache.opsControls.value = it }
     }
 
+    override suspend fun setDetailComboItems(enabled: Boolean): AppResult<OpsControls> = apiCall {
+        api.updateOpsControls(OpsControlsUpdateDto(detailComboItems = enabled)).toDomain().also { operationalDataCache.opsControls.value = it }
+    }
+
     override suspend fun getBusinessHours(): AppResult<BusinessHours> = apiCall {
         api.getBusinessHours().toDomain()
     }
@@ -66,7 +70,7 @@ class OpsRepositoryImpl @Inject constructor(
         }
 }
 
-internal fun OpsControlsDto.toDomain() = OpsControls(discountControl = discountControl, canDiscount = canDiscount, showPosStock = showPosStock)
+internal fun OpsControlsDto.toDomain() = OpsControls(discountControl = discountControl, canDiscount = canDiscount, showPosStock = showPosStock, detailComboItems = detailComboItems)
 
 internal fun BusinessHoursDto.toDomain() = BusinessHours(
     intervals = intervals.map { BusinessInterval(it.weekday, it.openAt, it.closeAt) },

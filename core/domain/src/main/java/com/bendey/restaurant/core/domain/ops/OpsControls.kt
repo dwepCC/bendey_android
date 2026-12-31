@@ -12,6 +12,8 @@ data class OpsControls(
     val canDiscount: Boolean = true,
     /** «Mostrar stock en el POS» (del restaurante, apagado por defecto): ícono de stock en la tarjeta del producto. */
     val showPosStock: Boolean = false,
+    /** «Detallar productos en los comprobantes» (de la empresa, apagado por defecto): los productos de cada combo. */
+    val detailComboItems: Boolean = false,
 )
 
 object OpsControlsCopy {
@@ -25,6 +27,11 @@ object OpsControlsCopy {
     const val POS_STOCK_LABEL = "Mostrar stock en el POS"
     const val POS_STOCK_HELP =
         "Encendido, las tarjetas de los productos que controlan stock muestran un ícono para consultar cuánto queda, en el POS y al tomar el pedido de una mesa. Lo ve todo el personal."
+
+    const val RECEIPT_DETAIL_TITLE = "Detalle de productos en comprobantes"
+    const val RECEIPT_DETAIL_LABEL = "Detallar productos en los comprobantes"
+    const val RECEIPT_DETAIL_HELP =
+        "Encendido, las facturas, boletas y notas de venta muestran debajo de cada combo los productos que se escogieron, en ticket y PDF, también al reimprimir. Lo que se envía a SUNAT no cambia. Vale para todas las sucursales y también para Bendey."
 
     /** Motivo que se muestra donde el descuento o el cambio de precio queda bloqueado. */
     const val LOCKED_HINT = "Pídele a un administrador"
@@ -55,6 +62,9 @@ interface OpsRepository {
 
     /** `PUT` (s.m) de «Mostrar stock en el POS». */
     suspend fun setShowPosStock(enabled: Boolean): AppResult<OpsControls>
+
+    /** `PUT` (s.m) de «Detallar productos en los comprobantes». */
+    suspend fun setDetailComboItems(enabled: Boolean): AppResult<OpsControls>
 
     suspend fun getBusinessHours(): AppResult<BusinessHours>
 

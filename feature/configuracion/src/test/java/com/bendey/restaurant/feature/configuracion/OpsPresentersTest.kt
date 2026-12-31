@@ -41,6 +41,11 @@ class OpsPresentersTest {
             return AppResult.Success(controls)
         }
 
+        override suspend fun setDetailComboItems(enabled: Boolean): AppResult<OpsControls> {
+            controls = controls.copy(detailComboItems = enabled)
+            return AppResult.Success(controls)
+        }
+
         override suspend fun setShowPosStock(enabled: Boolean): AppResult<OpsControls> {
             controls = controls.copy(showPosStock = enabled)
             return AppResult.Success(controls)
