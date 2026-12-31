@@ -475,7 +475,7 @@ private fun YoutubePlayer(video: Tutorial, modifier: Modifier, onEnded: () -> Un
     )
 }
 
-private fun Context.openLink(url: String) {
+internal fun Context.openLink(url: String) {
     runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 

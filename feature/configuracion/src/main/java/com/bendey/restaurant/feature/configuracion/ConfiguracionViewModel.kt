@@ -508,7 +508,7 @@ class ConfiguracionViewModel @Inject constructor(
     fun saveSunat() {
         if (!requireManageSettings()) return
         val rateOption = _uiState.value.sunatForm.taxRate
-        if (rateOption !in IGV_RATE_OPTIONS) {
+        if (rateOption !in igvRateOptions(_uiState.value.sunat?.taxRate)) {
             _uiState.update { it.copy(error = "Selecciona una tasa de ${LabelKey.TAX_NAME.text} válida") }
             return
         }
@@ -993,7 +993,9 @@ class ConfiguracionViewModel @Inject constructor(
     }
 }
 
-private val IGV_RATE_OPTIONS = setOf("18", "10.5")
+/** General y especial de restaurantes (Perú, 2027). Si el negocio tiene otra tasa también se ofrece: guardar no debe cambiarla. */
+internal fun igvRateOptions(current: Double?): List<String> =
+    (listOf("18", "15") + normalizeIgvRateOption(current ?: 18.0)).distinct()
 
-private fun normalizeIgvRateOption(rate: Double): String =
-    if (rate in 10.0..11.0) "10.5" else "18"
+internal fun normalizeIgvRateOption(rate: Double): String =
+    if (rate > 0) java.math.BigDecimal.valueOf(rate).stripTrailingZeros().toPlainString() else "18"

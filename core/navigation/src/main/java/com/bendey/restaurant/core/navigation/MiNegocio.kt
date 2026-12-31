@@ -3,6 +3,7 @@ package com.bendey.restaurant.core.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.DeliveryDining
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Layers
@@ -69,6 +70,7 @@ enum class MiNegocioCard(
     MI_PLAN(BendeyRoutes.SUSCRIPCION, "Mi plan", "Tu plan, comprobantes disponibles y pagos.", Icons.Default.WorkspacePremium, MiNegocioGroup.CUENTA),
     AYUDA(BendeyRoutes.AYUDA, "Ayuda", "Guías paso a paso y preguntas frecuentes.", Icons.AutoMirrored.Filled.HelpOutline, MiNegocioGroup.CUENTA),
     TUTORIALES(BendeyRoutes.TUTORIALES, "Tutoriales en video", "Videos cortos que muestran cómo hacer cada cosa.", Icons.Default.PlayCircle, MiNegocioGroup.CUENTA),
+    AVISOS(BendeyRoutes.AVISOS, "Avisos", "Noticias y novedades del equipo Bendey.", Icons.Default.Campaign, MiNegocioGroup.CUENTA),
     ;
 
     val title: String
@@ -119,6 +121,7 @@ enum class AccountMenuEntry(val route: String, val label: String, val icon: Imag
     MI_PLAN(BendeyRoutes.SUSCRIPCION, "Mi plan", Icons.Default.WorkspacePremium),
     AYUDA(BendeyRoutes.AYUDA, "Ayuda", Icons.AutoMirrored.Filled.HelpOutline),
     TUTORIALES(BendeyRoutes.TUTORIALES, "Tutoriales en video", Icons.Default.PlayCircle),
+    AVISOS(BendeyRoutes.AVISOS, "Avisos de Bendey", Icons.Default.Campaign),
     ;
 
     companion object {

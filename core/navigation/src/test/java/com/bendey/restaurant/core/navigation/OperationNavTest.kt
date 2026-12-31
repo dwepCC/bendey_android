@@ -170,6 +170,7 @@ class OperationNavTest {
             .forEach { (p, t) ->
                 assertTrue(AccountMenuEntry.AYUDA in AccountMenuEntry.visible(p, t), t)
                 assertTrue(AccountMenuEntry.TUTORIALES in AccountMenuEntry.visible(p, t), t)
+                assertTrue(AccountMenuEntry.AVISOS in AccountMenuEntry.visible(p, t), t)
             }
         assertTrue(AccountMenuEntry.MI_PLAN in AccountMenuEntry.visible(admin, "admin"))
         listOf(cashier to "cashier", waiter to "waiter", cook to "cook", driver to "driver").forEach { (p, t) ->

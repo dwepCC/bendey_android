@@ -14,8 +14,8 @@ android {
         applicationId = "bendey.resto.cloud"
         minSdk = 29
         targetSdk = 36
-        versionCode = 10077
-        versionName = "1.18.0"
+        versionCode = 10078
+        versionName = "1.19.0"
     }
 
     buildTypes {

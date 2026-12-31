@@ -501,10 +501,7 @@ private fun SeriesCard(
 }
 
 @Composable private fun SunatFormDialog(state: ConfiguracionUiState, viewModel: ConfiguracionViewModel) {
-    val igvOptions = listOf(
-        BendeyOption("18", "${LabelKey.TAX_NAME.text} 18%"),
-        BendeyOption("10.5", "${LabelKey.TAX_NAME.text} 10.5%"),
-    )
+    val igvOptions = igvRateOptions(state.sunat?.taxRate).map { BendeyOption(it, "${LabelKey.TAX_NAME.text} $it%") }
     BendeyFormDialog(
         onDismissRequest = viewModel::dismissEditSunat,
         title = "Configuración ${LabelKey.TAX_NAME.text}",

@@ -5,6 +5,8 @@ import com.bendey.restaurant.core.data.onboarding.WizardPreferencesStore
 import com.bendey.restaurant.core.data.session.StationPreferencesStore
 import com.bendey.restaurant.core.domain.waiter.StationPreferences
 import com.bendey.restaurant.core.data.repository.AuthRepositoryImpl
+import com.bendey.restaurant.core.data.repository.AnnouncementsRepositoryImpl
+import com.bendey.restaurant.core.domain.announcements.AnnouncementsRepository
 import com.bendey.restaurant.core.data.repository.TutorialsRepositoryImpl
 import com.bendey.restaurant.core.domain.tutorials.TutorialsRepository
 import com.bendey.restaurant.core.data.repository.BillingRepositoryImpl
@@ -84,6 +86,10 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindTutorialsRepository(impl: TutorialsRepositoryImpl): TutorialsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAnnouncementsRepository(impl: AnnouncementsRepositoryImpl): AnnouncementsRepository
 
     @Binds
     @Singleton

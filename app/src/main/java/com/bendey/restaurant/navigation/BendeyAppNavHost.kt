@@ -93,6 +93,7 @@ import com.bendey.restaurant.feature.clientes.navigation.clientesGraph
 import com.bendey.restaurant.feature.proveedores.navigation.proveedoresGraph
 import com.bendey.restaurant.feature.compras.navigation.comprasGraph
 import com.bendey.restaurant.feature.combos.navigation.combosGraph
+import com.bendey.restaurant.feature.ayuda.AnnouncementPopup
 import com.bendey.restaurant.feature.ayuda.navigation.ayudaGraph
 import com.bendey.restaurant.feature.configuracion.navigation.configuracionGraph
 import com.bendey.restaurant.feature.configuracion.navigation.perfilGraph
@@ -730,6 +731,7 @@ private fun MainShell(
         onGoToSubscription = { goToSubscription() },
     )
     StaffProfileNoticeDialog()
+    AnnouncementPopup(route = currentRoute, quiet = !kioskMode && !BendeyRoutes.isBusyRoute(currentRoute))
     }
 }
 

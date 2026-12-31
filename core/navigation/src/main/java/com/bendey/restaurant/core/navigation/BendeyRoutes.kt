@@ -44,6 +44,8 @@ object BendeyRoutes {
     const val AYUDA = "ayuda"
     /** Tutoriales en video: los ve cualquier puesto. */
     const val TUTORIALES = "tutoriales"
+    /** Avisos del equipo Bendey: los ve cualquier puesto. */
+    const val AVISOS = "avisos"
 
     fun pin(station: String): String = "pin/$station"
 
@@ -58,7 +60,7 @@ object BendeyRoutes {
 
     private val managementRoutes = setOf(
         VENTAS, PRODUCTOS, CLIENTES, CONFIGURACION, REPARTIDORES, REPORTES,
-        MODIFICADORES, AREAS_PREPARACION, COMBOS, MESAS_ADMIN, COMPRAS, PROVEEDORES, AYUDA, TUTORIALES, MI_NEGOCIO, PROPINAS, RC_REPARTO,
+        MODIFICADORES, AREAS_PREPARACION, COMBOS, MESAS_ADMIN, COMPRAS, PROVEEDORES, AYUDA, TUTORIALES, AVISOS, MI_NEGOCIO, PROPINAS, RC_REPARTO,
     )
 
     fun showsBottomBar(route: String?): Boolean {
@@ -78,6 +80,10 @@ object BendeyRoutes {
     fun isBottomBarRoute(route: String?): Boolean = route != null && route in bottomBarRoutes
 
     fun isMesaDetail(route: String?): Boolean = route?.startsWith("mesa/") == true
+
+    /** Donde alguien está atendiendo, cobrando o cocinando: ahí no se abre un aviso solo. */
+    fun isBusyRoute(route: String?): Boolean =
+        route == null || isMesaDetail(route) || route in setOf(POS, CAJA, COCINA, WIZARD, AVISOS)
 
     /** Rutas de operación diaria (barra operativa / sin rail en tablet). */
     fun isOperationalRoute(route: String?): Boolean {
