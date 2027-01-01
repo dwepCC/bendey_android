@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.bendey.restaurant.core.data.onboarding.OnboardingTelemetry
 import com.bendey.restaurant.core.data.printer.printserver.PrintDeliveryMode
@@ -83,6 +84,7 @@ class PrinterPreferencesStore @Inject constructor(
             }
             prefs[Keys.OPEN_CASH_DRAWER_DOC] = settings.openCashDrawerOnDocument
             prefs[Keys.PRINT_VOID_COMANDAS] = settings.printVoidComandas
+            prefs[Keys.COMANDA_AREAS_NO_AUTO_PRINT] = settings.comandaAreasWithoutAutoPrint
             prefs[Keys.DOCUMENT_LOGO_SIZE] = when (settings.documentLogoSize) {
                 LogoSize.SMALL -> "small"
                 LogoSize.MEDIUM -> "medium"
@@ -176,6 +178,7 @@ class PrinterPreferencesStore @Inject constructor(
             },
             openCashDrawerOnDocument = this[Keys.OPEN_CASH_DRAWER_DOC] ?: false,
             printVoidComandas = this[Keys.PRINT_VOID_COMANDAS] ?: false,
+            comandaAreasWithoutAutoPrint = this[Keys.COMANDA_AREAS_NO_AUTO_PRINT] ?: emptySet(),
             documentLogoSize = when (this[Keys.DOCUMENT_LOGO_SIZE]) {
                 "small" -> LogoSize.SMALL
                 "large" -> LogoSize.LARGE
@@ -260,6 +263,7 @@ class PrinterPreferencesStore @Inject constructor(
         val COMANDA_GROUP_COMBOS_LEGACY = booleanPreferencesKey("comanda_group_combos")
         val OPEN_CASH_DRAWER_DOC = booleanPreferencesKey("open_cash_drawer_on_document")
         val PRINT_VOID_COMANDAS = booleanPreferencesKey("print_void_comandas")
+        val COMANDA_AREAS_NO_AUTO_PRINT = stringSetPreferencesKey("comanda_areas_no_auto_print")
         val DOCUMENT_LOGO_SIZE = stringPreferencesKey("document_logo_size")
         val DELIVERY_MODE = stringPreferencesKey("print_delivery_mode")
         val PRINT_SERVER_JSON = stringPreferencesKey("print_server_json")

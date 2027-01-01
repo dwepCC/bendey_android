@@ -69,7 +69,28 @@ data class PrinterSettings(
      * (solo impresión directa: en modo servidor decide el ajuste de la PC). Por defecto false.
      */
     val printVoidComandas: Boolean = false,
+    /**
+     * Áreas (clave normalizada) que NO imprimen su comanda automáticamente porque trabajan con pantalla.
+     * Vale con impresora propia o con la por defecto; reimprimir a mano imprime igual. Solo impresión
+     * directa: en modo servidor decide el ajuste de la PC. Vacío = todas imprimen.
+     */
+    val comandaAreasWithoutAutoPrint: Set<String> = emptySet(),
 ) {
+    /** Lo que no tiene área sigue el ajuste general de auto-impresión. */
+    fun isComandaAreaAutoPrintEnabled(areaKey: String?): Boolean {
+        val key = areaKey?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: return true
+        return key !in comandaAreasWithoutAutoPrint
+    }
+
+    fun withComandaAreaAutoPrint(areaKey: String, enabled: Boolean): PrinterSettings {
+        val key = areaKey.trim().lowercase()
+        if (key.isBlank()) return this
+        return copy(
+            comandaAreasWithoutAutoPrint =
+                if (enabled) comandaAreasWithoutAutoPrint - key else comandaAreasWithoutAutoPrint + key,
+        )
+    }
+
     fun targetFor(slot: PrinterSlot): PrinterTarget? = when (slot) {
         PrinterSlot.COMANDAS -> comandas.toTarget()
         PrinterSlot.PRECUENTA -> precuenta.toTarget()

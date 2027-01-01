@@ -62,6 +62,7 @@ import com.bendey.restaurant.core.domain.catalog.normalizedName
 import com.bendey.restaurant.core.domain.catalog.preparationAreaDisplayLabel
 import com.bendey.restaurant.core.ui.components.BendeyLoadingOverlay
 import com.bendey.restaurant.core.ui.components.BendeyOutlinedButton
+import com.bendey.restaurant.core.ui.components.BendeySwitchRow
 import com.bendey.restaurant.core.ui.components.BendeyTextButton
 import com.bendey.restaurant.core.ui.components.BendeyTextField
 import com.bendey.restaurant.core.ui.components.BendeyScreenToolbar
@@ -321,6 +322,8 @@ fun PrinterTestScreen(
                             paperWidth = it.paperWidth,
                         )
                     },
+                    areasWithoutAutoPrint = state.comandaAreasWithoutAutoPrint,
+                    onAutoPrintChange = viewModel::setComandaAreaAutoPrint,
                     onConfigureArea = viewModel::editComandaArea,
                     onClearArea = viewModel::clearComandaArea,
                     onTestArea = viewModel::printComandaAreaSample,
@@ -545,6 +548,8 @@ private fun ComandaAreasCard(
     preparationAreas: List<PreparationAreaItem>,
     comandasByArea: Map<String, PrinterSlotConfig>,
     defaultConfig: PrinterSlotConfig,
+    areasWithoutAutoPrint: Set<String>,
+    onAutoPrintChange: (String, Boolean) -> Unit,
     onConfigureArea: (String) -> Unit,
     onClearArea: (String) -> Unit,
     onTestArea: (String) -> Unit,
@@ -576,12 +581,15 @@ private fun ComandaAreasCard(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    val silentCount = preparationAreas.count { it.normalizedName() in areasWithoutAutoPrint }
                     Text(
-                        if (configuredCount > 0) {
-                            "$configuredCount área(s) con impresora propia · ${preparationAreas.size} disponibles"
-                        } else {
-                            "Opcional — cocina, bar, postres… Si no configuras, usa la impresora por defecto"
-                        },
+                        (
+                            if (configuredCount > 0) {
+                                "$configuredCount área(s) con impresora propia · ${preparationAreas.size} disponibles"
+                            } else {
+                                "Elige qué áreas imprimen y en qué impresora"
+                            }
+                            ) + if (silentCount > 0) " · $silentCount sin impresión automática" else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = BendeyColors.OnSurfaceVariant,
                     )
@@ -597,7 +605,7 @@ private fun ComandaAreasCard(
                 Column {
                     HorizontalDivider()
                     Text(
-                        "Toca un área para asignar impresora. Sin configurar → impresora por defecto.",
+                        "Toca un área para asignar impresora. Sin configurar → impresora por defecto. Apaga la impresión automática en las áreas que trabajan con pantalla: el pedido les llega igual y puedes reimprimir a mano.",
                         modifier = Modifier.padding(horizontal = BendeySpacing.sm, vertical = BendeySpacing.xs),
                         style = MaterialTheme.typography.bodySmall,
                         color = BendeyColors.OnSurfaceVariant,
@@ -608,6 +616,8 @@ private fun ComandaAreasCard(
                             area = area,
                             customConfig = comandasByArea[areaKey],
                             defaultConfigured = defaultConfig.isConfigured,
+                            autoPrint = areaKey !in areasWithoutAutoPrint,
+                            onAutoPrintChange = { enabled -> onAutoPrintChange(areaKey, enabled) },
                             onConfigure = { onConfigureArea(areaKey) },
                             onClear = { onClearArea(areaKey) },
                             onTest = { onTestArea(areaKey) },
@@ -627,6 +637,8 @@ private fun ComandaAreaRow(
     area: PreparationAreaItem,
     customConfig: PrinterSlotConfig?,
     defaultConfigured: Boolean,
+    autoPrint: Boolean,
+    onAutoPrintChange: (Boolean) -> Unit,
     onConfigure: () -> Unit,
     onClear: () -> Unit,
     onTest: () -> Unit,
@@ -643,39 +655,46 @@ private fun ComandaAreaRow(
         else -> BendeyColors.Error
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.sm, vertical = BendeySpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-    ) {
-        Column(
-            Modifier
-                .weight(1f)
-                .clickable(onClick = onConfigure),
-            verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs),
+    Column(Modifier.padding(horizontal = BendeySpacing.sm)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = BendeySpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
         ) {
-            Text(area.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            BendeyStatusChip(label = statusLabel, accentColor = statusColor)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clickable(onClick = onConfigure),
+                verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs),
+            ) {
+                Text(area.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                BendeyStatusChip(label = statusLabel, accentColor = statusColor)
+                if (hasCustom) {
+                    Text(
+                        printerSummary(customConfig),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = BendeyColors.OnSurfaceVariant,
+                    )
+                }
+            }
             if (hasCustom) {
-                Text(
-                    printerSummary(customConfig),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = BendeyColors.OnSurfaceVariant,
+                BendeyTextButton(text = "Quitar", onClick = onClear)
+                BendeyOutlinedButton(text = "Probar", onClick = onTest)
+            } else {
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = BendeyColors.OnSurfaceVariant,
                 )
             }
         }
-        if (hasCustom) {
-            BendeyTextButton(text = "Quitar", onClick = onClear)
-            BendeyOutlinedButton(text = "Probar", onClick = onTest)
-        } else {
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = BendeyColors.OnSurfaceVariant,
-            )
-        }
+        BendeySwitchRow(
+            label = if (autoPrint) "Impresión automática" else "Impresión automática apagada",
+            checked = autoPrint,
+            onCheckedChange = onAutoPrintChange,
+        )
     }
 }
 

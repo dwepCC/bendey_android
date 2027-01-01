@@ -62,6 +62,7 @@ class PrintServerClient @Inject constructor(
         orderNumber: Int,
         waiterName: String?,
         comandas: List<ComandaLine>,
+        manual: Boolean,
     ): RemotePrintResult {
         val jobId = newPrintJobId()
         val body = RemoteComandaJobRequest(
@@ -69,6 +70,7 @@ class PrintServerClient @Inject constructor(
             tableName = tableName,
             orderNumber = orderNumber,
             waiterName = waiterName,
+            manual = manual,
             comandas = comandas.map { it.toRemoteDto() },
         )
         return postWithRetry(server, "/v1/print/comanda", json.encodeToString(RemoteComandaJobRequest.serializer(), body))

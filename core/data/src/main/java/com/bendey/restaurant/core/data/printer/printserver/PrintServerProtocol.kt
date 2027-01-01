@@ -50,6 +50,8 @@ data class RemoteComandaJobRequest(
     val tableName: String? = null,
     val orderNumber: Int,
     val waiterName: String? = null,
+    /** Reimpresión pedida a mano: la PC imprime también las áreas con la impresión automática apagada. */
+    val manual: Boolean = false,
     val comandas: List<RemoteComandaLineDto>,
 )
 

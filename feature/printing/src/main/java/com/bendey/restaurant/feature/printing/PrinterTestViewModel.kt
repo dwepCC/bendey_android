@@ -70,6 +70,7 @@ data class PrinterTestUiState(
     val scanningServers: Boolean = false,
     val showAdvancedServerHost: Boolean = false,
     val comandasByArea: Map<String, PrinterSlotConfig> = emptyMap(),
+    val comandaAreasWithoutAutoPrint: Set<String> = emptySet(),
     val preparationAreas: List<PreparationAreaItem> = emptyList(),
     val editingAreaKey: String? = null,
     val pairedDevices: List<BluetoothDeviceInfo> = emptyList(),
@@ -106,6 +107,7 @@ class PrinterTestViewModel @Inject constructor(
                     comandaComboDisplay = cachedSettings.comandaComboDisplay,
                     openCashDrawerOnDocument = cachedSettings.openCashDrawerOnDocument,
                     printVoidComandas = cachedSettings.printVoidComandas,
+                    comandaAreasWithoutAutoPrint = cachedSettings.comandaAreasWithoutAutoPrint,
                 )
             }
             applySlotToUi(cachedSettings, PrinterSlot.COMANDAS, editingAreaKey = null)
@@ -202,6 +204,12 @@ class PrinterTestViewModel @Inject constructor(
     fun setPrintVoidComandas(enabled: Boolean) {
         _uiState.update { it.copy(printVoidComandas = enabled) }
         cachedSettings = cachedSettings.copy(printVoidComandas = enabled)
+        viewModelScope.launch { printerPreferencesStore.save(cachedSettings) }
+    }
+
+    fun setComandaAreaAutoPrint(areaKey: String, enabled: Boolean) {
+        cachedSettings = cachedSettings.withComandaAreaAutoPrint(areaKey, enabled)
+        _uiState.update { it.copy(comandaAreasWithoutAutoPrint = cachedSettings.comandaAreasWithoutAutoPrint) }
         viewModelScope.launch { printerPreferencesStore.save(cachedSettings) }
     }
 

@@ -136,8 +136,13 @@ class KitchenPrintService @Inject constructor(
         if (comandas.isEmpty()) return ComandaPrintOutcome.NothingToPrint
         val settings = printerPreferencesStore.settings.first()
         if (!settings.autoPrintComandas) return ComandaPrintOutcome.AutoPrintOff
+        // Impresión directa y todas las áreas de la ronda trabajan con pantalla: no es un fallo.
+        if (settings.deliveryMode == PrintDeliveryMode.LOCAL && comandaAreasToPrint(settings, comandas, manual = false).isEmpty()) {
+            return ComandaPrintOutcome.AutoPrintOff
+        }
         if (!settings.isComandaPrintReady()) return ComandaPrintOutcome.NotConfigured
-        return printComandaRoundInternal(settings, tableName, orderNumber, waiterName, comandas).toComandaOutcome()
+        return printComandaRoundInternal(settings, tableName, orderNumber, waiterName, comandas, manual = false)
+            .toComandaOutcome()
     }
 
     /**
@@ -153,7 +158,7 @@ class KitchenPrintService @Inject constructor(
         if (comandas.isEmpty()) return null
         val settings = printerPreferencesStore.settings.first()
         if (!settings.isComandaPrintReady()) return PrintOutcome.NotConfigured
-        return printComandaRoundInternal(settings, tableName, orderNumber, waiterName, comandas)
+        return printComandaRoundInternal(settings, tableName, orderNumber, waiterName, comandas, manual = true)
     }
 
     suspend fun reprintAllComandaRounds(
@@ -167,7 +172,7 @@ class KitchenPrintService @Inject constructor(
         // Solo cuenta como reimpresas si TODAS las rondas salieron.
         return combinePrintOutcomes(
             orders.map { (orderNumber, comandas) ->
-                printComandaRoundInternal(settings, tableName, orderNumber, waiterName, comandas)
+                printComandaRoundInternal(settings, tableName, orderNumber, waiterName, comandas, manual = true)
             },
         )
     }
@@ -178,6 +183,8 @@ class KitchenPrintService @Inject constructor(
         orderNumber: Int,
         waiterName: String?,
         comandas: List<ComandaLine>,
+        /** Reimpresión pedida a mano: imprime también las áreas con la impresión automática apagada. */
+        manual: Boolean,
     ): PrintOutcome {
         if (settings.deliveryMode == PrintDeliveryMode.SERVER) {
             val server = printServerConnectionManager.resolveServer(settings) ?: return PrintOutcome.NotConfigured
@@ -187,10 +194,11 @@ class KitchenPrintService @Inject constructor(
                 orderNumber = orderNumber,
                 waiterName = waiterName,
                 comandas = comandas,
+                manual = manual,
             ).toPrintOutcome()
         }
 
-        return printLocalByArea(settings, tableName, orderNumber, waiterName, comandas)
+        return printLocalByArea(settings, tableName, orderNumber, waiterName, comandas, manual)
     }
 
     /**
@@ -203,10 +211,11 @@ class KitchenPrintService @Inject constructor(
         orderNumber: Int,
         waiterName: String?,
         comandas: List<ComandaLine>,
+        manual: Boolean,
         voidInfo: ComandaVoidInfo? = null,
     ): PrintOutcome {
         val baseName = tableName ?: "Mostrador"
-        val groups = groupLinesByPreparationArea(comandasToRoutingLines(comandas))
+        val groups = comandaAreasToPrint(settings, comandas, manual)
         val outcomes = mutableListOf<PrintOutcome>()
         for ((areaKey, areaLines) in groups) {
             // Ajuste local: cómo se presentan los combos en el ticket de esta área.
@@ -262,8 +271,11 @@ class KitchenPrintService @Inject constructor(
             return result.toPrintOutcome()
         }
         if (!settings.printVoidComandas || !settings.isComandaPrintReady()) return null
+        val lines = listOf(voided.toComandaLine())
+        // El área trabaja con pantalla (impresión automática apagada): tampoco imprime su anulación.
+        if (comandaAreasToPrint(settings, lines, manual = false).isEmpty()) return null
         return printLocalByArea(
-            settings, tableName, orderNumber, waiterName, listOf(voided.toComandaLine()),
+            settings, tableName, orderNumber, waiterName, lines, manual = false,
             voidInfo = ComandaVoidInfo(reason = reason, cancelledBy = cancelledBy),
         )
     }
@@ -323,6 +335,16 @@ class KitchenPrintService @Inject constructor(
         )
     }
 }
+
+/** Líneas por área que corresponde imprimir: a mano, todas; automático, sin las áreas apagadas. */
+internal fun comandaAreasToPrint(
+    settings: PrinterSettings,
+    comandas: List<ComandaLine>,
+    manual: Boolean,
+): Map<String, List<KitchenRoutingLine>> =
+    groupLinesByPreparationArea(comandasToRoutingLines(comandas)).filterKeys { areaKey ->
+        manual || areaKey == PRINT_DEFAULT_AREA_KEY || settings.isComandaAreaAutoPrintEnabled(areaKey)
+    }
 
 /**
  * Aplica el modo de combos elegido a las lineas de UN ticket (una area, o todas si no hay ruteo).
