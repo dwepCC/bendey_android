@@ -129,7 +129,23 @@ data class ProductItem(
     val priceIncludesIgv: Boolean,
     val active: Boolean,
     val productType: ProductType = ProductType.COMERCIAL,
+    /** Se ve también en Bendey. null = el servidor aún no lo informa. */
+    val showInErp: Boolean? = null,
+    /** Al guardar: categorías que pasaron a verse en Bendey junto con este producto. */
+    val categoriesShown: List<String> = emptyList(),
 )
+
+/** Producto que ya usa ese código y que Bendey Resto o esta sucursal no muestra. */
+data class ElsewhereProduct(
+    val id: Int,
+    val name: String,
+    val showInResto: Boolean,
+    val branchIds: List<Int>,
+)
+
+/** El código ya existe en un producto que aquí no se ve: se ofrece mostrarlo en vez de crear otro. */
+class ProductElsewhereException(val product: ElsewhereProduct, message: String, cause: Throwable?) :
+    IllegalStateException(message, cause)
 
 data class ProductFormInput(
     val name: String = "",
@@ -157,18 +173,29 @@ data class ProductFormInput(
     val imageUrl: String? = null,
     val pendingImageBytes: ByteArray? = null,
     val pendingImageMimeType: String? = null,
+    /** Mostrar también en Bendey. Un producto creado aquí nace solo en Bendey Resto; null = no tocar. */
+    val showInErp: Boolean? = false,
+    /** Sucursales donde está. null = la activa al crear, las que tenga al editar. */
+    val branchIds: List<Int>? = null,
 )
 
 data class ProductDetail(
     val product: ProductItem,
     val modifierGroupIds: List<Int>,
     val presentations: List<com.bendey.restaurant.core.domain.catalog.ProductPresentation>,
+    val branchIds: List<Int>? = null,
 )
 
 data class CategoryItem(
     val id: Int,
     val name: String,
     val description: String?,
+    /** Se ve también en Bendey. null = el servidor aún no lo informa. */
+    val showInErp: Boolean? = null,
+    /** Tiene productos que Bendey todavía no muestra (solo con conteos). */
+    val hasProductsHiddenInErp: Boolean = false,
+    /** Ya existía en Bendey: en vez de crear otra, se mostró también aquí. */
+    val existedInErp: Boolean = false,
 )
 
 data class ProductListQuery(
@@ -251,9 +278,10 @@ fun ProductItem.toFormInput(
     modifierGroupIds = modifierGroupIds,
     presentations = presentations,
     imageUrl = imageUrl,
+    showInErp = showInErp,
 )
 
-fun ProductDetail.toFormInput() = product.toFormInput(modifierGroupIds, presentations)
+fun ProductDetail.toFormInput() = product.toFormInput(modifierGroupIds, presentations).copy(branchIds = branchIds)
 
 private fun formatProductAmount(value: Double): String {
     val rounded = kotlin.math.round(value * 100.0) / 100.0

@@ -151,6 +151,8 @@ data class ApiErrorDto(
     val module: String? = null,
     /** Presente en el 402 de suscripción: mensaje de soporte configurado en Panel Central. */
     @SerialName("support_message") val supportMessage: String? = null,
+    /** Producto o categoría que ya existe en otro lado. Sin tipo fijo: un cuerpo inesperado no debe perder el `code`. */
+    val existing: kotlinx.serialization.json.JsonElement? = null,
 )
 
 @Serializable

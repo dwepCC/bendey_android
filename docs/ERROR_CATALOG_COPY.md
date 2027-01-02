@@ -154,6 +154,20 @@ Reglas (UX-REDESIGN §15.2-§15.4): tuteo, sin jerga; todo error de comanda, cob
 | `INVALID_DATE` | Fecha no válida | Revisa las fechas elegidas y vuelve a intentar. | [Volver a intentar] |
 | `INVALID_PAGINATION` | No se pudo cargar | No se pudo cargar la lista de productos. Actualiza; si sigue igual, avisa a soporte. | [Actualizar] · [Contactar a soporte] |
 | `PRODUCTS_UNAVAILABLE` | No se pudo cargar | No se pudieron cargar los productos. Vuelve a intentar en unos segundos. | [Reintentar] |
+| `PRODUCT_SCOPE_UNAVAILABLE` | Aún no disponible | Esta opción aún no está disponible para este negocio; intenta de nuevo en unos minutos. | [Actualizar] |
+| `PRODUCT_APP_REQUIRED` | Elige dónde se ve | No se guardó. El producto debe verse al menos en una aplicación. | [Volver a intentar] |
+| `PRODUCT_SERVICE_ERP_ONLY` | Es un servicio | No se guardó. Los servicios solo se usan en Bendey. | [Volver a intentar] |
+| `PRODUCT_BRANCH_REQUIRED` | Falta la sucursal | No se guardó. El producto debe estar al menos en una sucursal. | [Volver a intentar] |
+| `PRODUCT_BRANCH_UNKNOWN` | Sucursal no válida | No se guardó. Una de las sucursales elegidas no existe. Actualiza y vuelve a elegir. | [Actualizar] |
+| `PRODUCT_BRANCH_FORBIDDEN` | Sucursal no permitida | No se guardó. Solo un administrador puede cambiar productos de otras sucursales. | [Hablar con el administrador] |
+| `PRODUCT_BRANCH_HAS_STOCK` | Todavía tiene stock | No se guardó. El producto todavía tiene stock en la sucursal que quitaste: trasládalo o ajústalo a cero primero. | [Volver a intentar] |
+| `PRODUCT_BRANCH_PENDING_TRANSFER` | Traslado pendiente | No se guardó. El producto tiene un traslado pendiente en la sucursal que quitaste: termínalo o anúlalo primero. | [Volver a intentar] |
+| `PRODUCT_CODE_IN_USE_ELSEWHERE` | Ese código ya existe | No se guardó. Ese código ya lo usa un producto que no se ve aquí: muéstralo aquí o usa otro código. | [Volver a intentar] |
+| `CATEGORY_APP_REQUIRED` | Elige dónde se ve | No se guardó. La categoría debe verse al menos en una aplicación. | [Volver a intentar] |
+| `CATEGORY_NAME_ELSEWHERE` | Esa categoría ya existe | No se guardó. Ya existe una categoría con ese nombre en Bendey. | [Volver a intentar] |
+| `CATEGORY_HAS_VISIBLE_PRODUCTS` | Tiene productos a la vista | No se guardó. Esta categoría tiene productos a la vista en esa aplicación. | [Volver a intentar] |
+| `CATEGORY_PRODUCTS_ONLY_HERE` | No se puede ocultar | No se guardó. Hay productos de esta categoría que solo se ven en esa aplicación: muéstralos en la otra primero. | [Volver a intentar] |
+| `BRANCH_HAS_ONLY_PRODUCTS` | Sucursal con productos | No se eliminó la sucursal. Hay productos que solo están ahí: pásalos primero a otra sucursal. | [Volver a intentar] |
 | `PURCHASE_ALREADY_VOIDED` | Compra ya anulada | Esta compra ya estaba anulada. Actualiza la lista. | [Actualizar] |
 | `PURCHASE_CREDIT_DUE_DATE_REQUIRED` | Falta el vencimiento | No se registró la compra. Si es a crédito, indica la fecha de vencimiento. | [Volver a intentar] |
 | `PURCHASE_CREDIT_INSTALLMENTS_INVALID` | Cuotas no válidas | No se registró la compra. Las cuotas deben sumar el total y vencer después de la fecha de emisión. | [Volver a intentar] |

@@ -3,9 +3,6 @@ package com.bendey.restaurant.core.data.imports
 import com.bendey.restaurant.core.domain.catalog.BulkImportRow
 import com.bendey.restaurant.core.domain.catalog.BulkImportRowError
 import com.bendey.restaurant.core.domain.catalog.BulkImportValidationResult
-import org.dhatim.fastexcel.reader.ReadableWorkbook
-import org.dhatim.fastexcel.reader.Row
-import java.io.ByteArrayInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,107 +24,102 @@ class RestaurantProductExcelImporter @Inject constructor() {
         val codesInFile = mutableMapOf<String, Int>()
         var lastHeaders: List<String> = emptyList()
 
-        ByteArrayInputStream(bytes).use { input ->
-            ReadableWorkbook(input).use { workbook ->
-                val sheetRows = workbook.firstSheet.openStream().use { it.toList() }
-                if (sheetRows.isEmpty()) {
-                    return BulkImportValidationResult(
-                        rows = emptyList(),
-                        errors = listOf(BulkImportRowError(0, "archivo", "El archivo está vacío")),
-                    )
-                }
+        val sheetRows = runCatching { XlsxSheetReader.readFirstSheet(bytes) }.getOrElse {
+            return BulkImportValidationResult(
+                rows = emptyList(),
+                errors = listOf(BulkImportRowError(0, "archivo", "No se pudo leer el archivo. Guárdalo como Excel (.xlsx) e inténtalo de nuevo.")),
+            )
+        }
+        if (sheetRows.isEmpty()) {
+            return BulkImportValidationResult(
+                rows = emptyList(),
+                errors = listOf(BulkImportRowError(0, "archivo", "El archivo está vacío")),
+            )
+        }
 
-                val headers = (0 until sheetRows.first().cellCount).map { col ->
-                    normalizeHeader(rowText(sheetRows.first(), col))
-                }
-                lastHeaders = headers
-                if (!headers.contains("nombre") || !headers.contains("precio_venta")) {
-                    return BulkImportValidationResult(
-                        rows = emptyList(),
-                        errors = listOf(
-                            BulkImportRowError(
-                                1,
-                                "encabezados",
-                                "Faltan columnas obligatorias: nombre y precio (o precio_venta)",
-                            ),
-                        ),
-                        headers = headers,
-                    )
-                }
+        val headers = sheetRows.first().cells.map(::normalizeHeader)
+        lastHeaders = headers
+        if (!headers.contains("nombre") || !headers.contains("precio_venta")) {
+            return BulkImportValidationResult(
+                rows = emptyList(),
+                errors = listOf(
+                    BulkImportRowError(
+                        1,
+                        "encabezados",
+                        "Faltan columnas obligatorias: nombre y precio (o precio_venta)",
+                    ),
+                ),
+                headers = headers,
+            )
+        }
 
-                sheetRows.drop(1).forEachIndexed { index, row ->
-                    val rowNumber = index + 2
-                    val values = headers.associateWith { column ->
-                        val colIndex = headers.indexOf(column)
-                        rowText(row, colIndex)
-                    }
-                    val name = values["nombre"].orEmpty().trim()
-                    if (name.isEmpty()) return@forEachIndexed
-
-                    val raw = headers.indices.map { rowText(row, it) }
-                    fun bad(column: String, message: String) {
-                        errors += BulkImportRowError(rowNumber, column, message, raw)
-                    }
-
-                    val price = values["precio_venta"].orEmpty().replace(",", ".").toDoubleOrNull()
-                    if (price == null || price < 0.01) {
-                        bad("precio_venta", "Precio de venta inválido")
-                        return@forEachIndexed
-                    }
-
-                    val code = values["codigo"].orEmpty().trim()
-                    if (code.isNotEmpty()) {
-                        val prev = codesInFile[code]
-                        if (prev != null) {
-                            bad("codigo", "Código duplicado en fila $prev")
-                            // Una fila con error NO se importa (antes se agregaba igual a `rows`).
-                            return@forEachIndexed
-                        }
-                        codesInFile[code] = rowNumber
-                    }
-
-                    // Área de preparación: contra las del restaurante; vacía -> "cocina" si existe.
-                    var area = values["area_preparacion"].orEmpty().trim().lowercase()
-                    if (areaKeys.isNotEmpty()) {
-                        if (area.isNotEmpty() && area !in areaKeys) {
-                            bad(
-                                "area_preparacion",
-                                "El área \"$area\" no existe en tu restaurante. Usa una de: ${areaNames.joinToString(", ")}",
-                            )
-                            return@forEachIndexed
-                        }
-                        if (area.isEmpty() && "cocina" in areaKeys) area = "cocina"
-                    }
-
-                    val stockInitial = values["stock_inicial"].orEmpty().replace(",", ".").toDoubleOrNull() ?: 0.0
-                    val manageStock = parseBool(values["control_stock"]) || stockInitial > 0
-
-                    rows += BulkImportRow(
-                        rowNumber = rowNumber,
-                        name = name,
-                        code = code,
-                        description = values["descripcion"].orEmpty().trim(),
-                        salePrice = price,
-                        unit = values["unidad"].orEmpty().trim().uppercase().ifBlank { "NIU" },
-                        categoryName = values["categoria"].orEmpty().trim(),
-                        preparationArea = area,
-                        igvAffectationType = values["afectacion_igv"].orEmpty().trim(), // vacío: lo define el tenant en el backend
-                        priceIncludesIgv = parseBool(values["precio_incluye_igv"], default = true),
-                        manageStock = manageStock,
-                        initialStock = stockInitial.coerceAtLeast(0.0),
-                    )
-                }
+        sheetRows.drop(1).forEach { row ->
+            val rowNumber = row.number
+            val values = headers.associateWith { column ->
+                val colIndex = headers.indexOf(column)
+                rowText(row, colIndex)
             }
+            val name = values["nombre"].orEmpty().trim()
+            if (name.isEmpty()) return@forEach
+
+            val raw = headers.indices.map { rowText(row, it) }
+            fun bad(column: String, message: String) {
+                errors += BulkImportRowError(rowNumber, column, message, raw)
+            }
+
+            val price = values["precio_venta"].orEmpty().replace(",", ".").toDoubleOrNull()
+            if (price == null || price < 0.01) {
+                bad("precio_venta", "Precio de venta inválido")
+                return@forEach
+            }
+
+            val code = values["codigo"].orEmpty().trim()
+            if (code.isNotEmpty()) {
+                val prev = codesInFile[code]
+                if (prev != null) {
+                    bad("codigo", "Código duplicado en fila $prev")
+                    // Una fila con error NO se importa (antes se agregaba igual a `rows`).
+                    return@forEach
+                }
+                codesInFile[code] = rowNumber
+            }
+
+            // Área de preparación: contra las del restaurante; vacía -> "cocina" si existe.
+            var area = values["area_preparacion"].orEmpty().trim().lowercase()
+            if (areaKeys.isNotEmpty()) {
+                if (area.isNotEmpty() && area !in areaKeys) {
+                    bad(
+                        "area_preparacion",
+                        "El área \"$area\" no existe en tu restaurante. Usa una de: ${areaNames.joinToString(", ")}",
+                    )
+                    return@forEach
+                }
+                if (area.isEmpty() && "cocina" in areaKeys) area = "cocina"
+            }
+
+            val stockInitial = values["stock_inicial"].orEmpty().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val manageStock = parseBool(values["control_stock"]) || stockInitial > 0
+
+            rows += BulkImportRow(
+                rowNumber = rowNumber,
+                name = name,
+                code = code,
+                description = values["descripcion"].orEmpty().trim(),
+                salePrice = price,
+                unit = values["unidad"].orEmpty().trim().uppercase().ifBlank { "NIU" },
+                categoryName = values["categoria"].orEmpty().trim(),
+                preparationArea = area,
+                igvAffectationType = values["afectacion_igv"].orEmpty().trim(), // vacío: lo define el tenant en el backend
+                priceIncludesIgv = parseBool(values["precio_incluye_igv"], default = true),
+                manageStock = manageStock,
+                initialStock = stockInitial.coerceAtLeast(0.0),
+            )
         }
 
         return BulkImportValidationResult(rows = rows, errors = errors, headers = lastHeaders)
     }
 
-    private fun rowText(row: Row, columnIndex: Int): String {
-        if (columnIndex < 0 || columnIndex >= row.cellCount) return ""
-        val cell = row.getCell(columnIndex) ?: return ""
-        return cell.rawValue?.toString()?.trim().orEmpty()
-    }
+    private fun rowText(row: XlsxRow, columnIndex: Int): String = row.cells.getOrElse(columnIndex) { "" }
 
     private fun normalizeHeader(value: String): String {
         // Sin tildes y con "_" en vez de espacios: "Categoría" / "Precio de venta" también valen.

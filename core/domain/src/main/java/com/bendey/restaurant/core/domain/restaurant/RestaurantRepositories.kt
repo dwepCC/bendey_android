@@ -4,8 +4,10 @@ import com.bendey.restaurant.core.domain.waiter.SessionPatch
 import com.bendey.restaurant.core.domain.model.AppResult
 
 interface PosRepository {
-    suspend fun loadCategories(): AppResult<List<ProductCategory>>
-    suspend fun refreshCategories(): AppResult<List<ProductCategory>>
+    /** Botones de categoría para vender: solo las que tienen algo vendible en la sucursal. */
+    suspend fun loadCategories(branchId: Int?): AppResult<List<ProductCategory>>
+    /** Todas las de Bendey Resto, también las vacías: para elegir una en el alta rápida. */
+    suspend fun loadAllCategories(): AppResult<List<ProductCategory>>
     suspend fun loadProducts(
         query: String,
         categoryId: Int?,

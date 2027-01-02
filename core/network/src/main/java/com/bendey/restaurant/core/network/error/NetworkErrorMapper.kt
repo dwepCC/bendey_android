@@ -1,6 +1,7 @@
 package com.bendey.restaurant.core.network.error
 
 import com.bendey.restaurant.core.network.dto.ApiErrorDto
+import com.bendey.restaurant.core.network.dto.ExistingRecordDto
 import com.bendey.restaurant.core.network.serialization.ApiJson
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
@@ -20,6 +21,8 @@ class ApiException(
     val status: Int? = null,
     /** `code` del backend, si vino. */
     val apiCode: String? = null,
+    /** Registro que ya existe en otra aplicación o sucursal (PRODUCT_CODE_IN_USE_ELSEWHERE, CATEGORY_NAME_ELSEWHERE). */
+    val existing: ExistingRecordDto? = null,
     cause: Throwable? = null,
 ) : IllegalStateException(info.message, cause)
 
@@ -80,12 +83,19 @@ object NetworkErrorMapper {
             code = dto?.code?.takeIf { it.isNotBlank() },
             serverMessage = serverMessage,
         )
-        return fromFailure(failure, flow, cause)
+        val existing = dto?.existing
+            ?.let { runCatching { ApiJson.decodeFromJsonElement(ExistingRecordDto.serializer(), it) }.getOrNull() }
+        return fromFailure(failure, flow, cause, existing)
     }
 
-    private fun fromFailure(failure: Failure, flow: ErrorFlow, cause: Throwable?): ApiException {
+    private fun fromFailure(
+        failure: Failure,
+        flow: ErrorFlow,
+        cause: Throwable?,
+        existing: ExistingRecordDto? = null,
+    ): ApiException {
         val info = ErrorCatalog.resolve(failure, flow)
-        return ApiException(info, failure.status, failure.code, cause)
+        return ApiException(info, failure.status, failure.code, existing, cause)
     }
 
     /** Clasifica un [IOException]: la peticion nunca salio (sin red) o pudo haberse ejecutado (timeout/corte). */

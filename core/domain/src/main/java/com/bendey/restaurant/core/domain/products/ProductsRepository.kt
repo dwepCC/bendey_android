@@ -17,9 +17,23 @@ interface ProductsRepository {
     /** Combos vigentes que llevan el producto (fijo o a elegir). */
     suspend fun combosUsingProduct(id: Int): AppResult<List<ComboRef>>
 
-    suspend fun listCategories(): AppResult<List<CategoryItem>>
-    suspend fun createCategory(name: String, description: String = ""): AppResult<CategoryItem>
-    suspend fun updateCategory(id: Int, name: String, description: String = ""): AppResult<CategoryItem>
+    /** Muestra en Bendey Resto y en [branchId] un producto que ya existía en otro lado. */
+    suspend fun showProductHere(product: ElsewhereProduct, branchId: Int?): AppResult<Unit>
+
+    /** Categorías de Bendey Resto, también las que aún no tienen productos. */
+    suspend fun listCategories(withCounts: Boolean = false): AppResult<List<CategoryItem>>
+
+    /** Si el nombre ya existe solo en Bendey, muestra esa aquí en vez de fallar ([CategoryItem.existedInErp]). */
+    suspend fun createCategory(name: String, description: String = "", showInErp: Boolean = false): AppResult<CategoryItem>
+
+    /** [showInErp] null = no tocar; [products] "show" | "hide" = también sus productos. */
+    suspend fun updateCategory(
+        id: Int,
+        name: String,
+        description: String = "",
+        showInErp: Boolean? = null,
+        products: String? = null,
+    ): AppResult<CategoryItem>
     suspend fun deleteCategory(id: Int): AppResult<Unit>
     suspend fun searchForComboEditor(query: String, page: Int = 1): AppResult<Pair<List<ProductItem>, Int>>
     suspend fun getStockSummary(productIds: List<Int>): AppResult<Map<Int, Double>>

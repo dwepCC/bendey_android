@@ -10,6 +10,10 @@ import com.bendey.restaurant.core.network.dto.AddOrderRequestDto
 import com.bendey.restaurant.core.network.dto.AddOrderResponseDto
 import com.bendey.restaurant.core.network.dto.CategoryDataResponseDto
 import com.bendey.restaurant.core.network.dto.CategoryDto
+import com.bendey.restaurant.core.network.dto.BulkBranchesRequestDto
+import com.bendey.restaurant.core.network.dto.BulkPlacesResponseDto
+import com.bendey.restaurant.core.network.dto.BulkVisibilityRequestDto
+import com.bendey.restaurant.core.network.dto.ProductUpdateResponseDto
 import com.bendey.restaurant.core.network.dto.CategoryUpsertRequestDto
 import com.bendey.restaurant.core.network.dto.CreateProductRequestDto
 import com.bendey.restaurant.core.network.dto.ProductDataResponseDto
@@ -334,7 +338,13 @@ interface ProductsApi {
     suspend fun updateProduct(
         @Path("id") id: Int,
         @Body body: UpdateProductRequestDto,
-    ): SuccessResponseDto
+    ): ProductUpdateResponseDto
+
+    @POST("/api/products/bulk-visibility")
+    suspend fun bulkVisibility(@Body body: BulkVisibilityRequestDto): BulkPlacesResponseDto
+
+    @POST("/api/products/bulk-branches")
+    suspend fun bulkBranches(@Body body: BulkBranchesRequestDto): BulkPlacesResponseDto
 
     @DELETE("/api/products/{id}")
     suspend fun deleteProduct(@Path("id") id: Int): SuccessResponseDto
@@ -349,7 +359,13 @@ interface ProductsApi {
     suspend fun toggleProduct(@Path("id") id: Int): SuccessResponseDto
 
     @GET("/api/categories")
-    suspend fun listCategories(): ListResponseDto<CategoryDto>
+    suspend fun listCategories(
+        @Query("view") view: String = "resto",
+        /** 1 = solo las que tienen algo vendible en la sucursal (botones al vender). */
+        @Query("with_products") withProducts: Int? = null,
+        @Query("branch_id") branchId: Int? = null,
+        @Query("counts") counts: Int? = null,
+    ): ListResponseDto<CategoryDto>
 
     @POST("/api/categories")
     suspend fun createCategory(@Body body: CategoryUpsertRequestDto): CategoryDataResponseDto
@@ -369,6 +385,8 @@ interface ProductsApi {
     @GET("/api/inventory/stock-summary")
     suspend fun getStockSummary(
         @Query("product_ids") productIds: String,
+        // El stock de la sucursal activa, no la suma de todas.
+        @Query("scope") scope: String = "branch",
     ): StockSummaryResponseDto
 }
 

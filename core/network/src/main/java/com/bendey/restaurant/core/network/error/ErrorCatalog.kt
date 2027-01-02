@@ -350,6 +350,20 @@ object ErrorCatalog {
         "INVALID_DATE" to e("Fecha no válida", "Revisa las fechas elegidas y vuelve a intentar.", ErrorAction.BACK_TO_TRY),
         "INVALID_PAGINATION" to e("No se pudo cargar", "No se pudo cargar la lista de productos. Actualiza; si sigue igual, avisa a soporte.", ErrorAction.REFRESH, ErrorAction.CONTACT_SUPPORT),
         "PRODUCTS_UNAVAILABLE" to e("No se pudo cargar", "No se pudieron cargar los productos. Vuelve a intentar en unos segundos.", ErrorAction.RETRY),
+        "PRODUCT_SCOPE_UNAVAILABLE" to e("Aún no disponible", "Esta opción aún no está disponible para este negocio; intenta de nuevo en unos minutos.", ErrorAction.REFRESH),
+        "PRODUCT_APP_REQUIRED" to e("Elige dónde se ve", "No se guardó. El producto debe verse al menos en una aplicación.", ErrorAction.BACK_TO_TRY),
+        "PRODUCT_SERVICE_ERP_ONLY" to e("Es un servicio", "No se guardó. Los servicios solo se usan en Bendey.", ErrorAction.BACK_TO_TRY),
+        "PRODUCT_BRANCH_REQUIRED" to e("Falta la sucursal", "No se guardó. El producto debe estar al menos en una sucursal.", ErrorAction.BACK_TO_TRY),
+        "PRODUCT_BRANCH_UNKNOWN" to e("Sucursal no válida", "No se guardó. Una de las sucursales elegidas no existe. Actualiza y vuelve a elegir.", ErrorAction.REFRESH),
+        "PRODUCT_BRANCH_FORBIDDEN" to e("Sucursal no permitida", "No se guardó. Solo un administrador puede cambiar productos de otras sucursales.", ErrorAction.CONTACT_ADMIN),
+        "PRODUCT_BRANCH_HAS_STOCK" to e("Todavía tiene stock", "No se guardó. El producto todavía tiene stock en la sucursal que quitaste: trasládalo o ajústalo a cero primero.", ErrorAction.BACK_TO_TRY),
+        "PRODUCT_BRANCH_PENDING_TRANSFER" to e("Traslado pendiente", "No se guardó. El producto tiene un traslado pendiente en la sucursal que quitaste: termínalo o anúlalo primero.", ErrorAction.BACK_TO_TRY),
+        "PRODUCT_CODE_IN_USE_ELSEWHERE" to e("Ese código ya existe", "No se guardó. Ese código ya lo usa un producto que no se ve aquí: muéstralo aquí o usa otro código.", ErrorAction.BACK_TO_TRY),
+        "CATEGORY_APP_REQUIRED" to e("Elige dónde se ve", "No se guardó. La categoría debe verse al menos en una aplicación.", ErrorAction.BACK_TO_TRY),
+        "CATEGORY_NAME_ELSEWHERE" to e("Esa categoría ya existe", "No se guardó. Ya existe una categoría con ese nombre en Bendey.", ErrorAction.BACK_TO_TRY),
+        "CATEGORY_HAS_VISIBLE_PRODUCTS" to e("Tiene productos a la vista", "No se guardó. Esta categoría tiene productos a la vista en esa aplicación.", ErrorAction.BACK_TO_TRY),
+        "CATEGORY_PRODUCTS_ONLY_HERE" to e("No se puede ocultar", "No se guardó. Hay productos de esta categoría que solo se ven en esa aplicación: muéstralos en la otra primero.", ErrorAction.BACK_TO_TRY),
+        "BRANCH_HAS_ONLY_PRODUCTS" to e("Sucursal con productos", "No se eliminó la sucursal. Hay productos que solo están ahí: pásalos primero a otra sucursal.", ErrorAction.BACK_TO_TRY),
         "PURCHASE_ALREADY_VOIDED" to e("Compra ya anulada", "Esta compra ya estaba anulada. Actualiza la lista.", ErrorAction.REFRESH),
         "PURCHASE_CREDIT_DUE_DATE_REQUIRED" to e("Falta el vencimiento", "No se registró la compra. Si es a crédito, indica la fecha de vencimiento.", ErrorAction.BACK_TO_TRY),
         "PURCHASE_CREDIT_INSTALLMENTS_INVALID" to e("Cuotas no válidas", "No se registró la compra. Las cuotas deben sumar el total y vencer después de la fecha de emisión.", ErrorAction.BACK_TO_TRY),
@@ -491,6 +505,11 @@ object ErrorCatalog {
     private val SERVER_TEXT_CODES = setOf(
         "SESSION_HAS_SERVED_ITEMS", "OUTSIDE_BUSINESS_HOURS",
         "CONTACT_DOC_DUPLICATE", "CONTACT_DOC_INVALID", "SALE_ISSUE_DATE_TOO_OLD", "SALE_ISSUE_DATE_IN_FUTURE",
+        // Dicen qué producto, categoría o sucursal es y cuántos hay.
+        "PRODUCT_SCOPE_UNAVAILABLE", "PRODUCT_APP_REQUIRED", "PRODUCT_SERVICE_ERP_ONLY", "PRODUCT_BRANCH_REQUIRED",
+        "PRODUCT_BRANCH_UNKNOWN", "PRODUCT_BRANCH_FORBIDDEN", "PRODUCT_BRANCH_HAS_STOCK", "PRODUCT_BRANCH_PENDING_TRANSFER",
+        "PRODUCT_CODE_IN_USE_ELSEWHERE", "CATEGORY_APP_REQUIRED", "CATEGORY_NAME_ELSEWHERE", "CATEGORY_HAS_VISIBLE_PRODUCTS",
+        "CATEGORY_PRODUCTS_ONLY_HERE", "BRANCH_HAS_ONLY_PRODUCTS",
     )
 
     private fun isSummaryVoid(code: String) = code.startsWith("SUMMARY_VOID_")

@@ -12,6 +12,8 @@ import com.bendey.restaurant.core.domain.catalog.PreparationAreaItem
 import com.bendey.restaurant.core.domain.model.AppResult
 import com.bendey.restaurant.core.domain.products.CategoryItem
 import com.bendey.restaurant.core.domain.products.ComboRef
+import com.bendey.restaurant.core.domain.products.ElsewhereProduct
+import com.bendey.restaurant.core.domain.products.ProductElsewhereException
 import com.bendey.restaurant.core.domain.products.IgvAffectation
 import com.bendey.restaurant.core.domain.products.ProductFormInput
 import com.bendey.restaurant.core.domain.products.ProductItem
@@ -25,9 +27,13 @@ import com.bendey.restaurant.core.domain.products.ProductDetail
 import com.bendey.restaurant.core.domain.products.generateProductCode
 import com.bendey.restaurant.core.network.api.ProductsApi
 import com.bendey.restaurant.core.network.client.TenantRetrofitProvider
+import com.bendey.restaurant.core.network.dto.BulkBranchesRequestDto
 import com.bendey.restaurant.core.network.dto.BulkImportItemDto
 import com.bendey.restaurant.core.network.dto.BulkImportRequestDto
+import com.bendey.restaurant.core.network.dto.BulkPlacesResponseDto
+import com.bendey.restaurant.core.network.dto.BulkVisibilityRequestDto
 import com.bendey.restaurant.core.network.dto.CategoryDto
+import com.bendey.restaurant.core.network.dto.CategoryShownDto
 import com.bendey.restaurant.core.network.dto.CategoryUpsertRequestDto
 import com.bendey.restaurant.core.network.dto.CreateProductRequestDto
 import com.bendey.restaurant.core.network.dto.PreparationAreaDto
@@ -35,6 +41,7 @@ import com.bendey.restaurant.core.network.dto.ProductDto
 import com.bendey.restaurant.core.network.dto.ProductPresentationDto
 import com.bendey.restaurant.core.network.dto.UpdateProductRequestDto
 import com.bendey.restaurant.core.network.dto.idOrCleared
+import com.bendey.restaurant.core.network.error.ApiException
 import com.bendey.restaurant.core.network.error.apiCall
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -83,16 +90,27 @@ class ProductsRepositoryImpl @Inject constructor(
             product = response.data.toDomain(),
             modifierGroupIds = response.modifierGroupIds,
             presentations = response.presentations.map { it.toDomain() },
+            branchIds = response.branchIds,
         )
     }
 
     override suspend fun createProduct(input: ProductFormInput): AppResult<ProductItem> = apiCall {
-        api.createProduct(input.toCreateDto()).data.toDomain()
-    }
+        val response = api.createProduct(input.toCreateDto())
+        response.data.toDomain().copy(categoriesShown = response.categoriesShown.names())
+    }.withElsewhere()
 
     override suspend fun updateProduct(id: Int, input: ProductFormInput): AppResult<ProductItem> = apiCall {
-        api.updateProduct(id, input.toUpdateDto())
-        api.getProduct(id).data.toDomain()
+        val response = api.updateProduct(id, input.toUpdateDto())
+        api.getProduct(id).data.toDomain().copy(categoriesShown = response.categoriesShown.names())
+    }.withElsewhere()
+
+    override suspend fun showProductHere(product: ElsewhereProduct, branchId: Int?): AppResult<Unit> = apiCall {
+        if (!product.showInResto) {
+            api.bulkVisibility(BulkVisibilityRequestDto(ids = listOf(product.id), showInResto = true)).failIfAny()
+        }
+        if (branchId != null && branchId > 0 && branchId !in product.branchIds) {
+            api.bulkBranches(BulkBranchesRequestDto(ids = listOf(product.id), add = listOf(branchId))).failIfAny()
+        }
     }
 
     override suspend fun toggleProduct(id: Int): AppResult<Unit> = apiCall {
@@ -116,22 +134,54 @@ class ProductsRepositoryImpl @Inject constructor(
         api.combosUsingProduct(id).data.map { ComboRef(it.id, it.name) }
     }
 
-    override suspend fun listCategories(): AppResult<List<CategoryItem>> = apiCall {
-        api.listCategories().data.map { it.toDomain() }
+    override suspend fun listCategories(withCounts: Boolean): AppResult<List<CategoryItem>> = apiCall {
+        api.listCategories(counts = if (withCounts) 1 else null).data.map { it.toDomain() }
     }
 
-    override suspend fun createCategory(name: String, description: String): AppResult<CategoryItem> = apiCall {
-        api.createCategory(CategoryUpsertRequestDto(name = name.trim(), description = description.trim()))
-            .data.toDomain()
+    override suspend fun createCategory(name: String, description: String, showInErp: Boolean): AppResult<CategoryItem> {
+        val created = apiCall {
+            api.createCategory(
+                CategoryUpsertRequestDto(
+                    name = name.trim(),
+                    description = description.trim(),
+                    showInErp = showInErp,
+                    showInResto = true,
+                ),
+            ).data.toDomain()
+        }
+        val existing = ((created as? AppResult.Error)?.cause as? ApiException)
+            ?.takeIf { it.apiCode == "CATEGORY_NAME_ELSEWHERE" }?.existing ?: return created
+        // El nombre es único en la empresa: se muestra la que ya hay.
+        return apiCall {
+            api.updateCategory(
+                existing.id,
+                CategoryUpsertRequestDto(
+                    name = existing.name,
+                    description = existing.description.orEmpty(),
+                    showInErp = true,
+                    showInResto = true,
+                ),
+            ).data.toDomain().copy(existedInErp = true)
+        }
     }
 
     override suspend fun updateCategory(
         id: Int,
         name: String,
         description: String,
+        showInErp: Boolean?,
+        products: String?,
     ): AppResult<CategoryItem> = apiCall {
-        api.updateCategory(id, CategoryUpsertRequestDto(name = name.trim(), description = description.trim()))
-            .data.toDomain()
+        api.updateCategory(
+            id,
+            CategoryUpsertRequestDto(
+                name = name.trim(),
+                description = description.trim(),
+                showInErp = showInErp,
+                showInResto = showInErp?.let { true },
+                products = products,
+            ),
+        ).data.toDomain()
     }
 
     override suspend fun deleteCategory(id: Int): AppResult<Unit> = apiCall {
@@ -309,7 +359,23 @@ private fun ProductDto.toDomain() = ProductItem(
     priceIncludesIgv = priceIncludesIgv ?: true,
     active = active,
     productType = ProductType.fromCode(productType),
+    showInErp = showInErp,
 )
+
+private fun List<CategoryShownDto>?.names(): List<String> = orEmpty().filter { it.app == "erp" }.map { it.name }
+
+private fun BulkPlacesResponseDto.failIfAny() {
+    failed.orEmpty().firstOrNull()?.let { error(it.error.ifBlank { "No se pudo mostrar el producto aquí" }) }
+}
+
+/** El código lo usa un producto que aquí no se ve: el error lleva cuál es, para ofrecer mostrarlo. */
+private fun <T> AppResult<T>.withElsewhere(): AppResult<T> {
+    val error = this as? AppResult.Error ?: return this
+    val api = error.cause as? ApiException ?: return this
+    val found = api.existing?.takeIf { api.apiCode == "PRODUCT_CODE_IN_USE_ELSEWHERE" } ?: return this
+    val product = ElsewhereProduct(found.id, found.name, found.showInResto == true, found.branchIds.orEmpty())
+    return error.copy(cause = ProductElsewhereException(product, error.message, api))
+}
 
 private fun PreparationAreaDto.toDomain() = PreparationAreaItem(
     id = id,
@@ -325,6 +391,8 @@ private fun CategoryDto.toDomain() = CategoryItem(
     id = id,
     name = name,
     description = description?.takeIf { it.isNotBlank() },
+    showInErp = showInErp,
+    hasProductsHiddenInErp = (productsTotal ?: 0) > (productsErp ?: 0),
 )
 
 private fun ProductPresentationDto.toDomain() = ProductPresentation(
@@ -397,6 +465,8 @@ private fun ProductFormInput.toCreateDto(): CreateProductRequestDto {
         presentations = activePresentations.map { it.toDto() },
         availableForSale = availableForSale,
         productType = productType.code,
+        showInErp = showInErp,
+        branchIds = branchIds,
     )
 }
 
@@ -426,5 +496,7 @@ private fun ProductFormInput.toUpdateDto(): UpdateProductRequestDto {
         modifierGroupIds = modifierGroupIds,
         presentations = activePresentations.map { it.toDto() },
         productType = productType.code,
+        showInErp = showInErp,
+        branchIds = branchIds,
     )
 }

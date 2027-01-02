@@ -392,10 +392,11 @@ class SettingsRepositoryImpl @Inject constructor(
             api.updateCompanyConfig(
                 current.copy(
                     tradeName = input.tradeName.trim().ifBlank { current.tradeName },
-                    address = input.address.trim().ifBlank { current.address },
+                    // Vacío = borrarlo: antes volvía el valor anterior y la app decía que había guardado.
+                    address = input.address.trim(),
                     ubigeo = input.ubigeo.trim().ifBlank { current.ubigeo ?: "" },
-                    phone = input.phone.trim().ifBlank { current.phone },
-                    email = input.email.trim().ifBlank { current.email },
+                    phone = input.phone.trim(),
+                    email = input.email.trim(),
                 ),
             ).data.toDomain().also { operationalDataCache.updateCompanyConfig(it) }
         }
@@ -658,7 +659,10 @@ private fun DocumentSeriesDto.toDocumentSeries(): DocumentSeries {
         active = active,
         currentNumber = correlativeValue,
         locked = computedLocked,
+        documentsCount = documentsCount ?: sales,
+        lastCorrelativeUsed = lastCorrelativeUsed ?: 0,
         canDelete = computedCanDelete,
+        regimeBlocked = regimeBlocked,
     )
 }
 

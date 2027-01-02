@@ -33,6 +33,53 @@ data class ProductDto(
     @SerialName("igv_affectation_type") val igvAffectationType: String? = null,
     @SerialName("price_includes_igv") val priceIncludesIgv: Boolean? = null,
     @SerialName("product_type") val productType: String? = null,
+    /** Se ve en Bendey. null = el servidor aún no lo informa. */
+    @SerialName("show_in_erp") val showInErp: Boolean? = null,
+)
+
+/** Categoría que pasó a verse en una aplicación porque se mostró un producto suyo. */
+@Serializable
+data class CategoryShownDto(
+    val id: Int = 0,
+    val name: String = "",
+    val app: String = "",
+)
+
+/** Producto o categoría que ya existe pero no se ve aquí. */
+@Serializable
+data class ExistingRecordDto(
+    val id: Int,
+    val name: String = "",
+    val description: String? = null,
+    @SerialName("show_in_erp") val showInErp: Boolean? = null,
+    @SerialName("show_in_resto") val showInResto: Boolean? = null,
+    @SerialName("branch_ids") val branchIds: List<Int>? = null,
+)
+
+@Serializable
+data class BulkVisibilityRequestDto(
+    val ids: List<Int>,
+    @SerialName("show_in_erp") val showInErp: Boolean? = null,
+    @SerialName("show_in_resto") val showInResto: Boolean? = null,
+)
+
+@Serializable
+data class BulkBranchesRequestDto(
+    val ids: List<Int>,
+    val add: List<Int>? = null,
+    val remove: List<Int>? = null,
+)
+
+@Serializable
+data class BulkPlacesFailureDto(
+    val id: Int = 0,
+    val error: String = "",
+)
+
+@Serializable
+data class BulkPlacesResponseDto(
+    val updated: Int = 0,
+    val failed: List<BulkPlacesFailureDto>? = null,
 )
 
 @Serializable
@@ -48,11 +95,22 @@ data class CategoryDto(
     val description: String? = null,
     @SerialName("parent_id") val parentId: Int? = null,
     val active: Boolean? = null,
+    @SerialName("show_in_erp") val showInErp: Boolean? = null,
+    @SerialName("show_in_resto") val showInResto: Boolean? = null,
+    /** Solo con counts=1. */
+    @SerialName("products_erp") val productsErp: Int? = null,
+    @SerialName("products_total") val productsTotal: Int? = null,
 )
 
 @Serializable
 data class ProductDataResponseDto(
     val data: ProductDto,
+    @SerialName("categories_shown") val categoriesShown: List<CategoryShownDto>? = null,
+)
+
+@Serializable
+data class ProductUpdateResponseDto(
+    @SerialName("categories_shown") val categoriesShown: List<CategoryShownDto>? = null,
 )
 
 @Serializable
@@ -60,6 +118,8 @@ data class ProductDetailResponseDto(
     val data: ProductDto,
     @SerialName("modifier_group_ids") val modifierGroupIds: List<Int> = emptyList(),
     val presentations: List<ProductPresentationDto> = emptyList(),
+    /** Sucursales donde está. null = el servidor aún no lo informa. */
+    @SerialName("branch_ids") val branchIds: List<Int>? = null,
 )
 
 @Serializable
@@ -92,6 +152,9 @@ data class CreateProductRequestDto(
     val presentations: List<ProductPresentationDto> = emptyList(),
     @SerialName("available_for_sale") val availableForSale: Boolean = true,
     @SerialName("product_type") val productType: String = "comercial",
+    @SerialName("show_in_erp") val showInErp: Boolean? = null,
+    // null = la sucursal activa.
+    @SerialName("branch_ids") val branchIds: List<Int>? = null,
 )
 
 /** Id elegido, o el null explícito que le dice al servidor que se quitó. */
@@ -131,12 +194,19 @@ data class UpdateProductRequestDto(
     @SerialName("modifier_group_ids") val modifierGroupIds: List<Int>? = null,
     val presentations: List<ProductPresentationDto>? = null,
     @SerialName("product_type") val productType: String? = null,
+    // null = no tocar.
+    @SerialName("show_in_erp") val showInErp: Boolean? = null,
+    @SerialName("branch_ids") val branchIds: List<Int>? = null,
 )
 
 @Serializable
 data class CategoryUpsertRequestDto(
     val name: String,
     val description: String = "",
+    @SerialName("show_in_erp") val showInErp: Boolean? = null,
+    @SerialName("show_in_resto") val showInResto: Boolean? = null,
+    /** "show" | "hide": también sus productos. null = solo la categoría. */
+    val products: String? = null,
 )
 
 @Serializable

@@ -69,17 +69,18 @@ class PosRepositoryImpl @Inject constructor(
     private val operationalDataCache: OperationalDataCache,
 ) : PosRepository {
 
-    override suspend fun loadCategories(): AppResult<List<ProductCategory>> {
-        operationalDataCache.getCategories()?.let { return AppResult.Success(it) }
-        return fetchCategories()
+    override suspend fun loadCategories(branchId: Int?): AppResult<List<ProductCategory>> {
+        val key = branchId ?: 0
+        operationalDataCache.getCategories(key)?.let { return AppResult.Success(it) }
+        return apiCall {
+            tenantRetrofitProvider.create<ProductsApi>().listCategories(withProducts = 1, branchId = branchId).data.map {
+                ProductCategory(id = it.id, name = it.name)
+            }.also { operationalDataCache.setCategories(key, it) }
+        }
     }
 
-    override suspend fun refreshCategories(): AppResult<List<ProductCategory>> = fetchCategories()
-
-    private suspend fun fetchCategories(): AppResult<List<ProductCategory>> = apiCall {
-        tenantRetrofitProvider.create<ProductsApi>().listCategories().data.map {
-            ProductCategory(id = it.id, name = it.name)
-        }.also { operationalDataCache.setCategories(it) }
+    override suspend fun loadAllCategories(): AppResult<List<ProductCategory>> = apiCall {
+        tenantRetrofitProvider.create<ProductsApi>().listCategories().data.map { ProductCategory(id = it.id, name = it.name) }
     }
 
     override suspend fun loadProducts(

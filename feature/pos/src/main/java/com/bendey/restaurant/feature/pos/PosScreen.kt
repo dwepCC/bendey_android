@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -112,6 +113,7 @@ import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
 import com.bendey.restaurant.core.ui.pos.ManualProductDialog
 import com.bendey.restaurant.core.navigation.CashCheckoutGate
 import com.bendey.restaurant.core.navigation.CashCheckoutGateNoOp
+import com.bendey.restaurant.core.ui.components.BendeyEmptyState
 import com.bendey.restaurant.core.ui.components.BendeyTextField
 import com.bendey.restaurant.core.ui.components.BendeyOverlayBanner
 import com.bendey.restaurant.core.ui.layout.rememberBendeyBottomBarScrollPadding
@@ -629,7 +631,6 @@ fun PosScreen(
 
     com.bendey.restaurant.core.ui.pos.ProductQuickCreateDialog(
         state = state.quickCreate,
-        categories = state.categories,
         preparationAreas = state.preparationAreas,
         onDismiss = viewModel::dismissQuickCreateProduct,
         onSubmit = viewModel::submitQuickCreateProduct,
@@ -909,6 +910,11 @@ private fun CatalogPane(
                                         horizontalArrangement = Arrangement.spacedBy(gap),
                                         verticalArrangement = Arrangement.spacedBy(gap),
                                     ) {
+                                        if (state.combosLoaded && filtered.isEmpty()) {
+                                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                                BendeyEmptyState(title = "No hay combos en esta sucursal")
+                                            }
+                                        }
                                         items(filtered, key = { it.id }) { combo ->
                                             BendeyPosProductCard(
                                                 name = combo.name,
@@ -957,6 +963,11 @@ private fun CatalogPane(
                                 horizontalArrangement = Arrangement.spacedBy(gridGap),
                                 verticalArrangement = Arrangement.spacedBy(gridGap),
                             ) {
+                                if (state.combosLoaded && filtered.isEmpty()) {
+                                    item(span = { GridItemSpan(maxLineSpan) }) {
+                                        BendeyEmptyState(title = "No hay combos en esta sucursal")
+                                    }
+                                }
                                 items(filtered, key = { it.id }) { combo ->
                                     BendeyPosProductCard(
                                         name = combo.name,

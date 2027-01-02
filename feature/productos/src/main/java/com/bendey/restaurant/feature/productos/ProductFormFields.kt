@@ -14,6 +14,7 @@ import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.catalog.ModifierGroup
 import com.bendey.restaurant.core.domain.catalog.PreparationAreaItem
 import com.bendey.restaurant.core.domain.locale.LabelKey
+import com.bendey.restaurant.core.domain.model.BranchBrief
 import com.bendey.restaurant.core.domain.products.CategoryItem
 import com.bendey.restaurant.core.domain.products.IgvAffectation
 import com.bendey.restaurant.core.domain.products.ProductFormInput
@@ -50,6 +51,7 @@ internal fun ProductFormFields(
     modifierGroups: List<ModifierGroup>,
     tenantBaseUrl: String?,
     isEditing: Boolean,
+    placeBranches: List<BranchBrief>,
     editingProductId: Int?,
     recipeDraft: RecipeDraft?,
     onFormChange: ((ProductFormInput) -> ProductFormInput) -> Unit,
@@ -99,7 +101,7 @@ internal fun ProductFormFields(
     } else {
         BendeyFormSection("Stock", form.stockSummary()) { StockFields(form, isEditing, onFormChange) }
     }
-    BendeyFormSection("Dónde se muestra", form.visibilitySummary()) {
+    BendeyFormSection("Dónde se muestra", placeSummary(form, placeBranches)) {
         BendeySwitchRow(
             label = "En la carta, para vender",
             checked = form.availableForSale,
@@ -110,6 +112,7 @@ internal fun ProductFormFields(
             checked = form.menuChannelEnabled,
             onCheckedChange = { checked -> onFormChange { it.copy(menuChannelEnabled = checked) } },
         )
+        PlaceFields(form, placeBranches, onFormChange)
     }
     BendeyFormSection(
         title = "Más datos",
@@ -323,3 +326,50 @@ private fun TaxFields(form: ProductFormInput, onFormChange: FormChange) {
 private fun modifiersSummary(form: ProductFormInput, groups: List<ModifierGroup>): String =
     groups.filter { it.id in form.modifierGroupIds }.joinToString(" · ") { it.name }
         .ifEmpty { "Término, cremas, agregados…" }
+
+private fun placeSummary(form: ProductFormInput, branches: List<BranchBrief>): String {
+    val shown = form.branchIds
+    return listOfNotNull(
+        form.visibilitySummary(),
+        "Bendey".takeIf { form.showInErp == true },
+        when {
+            shown == null || branches.isEmpty() -> null
+            shown.isEmpty() -> "Falta marcar una sucursal"
+            else -> branches.filter { it.id in shown }.joinToString(", ") { it.name }.ifEmpty { null }
+        },
+    ).joinToString(" · ")
+}
+
+@Composable
+private fun PlaceFields(form: ProductFormInput, placeBranches: List<BranchBrief>, onFormChange: FormChange) {
+    form.showInErp?.let { shown ->
+        BendeySwitchRow(
+            label = "Mostrar en Bendey",
+            checked = shown,
+            onCheckedChange = { checked -> onFormChange { it.copy(showInErp = checked) } },
+        )
+        Text(
+            "Para venderlo también en tu tienda. Es el mismo producto: mismo precio y mismo stock.",
+            style = MaterialTheme.typography.bodySmall,
+            color = BendeyColors.OnSurfaceVariant,
+        )
+    }
+    val branchIds = form.branchIds
+    if (placeBranches.isEmpty() || branchIds == null) return
+    Text("Sucursales donde está", style = MaterialTheme.typography.titleSmall)
+    placeBranches.forEach { branch ->
+        BendeySwitchRow(
+            label = branch.name,
+            checked = branch.id in branchIds,
+            onCheckedChange = { checked ->
+                onFormChange {
+                    val current = it.branchIds.orEmpty()
+                    it.copy(branchIds = if (checked) (current + branch.id).distinct() else current - branch.id)
+                }
+            },
+        )
+    }
+    if (branchIds.isEmpty()) {
+        Text("Marca al menos una sucursal.", style = MaterialTheme.typography.bodySmall, color = BendeyColors.WarningText)
+    }
+}

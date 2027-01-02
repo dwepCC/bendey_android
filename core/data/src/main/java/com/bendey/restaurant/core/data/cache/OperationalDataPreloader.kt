@@ -51,8 +51,8 @@ class OperationalDataPreloader @Inject constructor(
         if (cache.getCheckoutMeta(branchId) == null) {
             billingRepository.loadCheckoutMeta(branchId)
         }
-        if (cache.getCategories().isNullOrEmpty()) {
-            posRepository.loadCategories()
+        if (cache.getCategories(branchId).isNullOrEmpty()) {
+            posRepository.loadCategories(branchId)
         }
         settingsRepository.preloadTenantSettings()
     }

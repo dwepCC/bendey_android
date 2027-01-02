@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -117,6 +118,7 @@ import com.bendey.restaurant.core.ui.components.VoidPinDialog
 import com.bendey.restaurant.core.ui.pos.ManualProductDialog
 import com.bendey.restaurant.core.navigation.CashCheckoutGate
 import com.bendey.restaurant.core.navigation.CashCheckoutGateNoOp
+import com.bendey.restaurant.core.ui.components.BendeyEmptyState
 import com.bendey.restaurant.core.ui.components.BendeyOverlayBanner
 import com.bendey.restaurant.core.ui.layout.rememberBendeyBottomBarScrollPadding
 import java.text.NumberFormat
@@ -558,7 +560,6 @@ fun MesaScreen(
 
     com.bendey.restaurant.core.ui.pos.ProductQuickCreateDialog(
         state = state.quickCreate,
-        categories = state.categories,
         preparationAreas = state.preparationAreas,
         onDismiss = viewModel::dismissQuickCreateProduct,
         onSubmit = viewModel::submitQuickCreateProduct,
@@ -788,6 +789,11 @@ private fun CatalogSection(
                                 if (isTabletMobileCatalog) AdaptivePos.portraitMobileGridGap() else 6.dp,
                             ),
                         ) {
+                            if (state.combosLoaded && filtered.isEmpty()) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    BendeyEmptyState(title = "No hay combos en esta sucursal")
+                                }
+                            }
                             items(filtered, key = { it.id }) { combo ->
                                 BendeyPosProductCard(
                                     name = combo.name,

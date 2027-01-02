@@ -104,4 +104,23 @@ class RestaurantProductExcelImporterTest {
         assertEquals(3, result.rows.size)
         assertTrue(result.errors.isEmpty())
     }
+
+    @Test
+    fun leeUnExcelHechoConOtraHerramientaConCeldasYFilasVacias() {
+        val bytes = javaClass.getResourceAsStream("/productos-otra-herramienta.xlsx")!!.use { it.readBytes() }
+        val result = importer.validate(bytes, areas)
+        assertTrue(result.errors.isEmpty())
+        assertEquals(listOf("Ají & «limón»", "Té"), result.rows.map { it.name })
+        assertEquals(listOf("0012", ""), result.rows.map { it.code })
+        assertEquals(listOf("", "Bebidas"), result.rows.map { it.categoryName })
+        assertEquals(listOf(7.5, 3.0), result.rows.map { it.salePrice })
+        assertEquals("el número de fila es el que se ve en Excel", listOf(2, 5), result.rows.map { it.rowNumber })
+    }
+
+    @Test
+    fun unArchivoQueNoEsExcelSeRechazaConAviso() {
+        val result = importer.validate("nombre,precio\nSopa,9".toByteArray(), areas)
+        assertTrue(result.rows.isEmpty())
+        assertEquals("archivo", result.errors.single().column)
+    }
 }

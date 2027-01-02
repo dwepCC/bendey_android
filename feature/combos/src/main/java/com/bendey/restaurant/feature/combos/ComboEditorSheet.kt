@@ -770,7 +770,7 @@ private fun BranchesTab(
 ) {
     if (form.branchSettings.isEmpty()) {
         Text(
-            "Se vende igual en todas. Agrega una sucursal solo si ahí cuesta distinto o no se vende.",
+            "Sin configuración, se vende al precio base donde haya al menos uno de sus productos. Agrega sucursales para cambiarlo.",
             style = MaterialTheme.typography.bodySmall,
             color = BendeyColors.OnSurfaceVariant,
         )

@@ -174,6 +174,8 @@ fun BendeyFormDialog(
                 val contentModifier = Modifier
                     .weight(1f, fill = false)
                     .fillMaxWidth()
+                    // Cede alto a lo que va fijo abajo: un error largo no debe aplastar los botones.
+                    .weight(1f, fill = false)
                     .padding(top = if (tabletPos) BendeySpacing.sm else BendeySpacing.md)
                     .heightIn(max = scrollContentMaxHeight)
                     .verticalScroll(scrollState)

@@ -51,6 +51,8 @@ data class ProductQuickCreateState(
     val initialName: String = "",
     val saving: Boolean = false,
     val error: String? = null,
+    /** Todas las de Bendey Resto (también las vacías), no solo los botones para vender. */
+    val categories: List<ProductCategory> = emptyList(),
 )
 
 /** Botón «Nuevo» junto al buscador del catálogo: crea un producto sin salir del POS / la mesa. */
@@ -137,7 +139,6 @@ private const val NO_SELECTION = 0
 @Composable
 fun ProductQuickCreateDialog(
     state: ProductQuickCreateState?,
-    categories: List<ProductCategory>,
     preparationAreas: List<PreparationAreaItem>,
     onDismiss: () -> Unit,
     onSubmit: (ProductFormInput) -> Unit,
@@ -214,7 +215,7 @@ fun ProductQuickCreateDialog(
         )
         BendeySearchableSelect(
             options = listOf(BendeySelectOption(NO_SELECTION, "Sin categoría")) +
-                categories.map { BendeySelectOption(it.id, it.name) },
+                state.categories.map { BendeySelectOption(it.id, it.name) },
             selectedId = categoryId ?: NO_SELECTION,
             onSelect = { id -> categoryId = id.takeIf { it != NO_SELECTION } },
             label = "Categoría",

@@ -145,6 +145,8 @@ data class MesaUiState(
     val searchQuery: String = "",
     val catalogTab: PosCatalogTab = PosCatalogTab.PRODUCTS,
     val combos: List<PosComboItem> = emptyList(),
+    /** Ya se consultaron: distingue «no hay combos» de «cargando». */
+    val combosLoaded: Boolean = false,
     val productConfigure: ProductConfigureState? = null,
     val comboConfigure: ComboConfigureState? = null,
     val cart: List<PosCartLine> = emptyList(),
@@ -489,7 +491,7 @@ class MesaViewModel @Inject constructor(
         viewModelScope.launch {
             val branchId = sessionStore.userSessionFlow.first()?.activeBranch?.id
             when (val result = combosRepository.listPosCombos(branchId)) {
-                is AppResult.Success -> _uiState.update { it.copy(combos = result.data) }
+                is AppResult.Success -> _uiState.update { it.copy(combos = result.data, combosLoaded = true) }
                 is AppResult.Error -> _uiState.update { it.copy(error = result.message) }
                 AppResult.Loading -> Unit
             }
@@ -503,6 +505,11 @@ class MesaViewModel @Inject constructor(
     fun openQuickCreateProduct(initialName: String = "") {
         if (!_uiState.value.canCreateProduct) return
         _uiState.update { it.copy(quickCreate = com.bendey.restaurant.core.ui.pos.ProductQuickCreateState(initialName = initialName)) }
+        viewModelScope.launch {
+            (posRepository.loadAllCategories() as? AppResult.Success)?.let { all ->
+                _uiState.update { it.copy(quickCreate = it.quickCreate?.copy(categories = all.data)) }
+            }
+        }
         if (_uiState.value.preparationAreas.isEmpty()) {
             viewModelScope.launch {
                 when (val areas = preparationAreasRepository.listPreparationAreas(activeOnly = true)) {
@@ -1852,7 +1859,8 @@ class MesaViewModel @Inject constructor(
     }
 
     private suspend fun loadCatalog() {
-        when (val categoriesResult = posRepository.loadCategories()) {
+        val activeBranchId = sessionStore.userSessionFlow.first()?.activeBranch?.id
+        when (val categoriesResult = posRepository.loadCategories(activeBranchId)) {
             is AppResult.Success -> _uiState.update { it.copy(categories = categoriesResult.data) }
             is AppResult.Error -> _uiState.update { it.copy(error = categoriesResult.message) }
             AppResult.Loading -> Unit

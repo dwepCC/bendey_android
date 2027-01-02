@@ -43,6 +43,7 @@ import com.bendey.restaurant.core.ui.components.BendeyListRowTitle
 import com.bendey.restaurant.core.designsystem.components.BendeyFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import com.bendey.restaurant.core.ui.components.BendeySwitchRow
 import com.bendey.restaurant.core.ui.components.BendeyListPlaceholder
 import com.bendey.restaurant.core.domain.copy.EmptyStatesCopy
 import com.bendey.restaurant.core.domain.copy.ListStateDecider
@@ -69,6 +70,7 @@ import com.bendey.restaurant.core.designsystem.components.BendeyStatusChip
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.ui.components.BendeyQuickImageThumb
+import com.bendey.restaurant.core.domain.model.BranchBrief
 import com.bendey.restaurant.core.domain.products.CategoryItem
 import com.bendey.restaurant.core.domain.catalog.PreparationAreaItem
 import com.bendey.restaurant.core.domain.products.ProductFormInput
@@ -230,6 +232,7 @@ fun ProductosScreen(
             loading = state.actionLoading,
             error = state.error?.takeIf { !state.categoryFormOpen },
             isEditing = state.editingProductId != null,
+            placeBranches = state.placeBranches,
             editingProductId = state.editingProductId,
             recipeDraft = state.recipeDraft,
             onDismiss = viewModel::dismissProductForm,
@@ -265,6 +268,27 @@ fun ProductosScreen(
             onDismiss = viewModel::dismissCategoryForm,
             onFormChange = viewModel::updateCategoryForm,
             onSave = viewModel::saveCategory,
+        )
+    }
+
+    if (state.elsewhereProduct != null) {
+        BendeyAlertDialog(
+            onDismissRequest = viewModel::dismissElsewhereProduct,
+            title = "Ese código ya existe",
+            message = "${state.elsewhereMessage} Puedes mostrar ese producto aquí en vez de crear otro.",
+            onConfirm = viewModel::showElsewhereProductHere,
+            confirmText = "Mostrarlo aquí",
+            dismissText = "Cambiar el código",
+        )
+    }
+
+    state.categoryHideWarning?.let { message ->
+        BendeyAlertDialog(
+            onDismissRequest = viewModel::dismissCategoryHideWarning,
+            title = "Tiene productos a la vista",
+            message = "$message ¿Ocultarlos también en Bendey? Aquí seguirán igual.",
+            onConfirm = viewModel::confirmCategoryHideWarning,
+            confirmText = "Ocultar todo",
         )
     }
 
@@ -655,6 +679,9 @@ private fun CategoriesTabContent(
                                     category.description?.let {
                                         Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
                                     }
+                                    if (category.showInErp == true) {
+                                        Text("También en Bendey", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
+                                    }
                                 }
                                 BendeyIconButton(
                                     onClick = { onEdit(category.id) },
@@ -686,6 +713,7 @@ private fun ProductFormDialog(
     loading: Boolean,
     error: String?,
     isEditing: Boolean,
+    placeBranches: List<BranchBrief>,
     editingProductId: Int?,
     recipeDraft: RecipeDraft?,
     onDismiss: () -> Unit,
@@ -716,6 +744,7 @@ private fun ProductFormDialog(
             modifierGroups = modifierGroups,
             tenantBaseUrl = tenantBaseUrl,
             isEditing = isEditing,
+            placeBranches = placeBranches,
             editingProductId = editingProductId,
             recipeDraft = recipeDraft,
             onFormChange = onFormChange,
@@ -745,6 +774,7 @@ private fun CategoryFormDialog(
         onDismiss = onDismiss,
         confirmEnabled = !loading,
         loading = loading,
+        validationError = error,
     ) {
         BendeyTextField(
             value = form.name,
@@ -757,8 +787,19 @@ private fun CategoryFormDialog(
             label = "Descripción",
             singleLine = false,
         )
-        error?.let {
-            Text(it, color = BendeyColors.Error, style = MaterialTheme.typography.bodySmall)
+        form.showInErp?.let { shown ->
+            BendeySwitchRow(
+                label = "Mostrar en Bendey",
+                checked = shown,
+                onCheckedChange = { checked -> onFormChange { it.copy(showInErp = checked) } },
+            )
+            if (shown && form.canShowProducts) {
+                BendeySwitchRow(
+                    label = "Mostrar también todos sus productos",
+                    checked = form.showProducts,
+                    onCheckedChange = { checked -> onFormChange { it.copy(showProducts = checked) } },
+                )
+            }
         }
     }
 }

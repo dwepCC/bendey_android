@@ -25,8 +25,8 @@ data class CachedTenantSettings(
 @Singleton
 class OperationalDataCache @Inject constructor() {
     private val checkoutMetaByBranch = ConcurrentHashMap<Int, CheckoutMeta>()
-    @Volatile
-    private var categories: List<ProductCategory>? = null
+    /** Por sucursal: cada una muestra solo las categorías con algo vendible ahí. */
+    private val categoriesByBranch = ConcurrentHashMap<Int, List<ProductCategory>>()
     @Volatile
     private var tenantSettings: CachedTenantSettings? = null
 
@@ -42,10 +42,10 @@ class OperationalDataCache @Inject constructor() {
         checkoutMetaByBranch[branchId] = meta
     }
 
-    fun getCategories(): List<ProductCategory>? = categories
+    fun getCategories(branchId: Int): List<ProductCategory>? = categoriesByBranch[branchId]
 
-    fun setCategories(value: List<ProductCategory>) {
-        categories = value
+    fun setCategories(branchId: Int, value: List<ProductCategory>) {
+        categoriesByBranch[branchId] = value
     }
 
     /**
@@ -67,7 +67,7 @@ class OperationalDataCache @Inject constructor() {
     }
 
     fun clearCategories() {
-        categories = null
+        categoriesByBranch.clear()
     }
 
     fun getTenantSettings(): CachedTenantSettings? = tenantSettings
@@ -98,7 +98,7 @@ class OperationalDataCache @Inject constructor() {
 
     fun clearAll() {
         checkoutMetaByBranch.clear()
-        categories = null
+        categoriesByBranch.clear()
         tenantSettings = null
         deliverySettings.invalidate()
         opsControls.value = null

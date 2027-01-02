@@ -16,8 +16,11 @@ import com.bendey.restaurant.core.domain.inventory.InventoryAdjustmentInput
 import com.bendey.restaurant.core.domain.digitalmenu.DigitalMenuRepository
 import com.bendey.restaurant.core.domain.digitalmenu.isMenuChannelEnabled
 import com.bendey.restaurant.core.domain.model.AppResult
+import com.bendey.restaurant.core.domain.model.BranchBrief
 import com.bendey.restaurant.core.domain.products.CategoryItem
+import com.bendey.restaurant.core.domain.products.ElsewhereProduct
 import com.bendey.restaurant.core.domain.products.IgvAffectation
+import com.bendey.restaurant.core.domain.products.ProductElsewhereException
 import com.bendey.restaurant.core.domain.catalog.PreparationAreaItem
 import com.bendey.restaurant.core.domain.onboarding.wizard.importResultMessage
 import com.bendey.restaurant.core.domain.catalog.PreparationAreasRepository
@@ -31,6 +34,7 @@ import com.bendey.restaurant.core.domain.products.comboImpactMessage
 import com.bendey.restaurant.core.domain.products.generateProductCode
 import com.bendey.restaurant.core.domain.products.requiredGroupsAdded
 import com.bendey.restaurant.core.domain.products.toFormInput
+import com.bendey.restaurant.core.domain.session.UserSessionStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +49,12 @@ import javax.inject.Inject
 data class CategoryForm(
     val name: String = "",
     val description: String = "",
+    /** Mostrar también en Bendey. null = el servidor aún no lo informa. */
+    val showInErp: Boolean? = false,
+    /** Al mostrarla en Bendey: mostrar también sus productos. */
+    val showProducts: Boolean = false,
+    /** Hoy está oculta en Bendey y tiene productos que ahí no se ven: se ofrece mostrarlos juntos. */
+    val canShowProducts: Boolean = false,
 )
 
 data class ProductosUiState(
@@ -73,6 +83,14 @@ data class ProductosUiState(
     /** Texto del aviso «este producto va en combos» pendiente de confirmar. */
     val comboWarning: String? = null,
     val productForm: ProductFormInput = ProductFormInput(),
+    /** Sucursales que este usuario puede marcar en un producto (vacío = no se ofrece elegir). */
+    val placeBranches: List<BranchBrief> = emptyList(),
+    val activeBranchId: Int? = null,
+    /** El código escrito ya es de este producto, que aquí no se ve. */
+    val elsewhereProduct: ElsewhereProduct? = null,
+    val elsewhereMessage: String = "",
+    /** Aviso «esta categoría tiene productos a la vista en Bendey» pendiente de confirmar. */
+    val categoryHideWarning: String? = null,
     val recipeDraft: RecipeDraft? = null,
     val deleteProductId: Int? = null,
     /** Por qué no se puede eliminar el producto elegido. */
@@ -107,6 +125,7 @@ class ProductosViewModel @Inject constructor(
     private val productImportRepository: ProductImportRepository,
     private val productImageRepository: ProductImageRepository,
     private val settingsRepository: SettingsRepository,
+    private val sessionStore: UserSessionStore,
 ) : ViewModel() {
 
     val tenantBaseUrl: String? = productImageRepository.tenantAssetsBaseUrl()
@@ -122,6 +141,16 @@ class ProductosViewModel @Inject constructor(
         loadModifierGroups()
         loadPreparationAreas()
         refreshProducts()
+        viewModelScope.launch {
+            sessionStore.userSessionFlow.collect { session ->
+                _uiState.update {
+                    it.copy(
+                        placeBranches = session?.takeIf { s -> s.canSwitchBranch && s.allowedBranches.size > 1 }?.allowedBranches.orEmpty(),
+                        activeBranchId = session?.activeBranch?.id,
+                    )
+                }
+            }
+        }
         viewModelScope.launch {
             searchFlow
                 .debounce(900)
@@ -239,7 +268,7 @@ class ProductosViewModel @Inject constructor(
 
     fun loadCategories() {
         viewModelScope.launch {
-            when (val result = productsRepository.listCategories()) {
+            when (val result = productsRepository.listCategories(withCounts = true)) {
                 is AppResult.Success -> _uiState.update { it.copy(categories = result.data) }
                 is AppResult.Error -> _uiState.update { it.copy(error = result.message) }
                 AppResult.Loading -> Unit
@@ -294,7 +323,11 @@ class ProductosViewModel @Inject constructor(
                 productFormOpen = true,
                 editingProductId = null,
                 originalModifierGroupIds = emptyList(),
-                productForm = ProductFormInput(code = generateProductCode(), menuChannelEnabled = true),
+                productForm = ProductFormInput(
+                    code = generateProductCode(),
+                    menuChannelEnabled = true,
+                    branchIds = it.activeBranchId?.let(::listOf),
+                ),
                 recipeDraft = null,
                 error = null,
             )
@@ -332,7 +365,7 @@ class ProductosViewModel @Inject constructor(
     fun dismissProductForm() {
         _uiState.update {
             it.copy(
-                productFormOpen = false,
+                productFormOpen = false, error = null,
                 editingProductId = null,
                 recipeDraft = null,
             )
@@ -440,6 +473,12 @@ class ProductosViewModel @Inject constructor(
             _uiState.update { it.copy(error = "Ingresa un precio de venta válido") }
             return
         }
+        if (state.placeBranches.isNotEmpty() && form.branchIds?.isEmpty() == true) {
+            _uiState.update { it.copy(error = "Marca al menos una sucursal") }
+            return
+        }
+        // Quien no puede elegir sucursales no las envía: al crear va la activa y al editar no cambian.
+        val toSave = if (state.placeBranches.isEmpty()) form.copy(branchIds = null) else form
         viewModelScope.launch {
             _uiState.update { it.copy(actionLoading = true, error = null) }
             val editingId = state.editingProductId
@@ -455,9 +494,9 @@ class ProductosViewModel @Inject constructor(
                 }
             }
             val result = if (state.editingProductId == null) {
-                productsRepository.createProduct(form)
+                productsRepository.createProduct(toSave)
             } else {
-                productsRepository.updateProduct(state.editingProductId, form)
+                productsRepository.updateProduct(state.editingProductId, toSave)
             }
             when (result) {
                 is AppResult.Success -> {
@@ -492,15 +531,49 @@ class ProductosViewModel @Inject constructor(
                             AppResult.Loading -> Unit
                         }
                     }
+                    val saved = if (state.editingProductId == null) "Producto creado" else "Producto actualizado"
+                    val shown = result.data.categoriesShown
                     _uiState.update {
                         it.copy(
                             actionLoading = false,
                             productFormOpen = false,
                             editingProductId = null,
                             recipeDraft = null,
-                            snackMessage = if (state.editingProductId == null) "Producto creado" else "Producto actualizado",
+                            snackMessage = if (shown.isEmpty()) saved else "$saved. La categoría «${shown.first()}» ahora también se ve en Bendey",
                         )
                     }
+                    if (shown.isNotEmpty()) loadCategories()
+                    refreshProducts()
+                }
+                is AppResult.Error -> _uiState.update {
+                    val elsewhere = (result.cause as? ProductElsewhereException)?.product
+                    it.copy(
+                        actionLoading = false,
+                        error = if (elsewhere == null) result.message else null,
+                        elsewhereProduct = elsewhere,
+                        elsewhereMessage = if (elsewhere == null) "" else result.message,
+                    )
+                }
+                AppResult.Loading -> Unit
+            }
+        }
+    }
+
+    fun dismissElsewhereProduct() { _uiState.update { it.copy(elsewhereProduct = null) } }
+
+    /** Muestra aquí el producto que ya tenía ese código, en vez de crear otro. */
+    fun showElsewhereProductHere() {
+        val state = _uiState.value
+        val product = state.elsewhereProduct ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(actionLoading = true, elsewhereProduct = null) }
+            when (val result = productsRepository.showProductHere(product, state.activeBranchId)) {
+                is AppResult.Success -> {
+                    dismissProductForm()
+                    _uiState.update {
+                        it.copy(actionLoading = false, error = null, snackMessage = "«${product.name}» ahora se ve aquí")
+                    }
+                    loadCategories()
                     refreshProducts()
                 }
                 is AppResult.Error -> _uiState.update { it.copy(actionLoading = false, error = result.message) }
@@ -763,14 +836,29 @@ class ProductosViewModel @Inject constructor(
     fun openEditCategory(categoryId: Int) {
         val category = _uiState.value.categories.firstOrNull { it.id == categoryId } ?: return
         _uiState.update {
-            it.copy(categoryFormOpen = true, editingCategoryId = categoryId, categoryForm = CategoryForm(name = category.name, description = category.description.orEmpty()), error = null)
+            it.copy(categoryFormOpen = true, editingCategoryId = categoryId, categoryForm = CategoryForm(
+                name = category.name,
+                description = category.description.orEmpty(),
+                showInErp = category.showInErp,
+                canShowProducts = category.showInErp == false && category.hasProductsHiddenInErp,
+            ), error = null)
         }
     }
 
     fun dismissCategoryForm() { _uiState.update { it.copy(categoryFormOpen = false, editingCategoryId = null, error = null) } }
     fun updateCategoryForm(transform: (CategoryForm) -> CategoryForm) { _uiState.update { it.copy(categoryForm = transform(it.categoryForm)) } }
 
-    fun saveCategory() {
+    fun dismissCategoryHideWarning() { _uiState.update { it.copy(categoryHideWarning = null) } }
+
+    /** Ocultar la categoría de Bendey junto con sus productos (aquí siguen igual). */
+    fun confirmCategoryHideWarning() {
+        _uiState.update { it.copy(categoryHideWarning = null) }
+        saveCategory(hideProducts = true)
+    }
+
+    fun saveCategory() = saveCategory(hideProducts = false)
+
+    private fun saveCategory(hideProducts: Boolean) {
         val state = _uiState.value
         val name = state.categoryForm.name.trim()
         if (name.isEmpty()) {
@@ -780,9 +868,20 @@ class ProductosViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(actionLoading = true, error = null) }
             val result = if (state.editingCategoryId == null) {
-                productsRepository.createCategory(name, state.categoryForm.description)
+                productsRepository.createCategory(name, state.categoryForm.description, state.categoryForm.showInErp == true)
             } else {
-                productsRepository.updateCategory(state.editingCategoryId, name, state.categoryForm.description)
+                val form = state.categoryForm
+                productsRepository.updateCategory(
+                    id = state.editingCategoryId,
+                    name = name,
+                    description = form.description,
+                    showInErp = form.showInErp,
+                    products = when {
+                        hideProducts -> "hide"
+                        form.canShowProducts && form.showProducts && form.showInErp == true -> "show"
+                        else -> null
+                    },
+                )
             }
             when (result) {
                 is AppResult.Success -> {
@@ -790,10 +889,17 @@ class ProductosViewModel @Inject constructor(
                     if (state.productFormOpen && state.editingCategoryId == null) {
                         updateProductForm { it.copy(categoryId = result.data.id) }
                     }
-                    _uiState.update { it.copy(actionLoading = false, categoryFormOpen = false, editingCategoryId = null, snackMessage = if (state.editingCategoryId == null) "Categoría creada" else "Categoría actualizada") }
+                    _uiState.update { it.copy(actionLoading = false, categoryFormOpen = false, editingCategoryId = null, snackMessage = when {
+                        result.data.existedInErp -> "«${result.data.name}» ya existía en Bendey: ahora también se ve aquí"
+                        state.editingCategoryId == null -> "Categoría creada"
+                        else -> "Categoría actualizada"
+                    }) }
                     loadCategories()
                 }
-                is AppResult.Error -> _uiState.update { it.copy(actionLoading = false, error = result.message) }
+                is AppResult.Error -> _uiState.update {
+                    if (result.code == "CATEGORY_HAS_VISIBLE_PRODUCTS") it.copy(actionLoading = false, categoryHideWarning = result.message)
+                    else it.copy(actionLoading = false, error = result.message)
+                }
                 AppResult.Loading -> Unit
             }
         }

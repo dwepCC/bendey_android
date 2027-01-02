@@ -29,15 +29,3 @@
 -keepclasseswithmembers class com.bendey.restaurant.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
-
-# fastexcel-reader (org.dhatim) trae aalto-xml + stax2-api, que asumen el StAX del JDK
-# (javax.xml.stream.*) — Android nunca lo incluyó, ni siquiera hay un stax-api de respaldo entre
-# las dependencias. R8 lo detecta como "missing class" al analizar el programa completo; sin esta
-# regla, el build de release falla directamente (missing_rules.txt). No es un problema de R8: si
-# el código que usa esas clases realmente se ejecuta en el importador de Excel (core/data/imports/
-# RestaurantProductExcelImporter.kt), va a fallar en runtime con NoClassDefFoundError igual con
-# minify apagado — hay que probar esa pantalla en un dispositivo real antes de confiar en que
-# funciona (importar/exportar catálogo de productos por Excel).
--dontwarn javax.xml.stream.**
--dontwarn org.codehaus.stax2.**
--dontwarn com.fasterxml.aalto.**
