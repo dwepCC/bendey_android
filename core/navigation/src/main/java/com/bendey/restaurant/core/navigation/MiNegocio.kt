@@ -65,7 +65,7 @@ enum class MiNegocioCard(
     CLIENTES(BendeyRoutes.CLIENTES, "Clientes", "Tu libreta de clientes con documento y datos de contacto.", Icons.Default.People, MiNegocioGroup.CLIENTES),
     REPARTIDORES(BendeyRoutes.REPARTIDORES, "Repartidores y entregas", "Entregas en curso y altas de repartidores y empresas de delivery.", Icons.Default.DeliveryDining, MiNegocioGroup.CLIENTES),
     SALON_Y_MESAS(BendeyRoutes.MESAS_ADMIN, "Salón y mesas", "Crea y ordena las zonas y mesas de tu local.", Icons.Default.Layers, MiNegocioGroup.SALON),
-    CONFIGURACION(BendeyRoutes.CONFIGURACION, "Configuración", "Personal y PINs, series, menú digital, caja, sucursales y más.", Icons.Default.Settings, MiNegocioGroup.CONFIGURACION),
+    CONFIGURACION(BendeyRoutes.CONFIGURACION, "Configuración", "Personal y PINs, series, menú digital, sucursales y más.", Icons.Default.Settings, MiNegocioGroup.CONFIGURACION),
     IMPRESORAS(BendeyRoutes.PRINTING_TEST, "Impresoras", "Conecta y prueba la impresora de tickets de este equipo.", Icons.Default.Print, MiNegocioGroup.CONFIGURACION),
     MI_PLAN(BendeyRoutes.SUSCRIPCION, "Mi plan", "Tu plan, comprobantes disponibles y pagos.", Icons.Default.WorkspacePremium, MiNegocioGroup.CUENTA),
     AYUDA(BendeyRoutes.AYUDA, "Ayuda", "Guías paso a paso y preguntas frecuentes.", Icons.AutoMirrored.Filled.HelpOutline, MiNegocioGroup.CUENTA),

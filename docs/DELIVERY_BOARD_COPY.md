@@ -134,7 +134,7 @@ claves, textos y valores tal cual. `deliveryBoardLogic.test.ts` falla si este do
 | `force.confirm` | Marcar entregado igual |
 | `cod.title` | Pago contra entrega |
 | `cod.switch` | Permitir pago en efectivo contra entrega |
-| `cod.help` | Tus clientes del marketplace podrán elegir pagar en efectivo al recibir. El repartidor cobra y tú lo ves en Entregas. El registro del efectivo en caja se hará en una próxima actualización; el comprobante lo sigues emitiendo tú. |
+| `cod.help` | Tus clientes del marketplace podrán elegir pagar en efectivo al recibir. El repartidor cobra y, cuando te entrega el efectivo en Entregas, se registra la venta y el dinero entra a tu caja abierta. |
 | `cod.confirm_title` | ¿Activar el pago contra entrega? |
 | `cod.confirm_text` | Desde ahora tus clientes del marketplace podrán elegir pagar en efectivo al recibir. El pedido entra directo a cocina y el repartidor cobra al entregar. |
 | `cod.confirm_action` | Activar |

@@ -943,7 +943,7 @@ class ConfiguracionViewModel @Inject constructor(
         val pin = form.pin.filter { it.isDigit() }
         when {
             form.name.isBlank() -> _uiState.update { it.copy(error = "Nombre requerido") }
-            form.email.isBlank() -> _uiState.update { it.copy(error = "Email requerido") }
+            form.email.isBlank() -> _uiState.update { it.copy(error = "Falta el correo") }
             pin.length !in 4..6 -> _uiState.update { it.copy(error = "PIN de acceso: 4 a 6 dígitos") }
             form.branchIds.isEmpty() -> _uiState.update { it.copy(error = "Selecciona al menos una sucursal") }
             else -> viewModelScope.launch {

@@ -327,7 +327,7 @@ fun StaffEditDialog(state: ConfiguracionUiState, viewModel: ConfiguracionViewMod
 private fun StaffCreateFields(state: ConfiguracionUiState, viewModel: ConfiguracionViewModel) {
     val form = state.staffCreateForm
     BendeyTextField(form.name, { v -> viewModel.updateStaffCreateForm { it.copy(name = v) } }, "Nombre")
-    BendeyTextField(form.email, { v -> viewModel.updateStaffCreateForm { it.copy(email = v) } }, "Email")
+    BendeyTextField(form.email, { v -> viewModel.updateStaffCreateForm { it.copy(email = v) } }, "Correo")
     BendeyTextField(form.phone, { v -> viewModel.updateStaffCreateForm { it.copy(phone = v) } }, "Teléfono (opcional)")
     EmployeeTypePicker(form.employeeType) { type ->
         viewModel.updateStaffCreateForm { it.copy(employeeType = type) }

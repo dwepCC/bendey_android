@@ -511,7 +511,7 @@ private fun LazyListScope.seriesGroup(
             label = LabelKey.GEO_DISTRICT.text,
         )
         BendeyTextField(state.configForm.phone, { v -> viewModel.updateConfigForm { it.copy(phone = v) } }, "Teléfono")
-        BendeyTextField(state.configForm.email, { v -> viewModel.updateConfigForm { it.copy(email = v) } }, "Email")
+        BendeyTextField(state.configForm.email, { v -> viewModel.updateConfigForm { it.copy(email = v) } }, "Correo")
     }
 }
 

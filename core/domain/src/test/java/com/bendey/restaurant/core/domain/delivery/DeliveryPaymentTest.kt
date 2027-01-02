@@ -246,8 +246,8 @@ class DeliveryPaymentTest {
         assertEquals("Pago contra entrega", DeliveryCopy.text("cod.title"))
         assertEquals("Permitir pago en efectivo contra entrega", DeliveryCopy.text("cod.switch"))
         assertEquals(
-            "Tus clientes del marketplace podrán elegir pagar en efectivo al recibir. El repartidor cobra y tú lo ves en Entregas. " +
-                "El registro del efectivo en caja se hará en una próxima actualización; el comprobante lo sigues emitiendo tú.",
+            "Tus clientes del marketplace podrán elegir pagar en efectivo al recibir. El repartidor cobra y, cuando te entrega el " +
+                "efectivo en Entregas, se registra la venta y el dinero entra a tu caja abierta.",
             DeliveryCopy.text("cod.help"),
         )
         assertEquals("Pago", DeliveryCopy.text("pos.payment_label"))

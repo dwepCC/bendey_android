@@ -253,7 +253,7 @@ object DeliveryCopy {
         "force.confirm" to "Marcar entregado igual",
         "cod.title" to "Pago contra entrega",
         "cod.switch" to "Permitir pago en efectivo contra entrega",
-        "cod.help" to "Tus clientes del marketplace podrán elegir pagar en efectivo al recibir. El repartidor cobra y tú lo ves en Entregas. El registro del efectivo en caja se hará en una próxima actualización; el comprobante lo sigues emitiendo tú.",
+        "cod.help" to "Tus clientes del marketplace podrán elegir pagar en efectivo al recibir. El repartidor cobra y, cuando te entrega el efectivo en Entregas, se registra la venta y el dinero entra a tu caja abierta.",
         "cod.confirm_title" to "¿Activar el pago contra entrega?",
         "cod.confirm_text" to "Desde ahora tus clientes del marketplace podrán elegir pagar en efectivo al recibir. El pedido entra directo a cocina y el repartidor cobra al entregar.",
         "cod.confirm_action" to "Activar",

@@ -1058,15 +1058,15 @@ private fun MiniStatChip(
         Row(
             modifier = Modifier.fillMaxHeight().padding(BendeySpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(24.dp) // tres tarjetas por fila: con 32 dp se cortaba «Cobrados»
                     .background(bg, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
             }
             Column {
                 Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
