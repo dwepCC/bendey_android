@@ -7,12 +7,10 @@ import com.bendey.restaurant.core.data.billing.CheckoutSeriesPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bendey.restaurant.core.data.feedback.CartFeedback
-import com.bendey.restaurant.core.data.printer.DocumentPrintService
 import com.bendey.restaurant.core.data.printer.ComandaPrintAlert
 import com.bendey.restaurant.core.data.printer.KitchenPrintService
 import com.bendey.restaurant.core.data.printer.comandaPrintFeedback
 import com.bendey.restaurant.core.domain.locale.LabelKey
-import com.bendey.restaurant.core.domain.print.PrintOutcome
 import com.bendey.restaurant.core.data.repository.checkoutPaymentPrecheckError
 import com.bendey.restaurant.core.data.repository.defaultPaymentMethodCode
 import com.bendey.restaurant.core.data.repository.cashSessionIdForCheckout
@@ -238,7 +236,6 @@ data class PosUiState(
     /** Ajustes → «Mostrar stock en el POS»: ícono de stock en las tarjetas de productos que controlan stock. */
     val showPosStock: Boolean = false,
     val checkoutSuccess: BillSessionResult? = null,
-    val checkoutPrintNote: String? = null,
     // "Venta por consumo": el checkbox solo aparece si la sucursal lo tiene habilitado. El
     // backend igual revalida siempre — este ViewModel no decide nada por su cuenta.
     val saleDetailEnabled: Boolean = false,
@@ -248,8 +245,6 @@ data class PosUiState(
     // core/domain/billing/ServiceChargePreview.kt).
     val serviceChargeEnabled: Boolean = false,
     val serviceChargeRate: Double = 0.0,
-    /** La impresión automática del comprobante salió bien. */
-    val receiptPrinted: Boolean = false,
     val error: String? = null,
     val snackMessage: String? = null,
     /** Pedido enviado a cocina cuya comanda no salió en papel; el mozo debe enterarse y poder reimprimir. */
@@ -398,7 +393,6 @@ class PosViewModel @Inject constructor(
     private val billingRepository: BillingRepository,
     private val checkoutSeriesPreferences: CheckoutSeriesPreferences,
     private val kitchenPrintService: KitchenPrintService,
-    private val documentPrintService: DocumentPrintService,
     val receiptActions: ReceiptActions,
     private val cartFeedback: CartFeedback,
     private val sessionStore: UserSessionStore,
@@ -1856,13 +1850,11 @@ class PosViewModel @Inject constructor(
 
             when (result) {
                 is AppResult.Success -> {
-                    val printOutcome = documentPrintService.printSaleDocument(result.data.printData)
+                    receiptActions.autoPrint(result.data.saleId, result.data.printData)
                     resetSessionState(
                         newType = PosOrderType.QUICK_SALE,
                         snack = result.data.tipWarning,
                         checkoutSuccess = result.data,
-                        checkoutPrintNote = documentPrintNote(printOutcome),
-                        receiptPrinted = printOutcome?.isPrinted == true,
                     )
                     loadPendingOrders()
                 }
@@ -1875,7 +1867,7 @@ class PosViewModel @Inject constructor(
     }
 
     fun dismissCheckoutSuccess() {
-        _uiState.update { it.copy(checkoutSuccess = null, checkoutPrintNote = null) }
+        _uiState.update { it.copy(checkoutSuccess = null) }
     }
 
     // --- Internos ---
@@ -1884,8 +1876,6 @@ class PosViewModel @Inject constructor(
         newType: PosOrderType = PosOrderType.QUICK_SALE,
         snack: String? = null,
         checkoutSuccess: BillSessionResult? = null,
-        checkoutPrintNote: String? = null,
-        receiptPrinted: Boolean? = null,
     ) {
         _uiState.update {
             PosUiState(
@@ -1909,8 +1899,6 @@ class PosViewModel @Inject constructor(
                 snackMessage = snack,
                 tipStaff = it.tipStaff,
                 checkoutSuccess = checkoutSuccess ?: it.checkoutSuccess,
-                checkoutPrintNote = checkoutPrintNote ?: it.checkoutPrintNote,
-                receiptPrinted = receiptPrinted ?: it.receiptPrinted,
                 canChargeOrders = it.canChargeOrders,
                 canAnularComanda = it.canAnularComanda,
                 canOperateCash = it.canOperateCash,
@@ -2354,6 +2342,3 @@ private fun productMatchesBarcode(productCode: String, scanned: String): Boolean
 
 /** Pausa tras la última letra del buscador antes de consultar. */
 private const val SEARCH_DEBOUNCE_MS = 300L
-
-/** Por qué no salió el comprobante tras el cobro. Null = salió o la impresión automática está apagada. */
-private fun documentPrintNote(result: PrintOutcome?): String? = result?.takeUnless { it.isPrinted }?.message

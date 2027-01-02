@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.ui.components
 
+import androidx.compose.material.icons.filled.Sync
 import com.bendey.restaurant.core.domain.pendingapproval.PendingApprovalLogic
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -69,6 +70,8 @@ fun BendeyHeaderActions(
     modifier: Modifier = Modifier,
     showSyncIndicator: Boolean = false,
     compactOnlineIndicator: Boolean = false,
+    /** Celular: «Conectando…» es pasajero, así que va como ícono y no le quita espacio al nombre. */
+    connectingAsIcon: Boolean = false,
     onNotificationsClick: (() -> Unit)? = null,
     onOpenProfile: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -90,7 +93,14 @@ fun BendeyHeaderActions(
         if (leadingContent != null) {
             Box(modifier = Modifier.weight(1f, fill = false)) { leadingContent() }
         }
-        if (showSyncIndicator) {
+        if (showSyncIndicator && connectingAsIcon && state.connection == BendeyConnectionStatus.CONNECTING) {
+            Icon(
+                Icons.Default.Sync,
+                contentDescription = connectionStatusLabel(state.connection),
+                tint = BendeyColors.Warning,
+                modifier = Modifier.padding(start = BendeySpacing.xxs).size(18.dp),
+            )
+        } else if (showSyncIndicator) {
             BendeyHeaderSyncIndicator(
                 status = state.connection,
                 compact = compactOnlineIndicator,
@@ -235,6 +245,8 @@ private fun BendeyHeaderUserMenu(
                 modifier = Modifier
                     .size(BendeySpacing.touchTarget)
                     .scale(avatarScale)
+                    // Se toca en 48 dp, pero el círculo se ve del tamaño de los otros botones.
+                    .padding(6.dp)
                     .clip(CircleShape)
                     .background(BendeyColors.OnPrimary.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,

@@ -78,12 +78,12 @@ internal fun ReceiptMainActions(
         Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.s8)) {
             BendeyOutlinedButton(
                 text = when {
-                    state.running == ReceiptTask.PRINT -> "Imprimiendo…"
+                    state.printing -> "Imprimiendo…"
                     state.printed -> "Reimprimir"
                     else -> "Imprimir"
                 },
                 onClick = { if (state.hasPrinter) onPrint() else askPrinter = true },
-                enabled = enabled,
+                enabled = enabled && !state.printing,
                 icon = Icons.Default.Print,
                 modifier = Modifier.weight(1f),
             )

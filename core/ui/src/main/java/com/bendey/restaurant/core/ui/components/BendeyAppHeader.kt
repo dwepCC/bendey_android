@@ -1,7 +1,7 @@
 package com.bendey.restaurant.core.ui.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
@@ -39,7 +38,7 @@ data class BendeyAppHeaderState(
     val isAdmin: Boolean = false,
 )
 
-/** Header global móvil (Compact*) — sin cambios visuales respecto a producción. */
+/** Header global móvil (Compact*): menú, nombre del restaurante y acciones. */
 @Composable
 fun BendeyAppHeader(
     state: BendeyAppHeaderState,
@@ -75,26 +74,28 @@ fun BendeyAppHeader(
         } else {
             Spacer(Modifier.size(BendeySpacing.touchTarget))
         }
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = BendeySpacing.xxs),
-            contentAlignment = Alignment.Center,
+                .padding(end = BendeySpacing.xxs),
         ) {
-            Text(
-                text = state.restaurantName.ifBlank { "Bendey Resto" },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = BendeyColors.OnPrimary,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // Sin espacio para leerlo (p. ej. «Sin conexión» a la vista) es mejor no mostrar dos letras sueltas.
+            if (maxWidth >= 48.dp) {
+                Text(
+                    text = state.restaurantName.ifBlank { "Bendey Resto" },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = BendeyColors.OnPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         BendeyHeaderActions(
             state = state,
             // En móvil el indicador solo aparece cuando algo anda mal (Sin conexión / Conectando).
             showSyncIndicator = state.connection != BendeyConnectionStatus.ONLINE,
+            connectingAsIcon = true,
             onNotificationsClick = onNotificationsClick,
             onOpenProfile = onOpenProfile,
             onLogout = onLogout,

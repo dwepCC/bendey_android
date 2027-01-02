@@ -521,7 +521,6 @@ private fun MainShell(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             dashboardGraph(
-                onOpenTutorials = goToTutoriales,
                 onOpenMesas = {
                     if (canAccessRoute(BendeyRoutes.MESAS, permissions.permissions, permissions.employeeType)) {
                         mainNavController.navigateToBottomBarDestination(BendeyRoutes.MESAS)

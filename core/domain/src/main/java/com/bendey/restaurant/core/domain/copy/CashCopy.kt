@@ -11,6 +11,10 @@ object CashCopy {
     const val CHIP_OPEN = "Caja abierta"
     const val CHIP_CLOSED = "Caja cerrada"
     const val CHIP_CLOSED_ACTION = "Abrir"
+
+    /** Solo en celular, donde la barra es angosta: el detalle sale al tocarlo. */
+    const val CHIP_OPEN_PHONE = "Caja"
+    const val CHIP_CLOSED_PHONE = "Abrir caja"
     const val CHIP_UNKNOWN = "Caja…"
     const val CHIP_UNKNOWN_HINT = "No pudimos leer el estado de la caja. Toca para reintentar."
 

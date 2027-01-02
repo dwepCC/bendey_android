@@ -10,12 +10,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bendey.restaurant.core.data.feedback.CartFeedback
-import com.bendey.restaurant.core.data.printer.DocumentPrintService
 import com.bendey.restaurant.core.data.printer.ComandaPrintAlert
 import com.bendey.restaurant.core.data.printer.KitchenPrintService
 import com.bendey.restaurant.core.data.printer.comandaPrintFeedback
 import com.bendey.restaurant.core.domain.locale.LabelKey
-import com.bendey.restaurant.core.domain.print.PrintOutcome
 import com.bendey.restaurant.core.data.repository.checkoutPaymentPrecheckError
 import com.bendey.restaurant.core.data.repository.defaultPaymentMethodCode
 import com.bendey.restaurant.core.data.repository.cashSessionIdForCheckout
@@ -170,7 +168,6 @@ data class MesaUiState(
     val showPosStock: Boolean = false,
     val checkoutSuccess: BillSessionResult? = null,
     val checkoutSessionClosed: Boolean = true,
-    val checkoutPrintNote: String? = null,
     val selectedComandaIds: List<Int> = emptyList(),
     /** Dividir por unidades: cuántas unidades cobrar de cada línea elegida (sin entrada = la línea completa). */
     val billQuantities: Map<Int, Int> = emptyMap(),
@@ -184,8 +181,6 @@ data class MesaUiState(
     // core/domain/billing/ServiceChargePreview.kt).
     val serviceChargeEnabled: Boolean = false,
     val serviceChargeRate: Double = 0.0,
-    /** La impresión automática del comprobante salió bien. */
-    val receiptPrinted: Boolean = false,
     val reprintingOrderId: Int? = null,
     val reprintingAll: Boolean = false,
     val closingMesa: Boolean = false,
@@ -312,7 +307,6 @@ class MesaViewModel @Inject constructor(
     private val billingRepository: BillingRepository,
     private val checkoutSeriesPreferences: CheckoutSeriesPreferences,
     private val kitchenPrintService: KitchenPrintService,
-    private val documentPrintService: DocumentPrintService,
     val receiptActions: ReceiptActions,
     private val cartFeedback: CartFeedback,
     private val sessionStore: UserSessionStore,
@@ -1583,15 +1577,13 @@ class MesaViewModel @Inject constructor(
             ) {
                 is AppResult.Success -> {
                     loadSession()
-                    val printOutcome = documentPrintService.printSaleDocument(result.data.printData)
+                    receiptActions.autoPrint(result.data.saleId, result.data.printData)
                     _uiState.update {
                         it.copy(
                             checkoutSubmitting = false,
                             checkoutOpen = false,
                             checkoutSuccess = result.data,
                             checkoutSessionClosed = closeSession,
-                            checkoutPrintNote = documentPrintNote(printOutcome),
-                            receiptPrinted = printOutcome?.isPrinted == true,
                             cart = emptyList(),
                             splitBillEnabled = false,
                             selectedComandaIds = emptyList(),
@@ -1631,7 +1623,6 @@ class MesaViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 checkoutSuccess = null,
-                checkoutPrintNote = null,
             )
         }
     }
@@ -1921,6 +1912,3 @@ class MesaViewModel @Inject constructor(
         const val SEARCH_DEBOUNCE_MS = 300L
     }
 }
-
-/** Por qué no salió el comprobante tras el cobro. Null = salió o la impresión automática está apagada. */
-private fun documentPrintNote(result: PrintOutcome?): String? = result?.takeUnless { it.isPrinted }?.message

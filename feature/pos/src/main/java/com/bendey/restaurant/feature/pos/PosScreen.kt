@@ -558,8 +558,6 @@ fun PosScreen(
             total = sale.total,
             firstSale = sale.firstSale,
             actions = viewModel.receiptActions,
-            printed = state.receiptPrinted,
-            printNote = state.checkoutPrintNote,
             onConfigurePrinter = onConfigurePrinter,
             onDismiss = viewModel::dismissCheckoutSuccess,
         )

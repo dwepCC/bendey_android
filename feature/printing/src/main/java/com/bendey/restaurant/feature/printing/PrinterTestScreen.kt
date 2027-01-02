@@ -1,10 +1,7 @@
 package com.bendey.restaurant.feature.printing
 
 import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,11 +21,9 @@ import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -73,17 +68,6 @@ private val COMBO_DISPLAY_OPTIONS = listOf(
     Triple(ComandaComboDisplay.PRODUCTS, "Solo productos", "Solo los platos a preparar, sin el nombre del combo. Los iguales van juntos."),
 )
 
-/** Ya se pidió el permiso de Bluetooth en este arranque: si lo negó, no se insiste en cada entrada. */
-private var btPermissionAskedThisRun = false
-
-/** Hasta Android 11 el sistema exige ubicación para ver las impresoras; desde el 12, los permisos propios. */
-private val BT_PERMISSIONS: Array<String> =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
-    } else {
-        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
-    }
-
 /** Impresoras de este equipo: un inicio con el estado de cada ticket y una pantalla corta por tarea. */
 @Composable
 fun PrinterTestScreen(
@@ -95,7 +79,7 @@ fun PrinterTestScreen(
     val goBack = { if (!viewModel.back()) onBack() }
     BackHandler(enabled = state.page != PrinterPage.Home) { goBack() }
     // Al volver de los ajustes del equipo puede haber una impresora recién emparejada.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshPairedDevices() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshBluetooth() }
 
     Column(modifier = modifier.fillMaxSize().bendeySafeDrawingPadding()) {
         BendeyScreenToolbar(title = pageTitle(state), onBack = goBack)
@@ -482,13 +466,13 @@ private fun ColumnScope.ConnectionForm(allowMain: Boolean, state: PrinterTestUiS
             )
             BendeySettingsDivider()
             when (draft.connectionType) {
-                PrinterConnectionType.BLUETOOTH -> BluetoothList(draft, state, viewModel)
+                PrinterConnectionType.BLUETOOTH -> BluetoothPrinterPicker(draft, state, viewModel)
                 PrinterConnectionType.TCP -> NetworkFields(draft, viewModel)
             }
         }
         if (draft.connectionType == PrinterConnectionType.BLUETOOTH) {
             Text(
-                "Si cierras la aplicación o apagas la impresora, vuelve aquí y toca «Guardar y probar» para conectarla otra vez.",
+                "La aplicación se conecta sola al imprimir. Deja la impresora encendida y cerca de este equipo.",
                 style = MaterialTheme.typography.bodySmall,
                 color = BendeyColors.OnSurfaceVariant,
                 modifier = Modifier.padding(horizontal = BendeySpacing.s4),
@@ -513,43 +497,6 @@ private fun ColumnScope.ConnectionForm(allowMain: Boolean, state: PrinterTestUiS
             )
         }
     }
-}
-
-@Composable
-private fun BluetoothList(draft: PrinterConnectionDraft, state: PrinterTestUiState, viewModel: PrinterTestViewModel) {
-    val context = LocalContext.current
-    val granted = { BT_PERMISSIONS.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED } }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        viewModel.refreshPairedDevices()
-    }
-    LaunchedEffect(Unit) {
-        if (!granted() && !btPermissionAskedThisRun) {
-            btPermissionAskedThisRun = true
-            permissionLauncher.launch(BT_PERMISSIONS)
-        }
-    }
-    if (!granted()) {
-        BendeySettingsRow(
-            title = "Permitir Bluetooth",
-            subtitle = "Hace falta para ver y usar tus impresoras.",
-            onClick = { permissionLauncher.launch(BT_PERMISSIONS) },
-        )
-        return
-    }
-    state.pairedDevices.forEach { device ->
-        BendeySettingsOptionRow(
-            title = device.name,
-            subtitle = device.address,
-            selected = draft.bluetoothAddress == device.address,
-            onSelect = { viewModel.editDraft { it.copy(bluetoothAddress = device.address) } },
-        )
-        BendeySettingsDivider()
-    }
-    BendeySettingsRow(
-        title = if (state.pairedDevices.isEmpty()) "No hay impresoras emparejadas" else "¿No está en la lista?",
-        subtitle = "Enciende la impresora y emparéjala en el Bluetooth del equipo. Toca para abrirlo.",
-        onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } },
-    )
 }
 
 @Composable

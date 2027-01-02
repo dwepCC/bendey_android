@@ -73,10 +73,8 @@ fun ReceiptPrintModal(
     actions: ReceiptActions,
     onConfigurePrinter: () -> Unit,
     onDismiss: () -> Unit,
-    /** La impresión automática ya lo sacó en papel. */
+    /** Ya salió en papel antes (Ventas): el botón dice «Reimprimir». */
     printed: Boolean = false,
-    /** Por qué no salió la impresión automática, si se intentó. */
-    printNote: String? = null,
     /**
      * R6: SOLO los flujos de cobro lo pasan, con el `first_sale` de la respuesta. El default (false)
      * es el de la reimpresión desde Ventas: nunca muestra la banda ni la hoja "Lo que sigue".
@@ -88,7 +86,7 @@ fun ReceiptPrintModal(
 ) {
     if (!open) return
 
-    LaunchedEffect(saleId, saleNumber) { actions.open(saleId, printData, printed, printNote) }
+    LaunchedEffect(saleId, saleNumber) { actions.open(saleId, printData, printed) }
     // Cerrar la ventana corta el envío: WhatsApp no debe abrirse solo encima de la venta siguiente.
     DisposableEffect(saleId) { onDispose { actions.close() } }
     val shared by actions.state.collectAsState()

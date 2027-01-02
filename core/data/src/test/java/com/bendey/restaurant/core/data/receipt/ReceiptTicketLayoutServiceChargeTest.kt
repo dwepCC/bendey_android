@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.data.receipt
 
+import com.bendey.restaurant.core.data.printer.toInput
 import com.bendey.restaurant.core.domain.billing.SalePrintData
 import com.bendey.restaurant.core.domain.billing.SalePrintLine
 import com.bendey.restaurant.core.domain.billing.SalePrintPayment
@@ -74,5 +75,38 @@ class ReceiptTicketLayoutServiceChargeTest {
         val lines = ReceiptTicketLayout.build(data, money).map { it.text }
         assertTrue(lines.any { it.contains("RC 5%") && it.contains(money.format(5.0)) })
         assertFalse(lines.any { it.contains("Recargo Consumo") })
+    }
+
+    /** Venta real NV001-00000324: 55 con 12 de descuento. El PDF mostraba 11.73, 9.38… y nunca decía «Descuento». */
+    @Test
+    fun `muestra precios normales y el descuento entero`() {
+        val data = boleta(total = 43.0).copy(
+            items = listOf(
+                SalePrintLine("Frappuccino", 1.0, 15.0, 11.727273, discount = 3.272727),
+                SalePrintLine("Dulce de Leche", 1.0, 12.0, 9.381818, discount = 2.618182),
+                SalePrintLine("Paneton", 1.0, 4.0, 3.127273, discount = 0.872727),
+                SalePrintLine("Affogato", 2.0, 12.0, 18.763636, discount = 5.236364),
+            ),
+        )
+        val lines = ReceiptTicketLayout.build(data, money)
+        listOf(15.0, 12.0, 4.0, 24.0).forEach { precio -> assertTrue(lines.any { it.trailing == money.format(precio) }) }
+        assertTrue(lines.any { it.text == "Importe: ${money.format(55.0)}" })
+        assertTrue(lines.any { it.text == "Descuento: -${money.format(12.0)}" })
+        val impreso = data.toInput(null).items
+        org.junit.Assert.assertEquals(55.0, impreso.sumOf { it.total }, 0.001)
+        org.junit.Assert.assertEquals(12.0, impreso.sumOf { it.discount }, 0.001)
+    }
+
+    /** Precio sin IGV: 100 + 18 % con 11.80 menos. El descuento se guarda sin impuesto (10) y se muestra con él. */
+    @Test
+    fun `lleva el descuento a precio con impuesto`() {
+        val line = SalePrintLine("Menu", 1.0, 100.0, 106.2, discount = 10.0)
+        org.junit.Assert.assertEquals(11.8, line.discountPaid, 0.001)
+        org.junit.Assert.assertEquals(118.0, line.totalBeforeDiscount, 0.001)
+    }
+
+    @Test
+    fun `sin descuento no agrega lineas`() {
+        assertFalse(ReceiptTicketLayout.build(boleta(), money).any { it.text.startsWith("Importe") || it.text.startsWith("Descuento") })
     }
 }

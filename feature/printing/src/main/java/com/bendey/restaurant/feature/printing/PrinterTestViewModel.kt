@@ -1,5 +1,8 @@
 package com.bendey.restaurant.feature.printing
 
+import kotlinx.coroutines.Job
+import com.bendey.restaurant.platform.printing.transport.BluetoothState
+import com.bendey.restaurant.platform.printing.transport.BluetoothPrinters
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bendey.restaurant.core.data.kitchen.areaTicketLabel
@@ -35,7 +38,6 @@ import com.bendey.restaurant.platform.printing.escpos.PrecuentaItem
 import com.bendey.restaurant.platform.printing.escpos.PrecuentaPrintInput
 import com.bendey.restaurant.platform.printing.transport.BluetoothDeviceInfo
 import com.bendey.restaurant.platform.printing.transport.PrintResult
-import com.bendey.restaurant.platform.printing.transport.PrinterConnectionType
 import com.bendey.restaurant.platform.printing.transport.PrinterRepository
 import com.bendey.restaurant.platform.printing.transport.PrinterTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -62,7 +64,16 @@ data class PrinterTestUiState(
     val areas: List<PreparationAreaItem> = emptyList(),
     val areasLoading: Boolean = true,
     val areasFailed: Boolean = false,
+    val bluetooth: BluetoothState = BluetoothState.NO_PERMISSION,
     val pairedDevices: List<BluetoothDeviceInfo> = emptyList(),
+    /** Dirección → si su última impresión salió. */
+    val lastPrint: Map<String, Boolean> = emptyMap(),
+    val searchingPrinters: Boolean = false,
+    /** Ya se buscó al menos una vez en esta pantalla. */
+    val searchedPrinters: Boolean = false,
+    val foundPrinters: List<BluetoothDeviceInfo> = emptyList(),
+    /** Dirección de la impresora que se está vinculando. */
+    val pairing: String? = null,
     val discoveredServers: List<DiscoveredPrintServer> = emptyList(),
     val scanning: Boolean = false,
     /** IP escrita a mano para la computadora; se guarda con el botón. */
@@ -83,6 +94,7 @@ data class PrinterTestUiState(
 @HiltViewModel
 class PrinterTestViewModel @Inject constructor(
     private val printerRepository: PrinterRepository,
+    private val bluetoothPrinters: BluetoothPrinters,
     private val printerPreferencesStore: PrinterPreferencesStore,
     private val preparationAreasRepository: PreparationAreasRepository,
     private val printServerDiscovery: PrintServerDiscovery,
@@ -106,15 +118,23 @@ class PrinterTestViewModel @Inject constructor(
             }
         }
         loadAreas()
-        refreshPairedDevices()
+        refreshBluetooth()
+        viewModelScope.launch { bluetoothPrinters.changes().collect { refreshBluetooth() } }
+        viewModelScope.launch {
+            bluetoothPrinters.lastResult.collect { results -> _uiState.update { it.copy(lastPrint = results) } }
+        }
     }
 
     // ── Navegación ──────────────────────────────────────────────────────────────
 
     fun open(page: PrinterPage) {
+        searchJob?.cancel()
         _uiState.update { state ->
             val draft = draftFor(page, state.settings)
-            state.copy(page = page, draft = draft, savedDraft = draft, message = null, confirmDiscard = false)
+            state.copy(
+                page = page, draft = draft, savedDraft = draft, message = null, confirmDiscard = false,
+                searchingPrinters = false, searchedPrinters = false, foundPrinters = emptyList(),
+            )
         }
     }
 
@@ -163,10 +183,59 @@ class PrinterTestViewModel @Inject constructor(
         _uiState.update { it.copy(draft = it.draft?.let(transform), message = null) }
     }
 
-    fun refreshPairedDevices() {
+    fun refreshBluetooth() {
         viewModelScope.launch {
-            val devices = printerRepository.getPairedDevices()
-            _uiState.update { it.copy(pairedDevices = devices) }
+            val status = bluetoothPrinters.state()
+            val devices = bluetoothPrinters.pairedDevices()
+            _uiState.update { state ->
+                state.copy(
+                    bluetooth = status,
+                    pairedDevices = devices,
+                    foundPrinters = state.foundPrinters.filter { found -> devices.none { it.address == found.address } },
+                )
+            }
+        }
+    }
+
+    private var searchJob: Job? = null
+
+    /** Busca impresoras cerca que todavía no están vinculadas a este equipo. */
+    fun searchPrinters() {
+        searchJob?.cancel()
+        _uiState.update { it.copy(searchingPrinters = true, searchedPrinters = true, foundPrinters = emptyList(), message = null) }
+        searchJob = viewModelScope.launch {
+            bluetoothPrinters.search().collect { device ->
+                if (!device.maybePrinter) return@collect
+                _uiState.update { state ->
+                    state.copy(foundPrinters = state.foundPrinters.filterNot { it.address == device.address } + device)
+                }
+            }
+            _uiState.update { it.copy(searchingPrinters = false) }
+        }
+    }
+
+    /** Vincula la impresora y la deja elegida; falta guardarla y probarla. */
+    fun pairPrinter(device: BluetoothDeviceInfo) {
+        if (_uiState.value.pairing != null) return
+        searchJob?.cancel()
+        _uiState.update { it.copy(pairing = device.address, searchingPrinters = false, message = null) }
+        viewModelScope.launch {
+            val paired = bluetoothPrinters.pair(device.address)
+            _uiState.update {
+                it.copy(
+                    pairing = null,
+                    // Ya la encontró: la búsqueda vuelve a quedar plegada.
+                    searchedPrinters = it.searchedPrinters && !paired,
+                    foundPrinters = if (paired) emptyList() else it.foundPrinters,
+                    draft = if (paired) it.draft?.copy(bluetoothAddress = device.address) else it.draft,
+                    message = if (paired) {
+                        PrinterMessage("${device.name} ya está vinculada. Toca «Guardar y probar».")
+                    } else {
+                        PrinterMessage("No se pudo vincular. Revisa el código y que la impresora esté encendida.", isError = true)
+                    },
+                )
+            }
+            refreshBluetooth()
         }
     }
 
@@ -191,7 +260,7 @@ class PrinterTestViewModel @Inject constructor(
             if (!andTest) return@runBusy PrinterMessage("Guardado.")
             when (val error = printSampleFor(page)) {
                 null -> PrinterMessage("Guardado. Revisa que haya salido la prueba.")
-                else -> PrinterMessage("Se guardó, pero no imprimió. $error", isError = true)
+                else -> PrinterMessage("Se guardó. $error", isError = true)
             }
         }
     }
@@ -323,11 +392,6 @@ class PrinterTestViewModel @Inject constructor(
             ?: settings.targetFor(PrinterSlot.COMANDAS)
             ?: return "Primero elige la impresora principal, en Comandas."
 
-        // La impresora Bluetooth solo imprime si está conectada: la prueba la conecta.
-        if (target.type == PrinterConnectionType.BLUETOOTH) {
-            val connection = printerRepository.connectBluetooth(target.bluetoothAddress.orEmpty())
-            if (connection is PrintResult.Error) return connection.toPrintOutcome().message
-        }
         val result = when (slot) {
             PrinterSlot.COMANDAS -> printerRepository.printComanda(target, comandaSample(settings, areaKey))
             PrinterSlot.PRECUENTA -> printerRepository.printPrecuenta(target, PRECUENTA_SAMPLE)

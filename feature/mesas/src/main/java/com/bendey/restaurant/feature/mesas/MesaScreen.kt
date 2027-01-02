@@ -455,8 +455,6 @@ fun MesaScreen(
             total = sale.total,
             firstSale = sale.firstSale,
             actions = viewModel.receiptActions,
-            printed = state.receiptPrinted,
-            printNote = state.checkoutPrintNote,
             onConfigurePrinter = onConfigurePrinter,
             onDismiss = {
                 val closesSession = state.checkoutSessionClosed

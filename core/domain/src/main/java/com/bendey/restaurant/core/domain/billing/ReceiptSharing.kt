@@ -19,7 +19,7 @@ enum class WhatsAppApp(val label: String, val packageName: String) {
     BUSINESS("WhatsApp Business", "com.whatsapp.w4b"),
 }
 
-enum class ReceiptTask { PRINT, LINK, PDF }
+enum class ReceiptTask { LINK, PDF }
 
 data class ReceiptNotice(val text: String, val isError: Boolean)
 
@@ -29,6 +29,8 @@ data class ReceiptActionsState(
     val hasPrinter: Boolean = false,
     /** Ya salió en papel al menos una vez: el botón dice «Reimprimir». */
     val printed: Boolean = false,
+    /** El ticket está saliendo; mientras tanto se puede ver, enviar o cerrar. */
+    val printing: Boolean = false,
     val whatsApps: List<WhatsAppApp> = emptyList(),
     val running: ReceiptTask? = null,
     val notice: ReceiptNotice? = null,
@@ -38,8 +40,14 @@ data class ReceiptActionsState(
 interface ReceiptActions {
     val state: StateFlow<ReceiptActionsState>
 
-    /** Prepara la ventana para una venta. [printNote]: por qué no salió la impresión automática. */
-    fun open(saleId: Int, printData: SalePrintData?, printed: Boolean = false, printNote: String? = null)
+    /** Prepara la ventana para una venta. Si su impresión automática ya empezó, conserva cómo va. */
+    fun open(saleId: Int, printData: SalePrintData?, printed: Boolean = false)
+
+    /**
+     * Impresión automática de una venta recién cobrada, si está activada. Corre por detrás: el cobro no
+     * espera a la impresora. Si falla, lo dice la ventana o, si ya se cerró, un aviso breve.
+     */
+    fun autoPrint(saleId: Int, printData: SalePrintData?)
     fun print()
 
     /** El PDF para verlo en pantalla, o null si no se pudo crear. */

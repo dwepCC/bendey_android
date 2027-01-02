@@ -7,6 +7,7 @@ data class DocumentPrintLine(
     val description: String,
     val quantity: Double,
     val unitPrice: Double,
+    /** A precio normal; el descuento va aparte, en los totales. */
     val total: Double,
     /**
      * Presentación y extras elegidos, ya formateados. El nombre comercial vive acá y no en
@@ -112,10 +113,13 @@ object DocumentLayoutBuilder {
 
         b.divider(cols)
         b.align(EscPosAlign.RIGHT)
+        val descuentoTotal = input.items.sumOf { it.discount }
+        if (descuentoTotal > 0.009) {
+            b.line("Importe: ${money(input.items.sumOf { it.total })}")
+            b.line("Descuento: -${money(descuentoTotal)}")
+        }
         input.totalRows.forEach { b.line("${it.label}: ${money(it.amount)}") }
         if (input.totalRows.isEmpty() && input.taxAmount > 0) b.line("${LabelKey.TAX_NAME.text}: ${money(input.taxAmount)}")
-        val descuentoTotal = input.items.sumOf { it.discount }
-        if (descuentoTotal > 0.009) b.line("Descuento: -${money(descuentoTotal)}")
         b.bold(true)
         b.line("TOTAL: ${money(input.total)}")
         b.bold(false)
@@ -192,10 +196,8 @@ object DocumentLayoutBuilder {
         val firstLeft = "${qty}x ${descWrapped.firstOrNull().orEmpty()}".padEnd(leftCols)
         b.line("$firstLeft $totalStr")
         descWrapped.drop(1).forEach { w -> b.line("   $w") }
-        // Debajo del producto, qué se llevó de verdad, y el descuento que se le hizo.
-        val detalle = item.detailLines.toMutableList()
-        if (item.discount > 0.009) detalle.add("Dscto: -${money(item.discount)}")
-        detalle.forEach { linea ->
+        // Debajo del producto, qué se llevó de verdad.
+        item.detailLines.forEach { linea ->
             EscPosTextUtils.wrapText(linea, maxOf(8, leftCols - 3)).forEach { w -> b.line("   $w") }
         }
     }

@@ -31,16 +31,7 @@ sealed class PrintResult {
 
 interface PrinterTransport {
     suspend fun print(payload: ByteArray, target: PrinterTarget): PrintResult
-    suspend fun isBluetoothEnabled(): Boolean
-    suspend fun getPairedDevices(): List<BluetoothDeviceInfo>
-    suspend fun connectBluetooth(address: String): PrintResult
-    suspend fun disconnectBluetooth()
 }
-
-data class BluetoothDeviceInfo(
-    val name: String,
-    val address: String,
-)
 
 interface PrinterRepository {
     suspend fun printComanda(target: PrinterTarget, input: ComandaPrintInput): PrintResult
@@ -49,8 +40,6 @@ interface PrinterRepository {
     suspend fun printTestPage(target: PrinterTarget, label: String): PrintResult
     /** Impresión de bytes ESC/POS ya construidos (p. ej. reporte/arqueo de texto libre). */
     suspend fun printRaw(payload: ByteArray, target: PrinterTarget): PrintResult
-    suspend fun getPairedDevices(): List<BluetoothDeviceInfo>
-    suspend fun connectBluetooth(address: String): PrintResult
 }
 
 class PrinterRepositoryImpl(
@@ -111,10 +100,4 @@ class PrinterRepositoryImpl(
         }
         return transport.print(payload, target)
     }
-
-    override suspend fun getPairedDevices(): List<BluetoothDeviceInfo> =
-        transport.getPairedDevices()
-
-    override suspend fun connectBluetooth(address: String): PrintResult =
-        transport.connectBluetooth(address)
 }

@@ -164,11 +164,11 @@ internal fun SalePrintData.toInput(logoRaster: ByteArray?, openCashDrawer: Boole
             description = it.description,
             quantity = it.quantity,
             unitPrice = it.unitPrice,
-            total = it.total,
+            total = it.totalBeforeDiscount,
             detailLines = ReceiptModifierLines.of(it.modifiersJson) { monto ->
                 "${com.bendey.restaurant.core.domain.locale.Money.documentSymbol(currency)} ${"%.2f".format(monto)}"
             },
-            discount = it.discount,
+            discount = it.discountPaid,
         )
     },
     subtotal = subtotal,

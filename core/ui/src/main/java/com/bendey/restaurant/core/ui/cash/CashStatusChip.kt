@@ -48,7 +48,7 @@ import java.text.NumberFormat
 
 /**
  * Chip de estado de caja para la barra superior (R9). Abierta: verde con "desde - vendido"; cerrada:
- * naranja "Abrir"; lectura fallida: gris "Caja..." (NO es "cerrada"). Para el mozo no se dibuja.
+ * naranja "Abrir"; en celular solo "Caja" o "Abrir caja", para no dejar la barra sin espacio; lectura fallida: gris "Caja..." (NO es "cerrada"). Para el mozo no se dibuja.
  * Los textos son los de Tauri (`cashCopy.ts`). Nunca depende solo del color: siempre lleva texto.
  */
 @Composable
@@ -60,8 +60,10 @@ fun CashStatusChip(
     modifier: Modifier = Modifier,
 ) {
     if (chip == CashChipState.Hidden) return
+    val screenWidth = LocalConfiguration.current.screenWidthDp
     val dot: Color
     val label: String
+    val shortLabel: String
     when (chip) {
         is CashChipState.Open -> {
             val since = formatCashSince(chip.sinceIso)
@@ -73,21 +75,23 @@ fun CashStatusChip(
                 since != null -> "${CashCopy.CHIP_OPEN} · desde $since"
                 else -> CashCopy.CHIP_OPEN
             }
+            shortLabel = if (screenWidth < 600 || since == null) CashCopy.CHIP_OPEN_PHONE else "${CashCopy.CHIP_OPEN} · desde $since"
         }
         CashChipState.Closed -> {
             dot = BendeyColors.Warning
             label = "${CashCopy.CHIP_CLOSED} — ${CashCopy.CHIP_CLOSED_ACTION}"
+            shortLabel = if (screenWidth < 600) CashCopy.CHIP_CLOSED_PHONE else label
         }
         else -> {
             dot = BendeyColors.NavInactive
             label = CashCopy.CHIP_UNKNOWN
+            shortLabel = label
         }
     }
     val description = if (chip == CashChipState.Unknown) CashCopy.CHIP_UNKNOWN_HINT else label
     Row(
         modifier = modifier
-            // En tablet cabe la etiqueta completa: con 220 dp salía «Caja abierta · desde 21:12 · Vendi…».
-            .widthIn(max = if (LocalConfiguration.current.screenWidthDp >= 840) 380.dp else 220.dp)
+            .widthIn(max = if (screenWidth >= 840) 380.dp else 220.dp)
             .defaultMinSize(minHeight = 36.dp)
             .clip(BendeyShapeTokens.sm)
             .background(Color.White.copy(alpha = 0.12f))
@@ -102,7 +106,8 @@ fun CashStatusChip(
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
         Text(
-            text = label,
+            // La etiqueta completa solo cabe en tablet; el lector de pantalla siempre la dice entera.
+            text = if (screenWidth >= 840) label else shortLabel,
             style = MaterialTheme.typography.labelMedium,
             color = BendeyColors.OnPrimary,
             maxLines = 1,

@@ -211,7 +211,21 @@ data class SalePrintLine(
     val subtotal: Double = 0.0,
     /** Presentación y extras elegidos; el nombre comercial vive acá, no en [description]. */
     val modifiersJson: String? = null,
-)
+) {
+    /**
+     * Lo que el cliente dejó de pagar en la línea, CON impuesto. [discount] viene en la base de [unitPrice],
+     * que puede no incluir el impuesto: se lleva a la misma escala que [total].
+     */
+    val discountPaid: Double
+        get() {
+            if (discount <= 0) return 0.0
+            val net = unitPrice * quantity - discount
+            return if (net > 0.005 && total > 0) discount * total / net else discount
+        }
+
+    /** La línea a su precio normal, antes del descuento. */
+    val totalBeforeDiscount: Double get() = total + discountPaid
+}
 
 data class SalePrintPayment(
     val method: String,

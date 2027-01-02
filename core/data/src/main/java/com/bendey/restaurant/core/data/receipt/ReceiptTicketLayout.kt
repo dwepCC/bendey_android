@@ -92,7 +92,7 @@ internal object ReceiptTicketLayout {
         divider()
 
         data.items.forEach { item ->
-            appendItemLines(item.quantity, item.description, item.total, money).forEach { lines += it }
+            appendItemLines(item.quantity, item.description, item.totalBeforeDiscount, money).forEach { lines += it }
             // Lo mismo que el ticket impreso: presentación, extras y productos del combo.
             ReceiptModifierLines.of(item.modifiersJson) { money.format(it) }.forEach { detail ->
                 EscPosTextUtils.wrapText(detail, cols - 3).forEach { left("   $it") }
@@ -100,6 +100,12 @@ internal object ReceiptTicketLayout {
         }
 
         divider()
+        // El descuento del cobro se reparte entre las líneas al guardar; al cliente se le muestra entero.
+        val discount = data.items.sumOf { it.discountPaid }
+        if (discount > 0.009) {
+            right("Importe: ${money.format(data.items.sumOf { it.totalBeforeDiscount })}")
+            right("Descuento: -${money.format(discount)}")
+        }
         // Cada base por separado (Perú: gravada, exonerada, inafecta, exportación; Ecuador: tarifa por tarifa,
         // como el RIDE) y el impuesto. Sin desglose del backend (versión vieja), solo el impuesto, como antes.
         if (data.affectationTotals.isEmpty()) {
