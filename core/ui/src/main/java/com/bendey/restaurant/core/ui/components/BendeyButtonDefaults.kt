@@ -1,5 +1,7 @@
 package com.bendey.restaurant.core.ui.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.contentColorFor
@@ -19,6 +21,9 @@ import androidx.compose.ui.graphics.Color
  * defecto) para contenedor, contenido y borde en los seis — "deshabilitado" ahora se ve igual
  * sin importar qué variante de botón sea.
  */
+/** Con icono el margen lateral baja de 24 a 12: el botón no crece. */
+internal val ButtonIconPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+
 object BendeyButtonDefaults {
     const val DisabledContainerAlpha = 0.38f
     const val DisabledContentAlpha = 0.38f

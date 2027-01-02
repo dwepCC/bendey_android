@@ -1,5 +1,10 @@
 package com.bendey.restaurant.feature.mesas
 
+import com.bendey.restaurant.core.domain.billing.checkoutContactIsValid
+import com.bendey.restaurant.core.domain.billing.filterRestaurantCheckoutSeries
+import com.bendey.restaurant.core.domain.billing.preferSeries
+import com.bendey.restaurant.core.domain.billing.openingSeries
+import com.bendey.restaurant.core.data.billing.CheckoutSeriesPreferences
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -310,6 +315,7 @@ class MesaViewModel @Inject constructor(
     private val mesasRepository: MesasRepository,
     private val posRepository: PosRepository,
     private val billingRepository: BillingRepository,
+    private val checkoutSeriesPreferences: CheckoutSeriesPreferences,
     private val kitchenPrintService: KitchenPrintService,
     private val documentPrintService: DocumentPrintService,
     private val receiptPdfService: ReceiptPdfService,
@@ -401,7 +407,7 @@ class MesaViewModel @Inject constructor(
     private fun warmCheckoutMeta() {
         viewModelScope.launch {
             val branchId = sessionStore.userSessionFlow.first()?.activeBranch?.id ?: return@launch
-            when (val result = billingRepository.loadCheckoutMeta(branchId)) {
+            when (val result = checkoutSeriesPreferences.applyTo(billingRepository.loadCheckoutMeta(branchId))) {
                 is AppResult.Success -> {
                     _uiState.update { state ->
                         if (state.checkoutMeta != null) state else state.copy(checkoutMeta = result.data)
@@ -1258,7 +1264,15 @@ class MesaViewModel @Inject constructor(
     }
 
     fun setCheckoutSeries(seriesId: Int, docType: String) {
-        _uiState.update { it.copy(checkoutSeriesId = seriesId, checkoutDocType = docType) }
+        _uiState.update {
+            it.copy(
+                checkoutSeriesId = seriesId,
+                checkoutDocType = docType,
+                // Queda primera entre las de su tipo: al ir y volver de boleta a factura no hay que elegirla otra vez.
+                checkoutMeta = it.checkoutMeta?.let { meta -> meta.copy(series = preferSeries(meta.series, setOf(seriesId))) },
+            )
+        }
+        viewModelScope.launch { checkoutSeriesPreferences.remember(_uiState.value.checkoutMeta, seriesId, docType) }
     }
 
     fun setCheckoutContact(contactId: Int) {
@@ -1467,6 +1481,14 @@ class MesaViewModel @Inject constructor(
             _uiState.update { it.copy(error = "Selecciona un cliente") }
             return
         }
+        val series = state.checkoutMeta?.series?.firstOrNull { it.id == seriesId }
+        val contact = state.checkoutMeta?.contacts?.firstOrNull { it.id == contactId }
+        if (contact != null && !checkoutContactIsValid(contact, state.checkoutDocType, series?.sunatCode)) {
+            _uiState.update {
+                it.copy(error = "La ${LabelKey.DOC_INVOICE.text.lowercase()} requiere un cliente con ${LabelKey.TAX_ID.text}")
+            }
+            return
+        }
         // Ecuador: factura a consumidor final solo hasta el tope del país (50 USD). Perú: siempre null.
         com.bendey.restaurant.core.domain.billing.countryBuyerError(
             state.checkoutMeta?.contacts?.firstOrNull { it.id == contactId },
@@ -1585,6 +1607,9 @@ class MesaViewModel @Inject constructor(
                             // descarta el "Comanda enviada" de la ronda que se mandó en este mismo cobro.
                             snackMessage = result.data.tipWarning,
                             checkoutTip = com.bendey.restaurant.core.domain.tips.TipDraft(),
+                            // Al dividir la cuenta, el siguiente cobro es de otra persona: no hereda comprobante ni cliente.
+                            checkoutSeriesId = null,
+                            checkoutContactId = null,
                         )
                     }
                 }
@@ -1788,7 +1813,7 @@ class MesaViewModel @Inject constructor(
                 }
                 return@launch
             }
-            when (val result = billingRepository.loadCheckoutMeta(branchId)) {
+            when (val result = checkoutSeriesPreferences.applyTo(billingRepository.loadCheckoutMeta(branchId))) {
                 is AppResult.Success -> {
                     applyCheckoutDefaults(result.data)
                     _uiState.update { it.copy(checkoutMetaLoading = false, checkoutMeta = result.data) }
@@ -1808,13 +1833,15 @@ class MesaViewModel @Inject constructor(
 
     private fun applyCheckoutDefaults(meta: CheckoutMeta?) {
         if (meta == null) return
-        val defaultSeries = pickDefaultNotaVentaSeries(meta.series)
+        val filteredSeries = filterRestaurantCheckoutSeries(meta.series, meta.sunatEnabled)
+        val defaultSeries = pickDefaultNotaVentaSeries(filteredSeries)
         val defaultContact = pickVariosContactId(meta.contacts)
         val defaultMethod = defaultPaymentMethodCode(meta.paymentMethods, _uiState.value.canOperateCash)
         _uiState.update { state ->
+            val opening = openingSeries(filteredSeries, state.checkoutSeriesId, defaultSeries)
             state.copy(
-                checkoutSeriesId = state.checkoutSeriesId ?: defaultSeries?.id,
-                checkoutDocType = defaultSeries?.docType ?: state.checkoutDocType,
+                checkoutSeriesId = opening?.id,
+                checkoutDocType = opening?.docType ?: state.checkoutDocType,
                 checkoutContactId = state.checkoutContactId ?: defaultContact,
                 checkoutPayments = if (state.checkoutPayments.isEmpty()) {
                     listOf(

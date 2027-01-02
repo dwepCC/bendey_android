@@ -70,36 +70,47 @@ class PrinterPreferencesStore @Inject constructor(
     }
 
     suspend fun save(settings: PrinterSettings) {
-        editAndReportFirstPrinter { prefs ->
-            prefs[Keys.AUTO_PRINT] = settings.autoPrintComandas
-            prefs[Keys.AUTO_PRINT_DOCS] = settings.autoPrintDocuments
-            prefs[Keys.COMANDA_TEXT_SIZE] = when (settings.comandaTextSize) {
-                ComandaTextSize.MEDIANO -> "mediano"
-                ComandaTextSize.DEFAULT -> "default"
-            }
-            prefs[Keys.COMANDA_COMBO_DISPLAY] = when (settings.comandaComboDisplay) {
-                ComandaComboDisplay.DETAILED -> "detailed"
-                ComandaComboDisplay.GROUPED -> "grouped"
-                ComandaComboDisplay.PRODUCTS -> "products"
-            }
-            prefs[Keys.OPEN_CASH_DRAWER_DOC] = settings.openCashDrawerOnDocument
-            prefs[Keys.PRINT_VOID_COMANDAS] = settings.printVoidComandas
-            prefs[Keys.COMANDA_AREAS_NO_AUTO_PRINT] = settings.comandaAreasWithoutAutoPrint
-            prefs[Keys.DOCUMENT_LOGO_SIZE] = when (settings.documentLogoSize) {
-                LogoSize.SMALL -> "small"
-                LogoSize.MEDIUM -> "medium"
-                LogoSize.LARGE -> "large"
-            }
-            writeSlot(prefs, PrinterSlot.COMANDAS, settings.comandas)
-            writeSlot(prefs, PrinterSlot.PRECUENTA, settings.precuenta)
-            writeSlot(prefs, PrinterSlot.DOCUMENTOS, settings.documentos)
-            prefs[Keys.COMANDAS_BY_AREA] = encodeComandasByArea(settings.comandasByArea)
-            prefs[Keys.DELIVERY_MODE] = when (settings.deliveryMode) {
-                PrintDeliveryMode.SERVER -> "server"
-                PrintDeliveryMode.LOCAL -> "local"
-            }
-            prefs[Keys.PRINT_SERVER_JSON] = settings.printServer?.let { encodePrintServer(it) }.orEmpty()
+        editAndReportFirstPrinter { prefs -> writeSettings(prefs, settings) }
+    }
+
+    /**
+     * Cambia solo lo que toque [transform], partiendo de lo que hay guardado en ese momento. Es la forma
+     * de guardar un ajuste suelto: con [save] hay que tener una copia completa al día y, si está vieja,
+     * pisa los demás ajustes.
+     */
+    suspend fun update(transform: (PrinterSettings) -> PrinterSettings) {
+        editAndReportFirstPrinter { prefs -> writeSettings(prefs, transform(prefs.toSettings())) }
+    }
+
+    private fun writeSettings(prefs: androidx.datastore.preferences.core.MutablePreferences, settings: PrinterSettings) {
+        prefs[Keys.AUTO_PRINT] = settings.autoPrintComandas
+        prefs[Keys.AUTO_PRINT_DOCS] = settings.autoPrintDocuments
+        prefs[Keys.COMANDA_TEXT_SIZE] = when (settings.comandaTextSize) {
+            ComandaTextSize.MEDIANO -> "mediano"
+            ComandaTextSize.DEFAULT -> "default"
         }
+        prefs[Keys.COMANDA_COMBO_DISPLAY] = when (settings.comandaComboDisplay) {
+            ComandaComboDisplay.DETAILED -> "detailed"
+            ComandaComboDisplay.GROUPED -> "grouped"
+            ComandaComboDisplay.PRODUCTS -> "products"
+        }
+        prefs[Keys.OPEN_CASH_DRAWER_DOC] = settings.openCashDrawerOnDocument
+        prefs[Keys.PRINT_VOID_COMANDAS] = settings.printVoidComandas
+        prefs[Keys.COMANDA_AREAS_NO_AUTO_PRINT] = settings.comandaAreasWithoutAutoPrint
+        prefs[Keys.DOCUMENT_LOGO_SIZE] = when (settings.documentLogoSize) {
+            LogoSize.SMALL -> "small"
+            LogoSize.MEDIUM -> "medium"
+            LogoSize.LARGE -> "large"
+        }
+        writeSlot(prefs, PrinterSlot.COMANDAS, settings.comandas)
+        writeSlot(prefs, PrinterSlot.PRECUENTA, settings.precuenta)
+        writeSlot(prefs, PrinterSlot.DOCUMENTOS, settings.documentos)
+        prefs[Keys.COMANDAS_BY_AREA] = encodeComandasByArea(settings.comandasByArea)
+        prefs[Keys.DELIVERY_MODE] = when (settings.deliveryMode) {
+            PrintDeliveryMode.SERVER -> "server"
+            PrintDeliveryMode.LOCAL -> "local"
+        }
+        prefs[Keys.PRINT_SERVER_JSON] = settings.printServer?.let { encodePrintServer(it) }.orEmpty()
     }
 
     suspend fun saveDeliveryMode(mode: PrintDeliveryMode, server: PrintServerSelection? = null) {

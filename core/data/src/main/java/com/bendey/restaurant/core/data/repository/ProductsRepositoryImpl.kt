@@ -20,6 +20,7 @@ import com.bendey.restaurant.core.domain.products.ProductReportItem
 import com.bendey.restaurant.core.domain.products.ProductReportQuery
 import com.bendey.restaurant.core.domain.products.ProductType
 import com.bendey.restaurant.core.domain.products.ProductsRepository
+import com.bendey.restaurant.core.domain.products.ProductDeleteCheck
 import com.bendey.restaurant.core.domain.products.ProductDetail
 import com.bendey.restaurant.core.domain.products.generateProductCode
 import com.bendey.restaurant.core.network.api.ProductsApi
@@ -33,6 +34,7 @@ import com.bendey.restaurant.core.network.dto.PreparationAreaDto
 import com.bendey.restaurant.core.network.dto.ProductDto
 import com.bendey.restaurant.core.network.dto.ProductPresentationDto
 import com.bendey.restaurant.core.network.dto.UpdateProductRequestDto
+import com.bendey.restaurant.core.network.dto.idOrCleared
 import com.bendey.restaurant.core.network.error.apiCall
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -96,6 +98,14 @@ class ProductsRepositoryImpl @Inject constructor(
     override suspend fun toggleProduct(id: Int): AppResult<Unit> = apiCall {
         api.toggleProduct(id)
         Unit
+    }
+
+    override suspend fun checkDeleteProduct(id: Int): AppResult<ProductDeleteCheck> = apiCall {
+        val check = api.deleteCheck(id)
+        ProductDeleteCheck(
+            combos = check.blockingCombos.orEmpty().map { it.name },
+            recipes = check.blockingRecipes.orEmpty().map { it.name },
+        )
     }
 
     override suspend fun deleteProduct(id: Int): AppResult<Unit> = apiCall {
@@ -400,9 +410,10 @@ private fun ProductFormInput.toUpdateDto(): UpdateProductRequestDto {
         description = description.trim(),
         unit = unit.trim().ifBlank { null },
         salePrice = salePrice.replace(",", ".").toDoubleOrNull(),
-        purchasePrice = purchasePrice.replace(",", ".").toDoubleOrNull()?.takeIf { it > 0 },
-        categoryId = categoryId,
-        preparationAreaId = preparationAreaId,
+        // Vacío = quitar el costo; un texto que no es número no lo toca.
+        purchasePrice = if (purchasePrice.isBlank()) 0.0 else purchasePrice.replace(",", ".").toDoubleOrNull(),
+        categoryId = idOrCleared(categoryId),
+        preparationAreaId = idOrCleared(preparationAreaId),
         igvAffectationType = igvAffectationCode,
         priceIncludesIgv = if (IgvAffectation.isGravado(igvAffectationCode)) priceIncludesIgv else false,
         manageStock = effectiveManageStock,

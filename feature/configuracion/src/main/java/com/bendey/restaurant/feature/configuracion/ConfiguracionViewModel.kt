@@ -41,14 +41,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Secciones de Configuración. Los nombres los usa el checklist de Inicio ([ConfigTabHint]). */
 enum class ConfigTab(val label: String) {
-    GENERAL("General"),
-    PERSONAL("Personal"),
-    OPERACION("Operación"),
-    DELIVERY("Delivery"),
+    GENERAL("Empresa"),
     BRANCHES("Sucursales"),
-    SERIES("Series"),
-    MENU_DIGITAL("Menú Digital"),
+    SERIES("Series de comprobantes"),
+    PERSONAL("Personal y PIN"),
+    OPERACION("Ventas y permisos"),
+    DELIVERY("Delivery"),
+    MENU_DIGITAL("Menú digital"),
     MARKETPLACE("Marketplace"),
 }
 
@@ -56,7 +57,10 @@ data class ConfiguracionUiState(
     val loading: Boolean = false,
     val refreshing: Boolean = false,
     val actionLoading: Boolean = false,
-    val tab: ConfigTab = ConfigTab.GENERAL,
+    /** Sección abierta; null = la lista de secciones. */
+    val tab: ConfigTab? = null,
+    /** Se entró directo a la sección desde Inicio: «Atrás» vuelve a Inicio, no a la lista. */
+    val openedFromHint: Boolean = false,
     val config: CompanyConfig? = null,
     val sunat: SunatConfig? = null,
     val settings: RestaurantSettings? = null,
@@ -223,7 +227,7 @@ class ConfiguracionViewModel @Inject constructor(
                 if (request == null) return@collect
                 ConfigTabHint.freshTab(request)
                     ?.let { name -> ConfigTab.entries.firstOrNull { it.name == name } }
-                    ?.let(::setTab)
+                    ?.let { setTab(it, fromHint = true) }
                 ConfigTabHint.consume()
             }
         }
@@ -252,15 +256,27 @@ class ConfiguracionViewModel @Inject constructor(
                 }
             }
         }
-        deliveryFeePresenter.load()
-        codPresenter.load()
-        manualPayPresenter.load()
-        rulesPresenter.load()
+        loadPresenters(forceDelivery = false)
+        refresh(forceNetwork = false)
+    }
+
+    /** Lo que no viaja con los datos de la empresa: delivery, descuentos, stock y detalle de productos. */
+    private fun loadPresenters(forceDelivery: Boolean) {
+        deliveryFeePresenter.load(forceRefresh = forceDelivery)
+        codPresenter.load(forceRefresh = forceDelivery)
+        manualPayPresenter.load(forceRefresh = forceDelivery)
+        rulesPresenter.load(forceRefresh = forceDelivery)
         zonesPresenter.load()
         discountControlPresenter.load(forceRefresh = true)
         posStockPresenter.load(forceRefresh = true)
         receiptDetailPresenter.load(forceRefresh = true)
-        refresh(forceNetwork = false)
+    }
+
+    /** «Actualizar» y deslizar hacia abajo: vuelve a traer TODO lo que se ve en Configuración. */
+    fun reloadAll() {
+        loadPresenters(forceDelivery = true)
+        if (_uiState.value.tab == ConfigTab.PERSONAL) loadStaffManagement()
+        refresh(forceNetwork = true)
     }
 
     /** Solo se ofrece "Mostrar primeros pasos" si de verdad están ocultos; un fallo aquí no molesta. */
@@ -313,8 +329,16 @@ class ConfiguracionViewModel @Inject constructor(
         return false
     }
 
-    fun setTab(tab: ConfigTab) {
-        _uiState.update { it.copy(tab = tab, error = null) }
+    /** Vuelve a la lista. Devuelve false si ya no hay a dónde volver dentro de Configuración. */
+    fun closeSection(): Boolean {
+        val state = _uiState.value
+        if (state.tab == null || state.openedFromHint) return false
+        _uiState.update { it.copy(tab = null, error = null) }
+        return true
+    }
+
+    fun setTab(tab: ConfigTab, fromHint: Boolean = false) {
+        _uiState.update { it.copy(tab = tab, openedFromHint = fromHint, error = null) }
         when (tab) {
             ConfigTab.SERIES -> loadSeries()
             ConfigTab.PERSONAL -> loadStaffManagement()
@@ -533,7 +557,7 @@ class ConfiguracionViewModel @Inject constructor(
         if (!requireManageSettings()) return
         _uiState.update { it.copy(pinDialogOpen = true, pinValue = "", error = null) }
     }
-    fun dismissPinDialog() { _uiState.update { it.copy(pinDialogOpen = false, pinValue = "") } }
+    fun dismissPinDialog() { _uiState.update { it.copy(pinDialogOpen = false, pinValue = "", error = null) } }
     fun setPinValue(value: String) { _uiState.update { it.copy(pinValue = value) } }
 
     fun savePin() {
@@ -561,7 +585,7 @@ class ConfiguracionViewModel @Inject constructor(
         val current = _uiState.value.settings?.deliveryEarningPerOrder ?: 0.0
         _uiState.update { it.copy(earningDialogOpen = true, earningValue = if (current > 0) current.toString() else "", error = null) }
     }
-    fun dismissEarningDialog() { _uiState.update { it.copy(earningDialogOpen = false, earningValue = "") } }
+    fun dismissEarningDialog() { _uiState.update { it.copy(earningDialogOpen = false, earningValue = "", error = null) } }
     fun setEarningValue(value: String) { _uiState.update { it.copy(earningValue = value) } }
 
     fun saveEarning() {
@@ -666,7 +690,7 @@ class ConfiguracionViewModel @Inject constructor(
     fun saveServiceChargeDialog() {
         val state = _uiState.value
         val branchId = state.serviceChargeDialogBranchId ?: return
-        val rate = state.serviceChargeDialogRate.toDoubleOrNull()
+        val rate = state.serviceChargeDialogRate.replace(',', '.').toDoubleOrNull()
         if (state.serviceChargeDialogEnabled && (rate == null || rate < 0.0 || rate > TenantLocaleHolder.current.serviceChargeMaxRate)) {
             _uiState.update { it.copy(serviceChargeDialogError = "El porcentaje debe estar entre 0% y ${TenantLocaleHolder.current.serviceChargeMaxRate.toInt()}%") }
             return
@@ -894,7 +918,7 @@ class ConfiguracionViewModel @Inject constructor(
         }
     }
 
-    fun dismissCreateStaff() { _uiState.update { it.copy(staffCreateOpen = false) } }
+    fun dismissCreateStaff() { _uiState.update { it.copy(staffCreateOpen = false, error = null) } }
 
     fun updateStaffCreateForm(transform: (StaffCreateFormInput) -> StaffCreateFormInput) {
         _uiState.update { it.copy(staffCreateForm = transform(it.staffCreateForm)) }
@@ -955,7 +979,7 @@ class ConfiguracionViewModel @Inject constructor(
         }
     }
 
-    fun dismissEditStaff() { _uiState.update { it.copy(staffEditOpen = false) } }
+    fun dismissEditStaff() { _uiState.update { it.copy(staffEditOpen = false, error = null) } }
 
     fun updateStaffEditForm(transform: (StaffEditFormInput) -> StaffEditFormInput) {
         _uiState.update { it.copy(staffEditForm = transform(it.staffEditForm)) }

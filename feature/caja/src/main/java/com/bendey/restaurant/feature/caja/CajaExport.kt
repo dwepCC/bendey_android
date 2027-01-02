@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.caja
 
+import com.bendey.restaurant.core.domain.cash.activeMethodBalances
+import com.bendey.restaurant.core.domain.cash.reportQuantity
 import com.bendey.restaurant.core.domain.locale.Money
 
 import android.content.Context
@@ -35,10 +37,10 @@ fun exportCashMovementsCsv(
         cashRows.forEach { row ->
             rows += listOf(
                 row.date,
-                row.type,
-                row.docNumber.ifBlank { row.category.orEmpty() },
+                cashMovementCategoryLabel(row.type),
+                row.docNumber.ifBlank { cashMovementCategoryLabel(row.category.orEmpty()) },
                 row.userName,
-                row.paymentMethod,
+                salePaymentMethodLabelEs(row.paymentMethod),
                 fmt2(row.amount),
             )
         }
@@ -52,7 +54,7 @@ fun exportCashMovementsCsv(
                     row.saleNumber,
                     row.orderCode,
                     row.userName.orEmpty(),
-                    row.method,
+                    salePaymentMethodLabelEs(row.method),
                     fmt2(row.amount),
                 )
             }
@@ -136,30 +138,23 @@ fun formatSessionReportLines(
             lines += "${salePaymentMethodLabelEs(row.method)}: ${currency.format(row.total)}"
         }
     }
-    if (report.nonCashSalesByMethod.isNotEmpty()) {
-        lines += ""
-        lines += "Ventas no efectivo"
-        report.nonCashSalesByMethod.forEach { row ->
-            lines += "${salePaymentMethodLabelEs(row.method)}: ${currency.format(row.total)}"
-        }
-    }
-    if (report.nonCashByMethod.isNotEmpty()) {
+    if (report.methodBalances.isEmpty() && report.nonCashByMethod.isNotEmpty()) {
         lines += ""
         lines += "Medios electrónicos (neto = ventas − compras − egresos)"
         report.nonCashByMethod.forEach { row ->
             lines += "${salePaymentMethodLabelEs(row.method)}: ${currency.format(row.total)}"
         }
     }
-    if (report.methodBalances.isNotEmpty()) {
+    if (activeMethodBalances(report.methodBalances).isNotEmpty()) {
         lines += ""
         lines += "Saldos por método de este cajero"
-        lines += methodBalanceLines(report.methodBalances) { currency.format(it) }
+        lines += methodBalanceLines(activeMethodBalances(report.methodBalances)) { currency.format(it) }
     }
     if (products.isNotEmpty()) {
         lines += ""
         lines += "Productos vendidos"
         products.forEach { p ->
-            lines += "${p.quantity} x ${p.description} · ${currency.format(p.total)}"
+            lines += "${reportQuantity(p.quantity)} x ${p.description} · ${currency.format(p.total)}"
         }
     }
     // Sin importe: la plata de estos platos ya está contada en la línea del combo.
@@ -167,7 +162,7 @@ fun formatSessionReportLines(
         lines += ""
         lines += "Platos de combos (ya incluidos en el precio del combo)"
         comboComponents.forEach { c ->
-            lines += "${c.quantity} x ${c.description}"
+            lines += "${reportQuantity(c.quantity)} x ${c.description}"
         }
     }
     return lines

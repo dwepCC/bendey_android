@@ -1,5 +1,6 @@
 package com.bendey.restaurant.feature.pos
 
+import com.bendey.restaurant.core.domain.sales.orderStatusLabel
 import com.bendey.restaurant.core.domain.delivery.CashTenderedCheck
 import com.bendey.restaurant.core.domain.delivery.DeliveryCopy
 import com.bendey.restaurant.core.domain.delivery.SessionPayment
@@ -583,7 +584,7 @@ private fun PendingOrderCard(
                     accentColor = BendeyColors.Primary,
                 )
                 BendeyStatusChip(
-                    label = posOrderStatusLabel(order.orderStatus),
+                    label = orderStatusLabel(order.orderStatus),
                     accentColor = BendeyColors.OnSurfaceVariant,
                 )
             }
@@ -613,14 +614,4 @@ private fun posOrderTypeLabel(type: String): String = when (type) {
     "delivery" -> "Delivery"
     "quick_sale" -> "Directa"
     else -> type
-}
-
-private fun posOrderStatusLabel(status: String): String = when (status) {
-    "open" -> "Abierto"
-    "in_kitchen" -> "En cocina"
-    "ready" -> "Listo"
-    "delivered" -> "Entregado"
-    "closed" -> "Cerrado"
-    "cancelled" -> "Anulado"
-    else -> status.replace('_', ' ')
 }

@@ -1,26 +1,19 @@
 package com.bendey.restaurant.feature.configuracion
 
+import com.bendey.restaurant.core.ui.components.BendeySettingsDivider
+import com.bendey.restaurant.core.ui.components.BendeySettingsGroup
+import com.bendey.restaurant.core.ui.components.BendeySettingsRow
+import com.bendey.restaurant.core.ui.components.BendeySettingsSwitchRow
+import com.bendey.restaurant.core.ui.components.BendeySettingsTone
+import androidx.compose.material.icons.filled.PersonAdd
 import com.bendey.restaurant.core.domain.locale.Money
 import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import com.bendey.restaurant.core.designsystem.components.BendeyFilterChip
 import com.bendey.restaurant.core.designsystem.components.BendeySectionTitle
-import com.bendey.restaurant.core.ui.components.BendeyIconButton
 import androidx.compose.material3.MaterialTheme
 import com.bendey.restaurant.core.ui.components.BendeySwitchRow
 import androidx.compose.material3.Text
@@ -34,49 +27,22 @@ import com.bendey.restaurant.core.domain.delivery.DeliveryFeeCopy
 import com.bendey.restaurant.core.ui.components.BendeyAlertDialog
 import com.bendey.restaurant.core.ui.components.BendeyTextButton
 import com.bendey.restaurant.core.domain.delivery.DeliveryFeeRules
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import com.bendey.restaurant.core.designsystem.components.BendeyCard
-import com.bendey.restaurant.core.designsystem.components.BendeyManagementCard
-import com.bendey.restaurant.core.designsystem.components.BendeyStatusChip
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.catalog.RestaurantEmployeeType
 import com.bendey.restaurant.core.domain.ops.OpsControlsCopy
 import com.bendey.restaurant.core.domain.catalog.RestaurantStaffManagementRow
-import com.bendey.restaurant.core.ui.components.BendeyLazyColumn
 import com.bendey.restaurant.core.ui.components.BendeyListPlaceholder
 import com.bendey.restaurant.core.domain.copy.EmptyStatesCopy
 import com.bendey.restaurant.core.domain.copy.ListStateDecider
-import com.bendey.restaurant.core.domain.copy.showsPlaceholder
 import com.bendey.restaurant.core.ui.components.BendeyFormDialog
 import com.bendey.restaurant.core.ui.components.BendeyHorizontalScrollRow
 import com.bendey.restaurant.core.ui.components.BendeyOption
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
 import com.bendey.restaurant.core.ui.components.BendeySimpleSelect
 import com.bendey.restaurant.core.ui.components.BendeyTextField
-import com.bendey.restaurant.core.ui.layout.rememberBendeyLazyListContentPadding
-import androidx.compose.ui.unit.dp
-
-/**
- * Ajustes > Operación estaba todo en una pestaña: usuarios, controles de caja y seis tarjetas de
- * delivery, con el «+ Usuario» arriba y la lista de usuarios al final. Ahora son tres pestañas:
- * Personal, Operación y Delivery, cada una una sola lista que se desplaza completa (con el margen
- * de la barra inferior, para que la última fila no quede debajo de ella).
- */
-@Composable
-private fun ConfigSettingsList(
-    modifier: Modifier,
-    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
-) {
-    BendeyLazyColumn(
-        state = rememberLazyListState(),
-        contentPadding = rememberBendeyLazyListContentPadding(horizontal = 0.dp, top = BendeySpacing.xs),
-        modifier = modifier.fillMaxSize(),
-        content = content,
-    )
-}
 
 /** Personal: quién trabaja en el restaurante, su rol y su PIN. */
 @Composable
@@ -85,43 +51,117 @@ fun PersonalTab(
     viewModel: ConfiguracionViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val canEdit = state.canManageRestaurantSettings
     ConfigSettingsList(modifier) {
-        item(key = "staff-header") { OperacionStaffHeader(state, viewModel) }
-        operacionStaffItems(state, viewModel)
+        when {
+            state.staffRows.isEmpty() && state.staffLoading -> item(key = "cargando") { ConfigNote("Cargando usuarios…") }
+            state.staffRows.isEmpty() -> item(key = "vacio") {
+                BendeyListPlaceholder(
+                    viewState = ListStateDecider.decide(state.staffLoading, state.staffLoadError, state.staffRows.size),
+                    emptyCopy = EmptyStatesCopy.personal,
+                    onRetry = viewModel::loadStaffManagement,
+                    onCreate = viewModel::openCreateStaff,
+                    canAct = canEdit,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            else -> {
+                if (canEdit) {
+                    item(key = "nuevo") {
+                        BendeySettingsGroup(title = null) {
+                            BendeySettingsRow(title = "Agregar usuario", icon = Icons.Default.PersonAdd, onClick = viewModel::openCreateStaff)
+                        }
+                    }
+                }
+                item(key = "usuarios") {
+                    BendeySettingsGroup(title = staffCountLabel(state.staffRows)) {
+                        sortStaffForSettings(state.staffRows).forEachIndexed { index, row ->
+                            if (index > 0) BendeySettingsDivider()
+                            BendeySettingsRow(
+                                title = row.name.ifBlank { row.email },
+                                subtitle = staffSummary(row),
+                                onClick = if (canEdit) ({ viewModel.openEditStaff(row) }) else null,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
-/** Operación: lo que controla la caja y la venta en el local. */
+/** «Mozo · Con PIN · Local principal» y el correo debajo. */
+private fun staffSummary(row: RestaurantStaffManagementRow): String {
+    val details = listOfNotNull(
+        "Inactivo".takeIf { !row.active },
+        RestaurantEmployeeType.fromApi(row.employeeType).label,
+        if (row.hasPin) "Con PIN" else "Sin PIN",
+        row.branchNames.joinToString(", ").ifBlank { null },
+    ).joinToString(" · ")
+    return if (row.name.isBlank() || row.email.isBlank()) details else "$details\n${row.email}"
+}
+
+/** Ventas y permisos: lo que controla la caja y la venta en el local. */
 @Composable
 fun OperacionTab(
     state: ConfiguracionUiState,
     viewModel: ConfiguracionViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val discounts by viewModel.discountControl.collectAsState()
+    val stock by viewModel.posStockControl.collectAsState()
+    val detail by viewModel.receiptDetail.collectAsState()
     ConfigSettingsList(modifier) {
+        if (!state.canManageRestaurantSettings) {
+            item(key = "solo-lectura") { ConfigNote("Solo el administrador puede cambiar estos ajustes.") }
+        }
         item(key = "pin") {
-            BendeyManagementCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                    BendeySectionTitle(text = "PIN de anulación")
-                    Text(
-                        if (state.settings?.hasDeletionPin == true) "Configurado" else "Sin configurar",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BendeyColors.OnSurfaceVariant,
+            val hasPin = state.settings?.hasDeletionPin == true
+            BendeySettingsGroup(title = "Anulaciones", note = "Se pide para anular un plato o un pedido.") {
+                BendeySettingsRow(
+                    title = "PIN de anulación",
+                    subtitle = if (hasPin) "Configurado" else "Sin configurar",
+                    tone = if (hasPin) BendeySettingsTone.Ok else BendeySettingsTone.Problem,
+                    onClick = if (state.canManageRestaurantSettings) ({ viewModel.openPinDialog() }) else null,
+                )
+            }
+        }
+        item(key = "ventas") {
+            BendeySettingsGroup(title = "Al vender") {
+                BendeySettingsSwitchRow(
+                    title = OpsControlsCopy.SWITCH_LABEL,
+                    subtitle = OpsControlsCopy.SWITCH_HELP,
+                    checked = discounts.enabled,
+                    onCheckedChange = viewModel::setDiscountControl,
+                    enabled = discounts.canEdit && !discounts.saving && discounts.controls != null,
+                )
+                ConfigGroupError(discounts.error)
+                BendeySettingsDivider()
+                BendeySettingsSwitchRow(
+                    title = OpsControlsCopy.POS_STOCK_LABEL,
+                    subtitle = OpsControlsCopy.POS_STOCK_HELP,
+                    checked = stock.enabled,
+                    onCheckedChange = viewModel::setShowPosStock,
+                    enabled = stock.canEdit && !stock.saving && stock.controls != null,
+                )
+                ConfigGroupError(stock.error)
+            }
+        }
+        // No aplica a Ecuador: su RIDE tiene formato propio.
+        if (TenantLocaleHolder.current.isPeru) {
+            item(key = "comprobantes") {
+                BendeySettingsGroup(title = "Comprobantes") {
+                    BendeySettingsSwitchRow(
+                        title = OpsControlsCopy.RECEIPT_DETAIL_LABEL,
+                        subtitle = OpsControlsCopy.RECEIPT_DETAIL_HELP,
+                        checked = detail.enabled,
+                        onCheckedChange = viewModel::setDetailComboItems,
+                        enabled = detail.canEdit && !detail.saving && detail.controls != null,
                     )
-                    if (state.canManageRestaurantSettings) {
-                        BendeyPrimaryButton("Configurar PIN", viewModel::openPinDialog, modifier = Modifier.fillMaxWidth())
-                    }
+                    ConfigGroupError(detail.error)
                 }
             }
         }
-        item(key = "discounts") { DiscountControlCard(viewModel) }
-        item(key = "pos-stock") { PosStockControlCard(viewModel) }
-        // No aplica a Ecuador: su RIDE tiene formato propio.
-        if (TenantLocaleHolder.current.isPeru) item(key = "receipt-detail") { ReceiptDetailCard(viewModel) }
     }
 }
 
@@ -132,130 +172,50 @@ fun DeliveryTab(
     viewModel: ConfiguracionViewModel,
     modifier: Modifier = Modifier,
 ) {
-    ConfigSettingsList(modifier) {
-        item(key = "earning") {
-            BendeyManagementCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                    BendeySectionTitle(text = "Ganancia por entrega")
-                    val earning = state.settings?.deliveryEarningPerOrder ?: 0.0
-                    Text(
-                        if (earning > 0) Money.prefix() + "%.2f por entrega, mostrado en Bendey Delivery".format(earning) else "Sin configurar",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BendeyColors.OnSurfaceVariant,
-                    )
-                    if (state.canManageRestaurantSettings) {
-                        BendeyPrimaryButton("Configurar monto", viewModel::openEarningDialog, modifier = Modifier.fillMaxWidth())
-                    }
-                }
-            }
-        }
-        item(key = "fee") { DeliveryFeeCard(viewModel) }
-        item(key = "rules") { DeliveryRulesCard(viewModel) }
-        item(key = "zones") { DeliveryZonesCard(viewModel) }
-        item(key = "cod") { CodCard(viewModel) }
-        item(key = "manual-pay") { ManualPaymentCard(viewModel) }
-    }
-}
-
-/** «Control de descuentos»: interruptor del restaurante (solo `s.m`; apagado por defecto). */
-@Composable
-private fun DiscountControlCard(viewModel: ConfiguracionViewModel) {
-    val st by viewModel.discountControl.collectAsState()
-    BendeyManagementCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-            BendeySectionTitle(text = OpsControlsCopy.SECTION_TITLE)
-            BendeySwitchRow(
-                label = OpsControlsCopy.SWITCH_LABEL,
-                checked = st.enabled,
-                onCheckedChange = viewModel::setDiscountControl,
-                enabled = st.canEdit && !st.saving && st.controls != null,
-            )
-            Text(OpsControlsCopy.SWITCH_HELP, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-            if (!st.canEdit) {
-                Text(
-                    "Solo el administrador puede cambiar este control.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-            }
-            st.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
-        }
-    }
-}
-
-/** "Tarifa de delivery" (D2.0): resumen + botón que abre el diálogo (solo con `s.m`; sin él es solo lectura). */
-@Composable
-private fun DeliveryFeeCard(viewModel: ConfiguracionViewModel) {
     val fee by viewModel.deliveryFee.collectAsState()
-    BendeyManagementCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-            BendeySectionTitle(text = DeliveryFeeCopy.SECTION_TITLE)
-            Text(
-                fee.summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = BendeyColors.OnSurfaceVariant,
-            )
-            if (fee.canEdit) {
-                BendeyPrimaryButton("Configurar tarifa", viewModel::openDeliveryFeeDialog, modifier = Modifier.fillMaxWidth())
-            } else {
-                Text(
-                    DeliveryFeeCopy.READ_ONLY_HINT,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
+    ConfigSettingsList(modifier) {
+        if (!state.canManageRestaurantSettings) {
+            item(key = "solo-lectura") { ConfigNote("Solo el administrador puede cambiar estos ajustes.") }
+        }
+        item(key = "precios") {
+            val earning = state.settings?.deliveryEarningPerOrder ?: 0.0
+            BendeySettingsGroup(title = "Precios") {
+                BendeySettingsRow(
+                    title = DeliveryFeeCopy.SECTION_TITLE,
+                    subtitle = fee.summary,
+                    onClick = if (fee.canEdit) ({ viewModel.openDeliveryFeeDialog() }) else null,
+                )
+                BendeySettingsDivider()
+                BendeySettingsRow(
+                    title = "Ganancia del repartidor",
+                    subtitle = if (earning > 0) Money.prefix() + "%.2f por entrega. La ve en Bendey Delivery.".format(earning) else "Sin configurar",
+                    onClick = if (state.canManageRestaurantSettings) ({ viewModel.openEarningDialog() }) else null,
                 )
             }
         }
+        item(key = "reglas") { DeliveryRulesCard(viewModel) }
+        item(key = "zonas") { DeliveryZonesCard(viewModel) }
+        item(key = "contra-entrega") { CodCard(viewModel) }
+        item(key = "captura") { ManualPaymentCard(viewModel) }
     }
 }
 
 /**
- * "Pago contra entrega" (D2b): interruptor con su texto de apoyo. Solo `s.m` lo mueve; sin él es solo lectura.
- * Encender pide confirmación; un rechazo del servidor (503) se muestra aquí y el interruptor queda apagado.
+ * "Pago contra entrega" (D2b): solo `s.m` lo mueve; sin él es solo lectura. Encender pide confirmación; un
+ * rechazo del servidor (503) se muestra aquí y el interruptor queda apagado.
  */
 @Composable
 private fun CodCard(viewModel: ConfiguracionViewModel) {
     val cod by viewModel.cod.collectAsState()
-    BendeyManagementCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-            BendeySectionTitle(text = DeliveryCopy.text("cod.title"))
-            BendeySwitchRow(
-                label = DeliveryCopy.text("cod.switch"),
-                checked = cod.enabled,
-                onCheckedChange = viewModel::toggleCod,
-                enabled = cod.canEdit && !cod.saving,
-            )
-            Text(
-                DeliveryCopy.text("cod.help"),
-                style = MaterialTheme.typography.bodySmall,
-                color = BendeyColors.OnSurfaceVariant,
-            )
-            if (!cod.canEdit) {
-                Text(
-                    DeliveryCopy.text("cod.read_only"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-            }
-            cod.error?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText)
-            }
-        }
+    BendeySettingsGroup(title = DeliveryCopy.text("cod.title")) {
+        BendeySettingsSwitchRow(
+            title = DeliveryCopy.text("cod.switch"),
+            subtitle = DeliveryCopy.text("cod.help"),
+            checked = cod.enabled,
+            onCheckedChange = viewModel::toggleCod,
+            enabled = cod.canEdit && !cod.saving,
+        )
+        ConfigGroupError(cod.error)
     }
     if (cod.confirmOpen) {
         BendeyAlertDialog(
@@ -322,105 +282,6 @@ fun DeliveryFeeDialog(viewModel: ConfiguracionViewModel) {
             style = MaterialTheme.typography.bodySmall,
             color = BendeyColors.OnSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun OperacionStaffHeader(state: ConfiguracionUiState, viewModel: ConfiguracionViewModel) {
-    Row(
-        Modifier.fillMaxWidth().padding(BendeySpacing.md),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            BendeySectionTitle(text = "Usuarios del restaurante")
-            if (state.staffRows.isNotEmpty()) {
-                Text(
-                    staffCountLabel(state.staffRows),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-            }
-        }
-        if (state.canManageRestaurantSettings) {
-            BendeyPrimaryButton("+ Usuario", viewModel::openCreateStaff, fillWidth = false)
-        }
-    }
-}
-
-/** Usuarios del restaurante, como filas de la misma lista que las tarjetas de ajustes. */
-private fun LazyListScope.operacionStaffItems(
-    state: ConfiguracionUiState,
-    viewModel: ConfiguracionViewModel,
-) {
-    if (state.staffLoading && state.staffRows.isEmpty()) {
-        item(key = "staff-loading") {
-            Text("Cargando usuarios…", modifier = Modifier.padding(BendeySpacing.md), color = BendeyColors.OnSurfaceVariant)
-        }
-    } else if (state.staffRows.isEmpty()) {
-        item(key = "staff-empty") {
-            val viewState = ListStateDecider.decide(state.staffLoading, state.staffLoadError, state.staffRows.size)
-            BendeyListPlaceholder(
-                viewState = viewState,
-                emptyCopy = EmptyStatesCopy.personal,
-                onRetry = viewModel::loadStaffManagement,
-                onCreate = viewModel::openCreateStaff,
-                canAct = state.canManageRestaurantSettings,
-                modifier = Modifier.fillMaxWidth().padding(BendeySpacing.md),
-            )
-        }
-    } else {
-        item(key = "staff-gap") { Spacer(Modifier.height(BendeySpacing.xs)) }
-        items(sortStaffForSettings(state.staffRows), key = { it.userId }) { row ->
-            Box(Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs)) {
-                StaffManagementCard(
-                    row = row,
-                    onEdit = { viewModel.openEditStaff(row) },
-                    canEdit = state.canManageRestaurantSettings,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StaffManagementCard(
-    row: RestaurantStaffManagementRow,
-    onEdit: () -> Unit,
-    canEdit: Boolean,
-) {
-    BendeyCard(
-        containerColor = BendeyColors.Surface,
-        contentPadding = PaddingValues(BendeySpacing.cardPadding),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs)) {
-                Text(row.name.ifBlank { row.email }, fontWeight = FontWeight.SemiBold)
-                Text(row.email, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                    BendeyStatusChip(
-                        label = RestaurantEmployeeType.fromApi(row.employeeType).label,
-                        accentColor = if (row.profileComplete) BendeyColors.Primary else BendeyColors.Warning,
-                    )
-                    if (row.hasPin) BendeyStatusChip("PIN", BendeyColors.AccentTeal)
-                    if (!row.active) BendeyStatusChip("Inactivo", BendeyColors.Error)
-                }
-                if (row.branchNames.isNotEmpty()) {
-                    Text(
-                        row.branchNames.joinToString(", "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = BendeyColors.OnSurfaceVariant,
-                    )
-                }
-            }
-            if (canEdit) {
-                BendeyIconButton(
-                    onClick = onEdit,
-                    icon = Icons.Default.Edit,
-                    contentDescription = "Editar",
-                )
-            }
-        }
     }
 }
 
@@ -536,66 +397,6 @@ private fun BranchMultiSelect(
                 onClick = { onToggle(branch.id) },
                 label = { Text(branch.name) },
             )
-        }
-    }
-}
-
-/** «Stock en el POS»: ícono de stock en las tarjetas del POS y de la mesa (solo `s.m`; apagado por defecto). */
-@Composable
-private fun PosStockControlCard(viewModel: ConfiguracionViewModel) {
-    val st by viewModel.posStockControl.collectAsState()
-    BendeyManagementCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-            BendeySectionTitle(text = OpsControlsCopy.POS_STOCK_TITLE)
-            BendeySwitchRow(
-                label = OpsControlsCopy.POS_STOCK_LABEL,
-                checked = st.enabled,
-                onCheckedChange = viewModel::setShowPosStock,
-                enabled = st.canEdit && !st.saving && st.controls != null,
-            )
-            Text(OpsControlsCopy.POS_STOCK_HELP, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-            if (!st.canEdit) {
-                Text(
-                    "Solo el administrador puede cambiar este control.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-            }
-            st.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
-        }
-    }
-}
-
-/** «Detalle de productos en comprobantes»: los productos de cada combo en ticket y PDF (solo `s.m`; apagado por defecto). */
-@Composable
-private fun ReceiptDetailCard(viewModel: ConfiguracionViewModel) {
-    val st by viewModel.receiptDetail.collectAsState()
-    BendeyManagementCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-            BendeySectionTitle(text = OpsControlsCopy.RECEIPT_DETAIL_TITLE)
-            BendeySwitchRow(
-                label = OpsControlsCopy.RECEIPT_DETAIL_LABEL,
-                checked = st.enabled,
-                onCheckedChange = viewModel::setDetailComboItems,
-                enabled = st.canEdit && !st.saving && st.controls != null,
-            )
-            Text(OpsControlsCopy.RECEIPT_DETAIL_HELP, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-            if (!st.canEdit) {
-                Text(
-                    "Solo el administrador puede cambiar este control.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-            }
-            st.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
         }
     }
 }

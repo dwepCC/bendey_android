@@ -6,6 +6,7 @@ import com.bendey.restaurant.core.domain.catalog.ModifierGroupFormInput
 import com.bendey.restaurant.core.domain.catalog.ModifierGroup
 import com.bendey.restaurant.core.domain.catalog.ModifierOption
 import com.bendey.restaurant.core.domain.catalog.ModifiersRepository
+import com.bendey.restaurant.core.domain.catalog.limitsError
 import com.bendey.restaurant.core.domain.catalog.toFormInput
 import com.bendey.restaurant.core.domain.model.AppResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,6 +26,7 @@ data class ModificadoresUiState(
     val form: ModifierGroupFormInput = ModifierGroupFormInput(),
     val deleteId: Int? = null,
     val error: String? = null,
+    val snackMessage: String? = null,
     /** Fallo al CARGAR la lista (no de guardar): la pantalla muestra Reintentar en vez del vacío. */
     val loadError: String? = null,
 )
@@ -50,6 +52,10 @@ class ModificadoresViewModel @Inject constructor(
         }
     }
 
+    fun consumeSnackMessage() {
+        _uiState.update { it.copy(snackMessage = null) }
+    }
+
     fun openCreate() {
         _uiState.update {
             it.copy(formOpen = true, editingId = null, form = ModifierGroupFormInput(options = listOf(ModifierOption(name = ""))), error = null)
@@ -62,7 +68,7 @@ class ModificadoresViewModel @Inject constructor(
     }
 
     fun dismissForm() {
-        _uiState.update { it.copy(formOpen = false, editingId = null) }
+        _uiState.update { it.copy(formOpen = false, editingId = null, error = null) }
     }
 
     fun updateForm(transform: (ModifierGroupFormInput) -> ModifierGroupFormInput) {
@@ -75,6 +81,10 @@ class ModificadoresViewModel @Inject constructor(
             _uiState.update { it.copy(error = "El nombre es obligatorio") }
             return
         }
+        state.form.limitsError()?.let { message ->
+            _uiState.update { it.copy(error = message) }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(actionLoading = true, error = null) }
             val result = if (state.editingId == null) {
@@ -84,7 +94,7 @@ class ModificadoresViewModel @Inject constructor(
             }
             when (result) {
                 is AppResult.Success -> {
-                    _uiState.update { it.copy(actionLoading = false, formOpen = false, editingId = null) }
+                    _uiState.update { it.copy(actionLoading = false, formOpen = false, editingId = null, snackMessage = "Grupo guardado") }
                     refresh()
                 }
                 is AppResult.Error -> _uiState.update { it.copy(actionLoading = false, error = result.message) }

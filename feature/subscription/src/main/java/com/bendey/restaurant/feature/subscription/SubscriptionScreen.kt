@@ -691,6 +691,9 @@ private fun subscriptionStatusLabel(status: String) = when (status.lowercase()) 
     "suspended" -> "Suspendido"
     "blocked" -> "Bloqueado"
     "provisional_active" -> "Provisional"
+    "expired" -> "Vencido"
+    "cancelled", "canceled" -> "Cancelado"
+    "pending" -> "Pendiente"
     else -> status.ifBlank { "—" }
 }
 

@@ -2,6 +2,7 @@ package com.bendey.restaurant.core.domain.products
 
 import com.bendey.restaurant.core.domain.catalog.PreparationAreaItem
 import com.bendey.restaurant.core.domain.locale.LabelKey
+import com.bendey.restaurant.core.domain.locale.NumberText
 import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 
 enum class ProductosTab(val label: String) {
@@ -11,17 +12,18 @@ enum class ProductosTab(val label: String) {
 
 enum class CatalogSection(val label: String) {
     PRODUCTOS("Productos"),
+    CATEGORIAS("Categorías"),
     MODIFICADORES("Modificadores"),
-    AREAS_PREPARACION("Áreas de preparación"),
     COMBOS("Combos"),
+    AREAS_PREPARACION("Áreas"),
 }
 
 /** comercial: se compra y vende, sin receta · insumo: no aparece en POS, ingrediente de recetas ·
  * elaborado: tiene receta, costo calculado, nunca stock propio — ver feature/produccion. */
-enum class ProductType(val code: String, val label: String) {
-    COMERCIAL("comercial", "Comercial — se compra y se vende"),
-    INSUMO("insumo", "Insumo — ingrediente de recetas, no aparece en POS"),
-    ELABORADO("elaborado", "Elaborado — tiene receta, costo calculado"),
+enum class ProductType(val code: String, val label: String, val hint: String) {
+    COMERCIAL("comercial", "Producto sin receta", "Gaseosas, postres, o platos que no quieres costear"),
+    INSUMO("insumo", "Ingrediente (insumo)", "Solo para recetas. No sale en la carta"),
+    ELABORADO("elaborado", "Plato con receta", "Calcula el costo y descuenta los ingredientes"),
     ;
 
     companion object {
@@ -32,15 +34,15 @@ enum class ProductType(val code: String, val label: String) {
 
 /** Subconjunto práctico del catálogo SUNAT 03 (unidades de medida) para negocios de restaurante. */
 enum class UnitOfMeasure(val code: String, val label: String) {
-    NIU("NIU", "NIU - Unidad"),
-    KGM("KGM", "KGM - Kilogramo"),
-    GRM("GRM", "GRM - Gramo"),
-    LTR("LTR", "LTR - Litro"),
-    MLT("MLT", "MLT - Mililitro"),
-    BX("BX", "BX - Caja"),
-    PK("PK", "PK - Paquete"),
-    DZN("DZN", "DZN - Docena"),
-    BG("BG", "BG - Bolsa"),
+    NIU("NIU", "Unidad"),
+    KGM("KGM", "Kilogramo"),
+    GRM("GRM", "Gramo"),
+    LTR("LTR", "Litro"),
+    MLT("MLT", "Mililitro"),
+    BX("BX", "Caja"),
+    PK("PK", "Paquete"),
+    DZN("DZN", "Docena"),
+    BG("BG", "Bolsa"),
     ;
 
     companion object {
@@ -231,8 +233,9 @@ fun ProductItem.toFormInput(
     name = name,
     code = code,
     description = description.orEmpty(),
-    salePrice = formatProductAmount(salePrice),
-    purchasePrice = purchasePrice?.let { formatProductAmount(it) }.orEmpty(),
+    salePrice = NumberText.format(salePrice, 2),
+    // Sin redondear a 2 decimales: un insumo por gramo cuesta 0.0045.
+    purchasePrice = purchasePrice?.takeIf { it > 0 }?.let { NumberText.format(it) }.orEmpty(),
     unit = unit,
     categoryId = categoryId,
     preparationAreaId = preparationAreaId ?: preparationArea?.id,

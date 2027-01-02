@@ -231,6 +231,7 @@ fun recentSessionStatusLabel(status: String): String = when (status.lowercase())
     "ready" -> "Listo"
     "on_the_way" -> "En camino"
     "delivered" -> "Entregado"
+    "draft" -> "Borrador"
     "credit" -> "Pendiente"
     else -> status.replace('_', ' ').replaceFirstChar { it.titlecase(Locale("es", "PE")) }.ifBlank { "—" }
 }

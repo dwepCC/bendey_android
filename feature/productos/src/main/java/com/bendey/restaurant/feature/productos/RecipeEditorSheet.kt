@@ -1,5 +1,14 @@
 package com.bendey.restaurant.feature.productos
 
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import com.bendey.restaurant.core.designsystem.components.BendeyCard
+import com.bendey.restaurant.core.domain.products.UnitOfMeasure
+import com.bendey.restaurant.core.ui.components.rememberDiscardGuard
+import com.bendey.restaurant.core.ui.components.BendeyDecimalTextField
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
-import com.bendey.restaurant.core.domain.products.ProductType
 import com.bendey.restaurant.core.ui.components.BendeyCompactIconButton
 import com.bendey.restaurant.core.ui.components.BendeyFormDialog
 import com.bendey.restaurant.core.ui.components.BendeySearchableSelect
@@ -48,12 +56,17 @@ fun RecipeEditorSheet(
     }
 
     val ingredientOptions = state.ingredientOptions.map {
-        val tag = if (it.productType == ProductType.INSUMO) " · insumo" else ""
-        BendeySelectOption(it.id, "${it.name}$tag (${it.unit})")
+        BendeySelectOption(it.id, "${it.name} (${UnitOfMeasure.fromCode(it.unit).label.lowercase()})")
     }
 
+    // Lo que había al terminar de cargar: sirve para saber si hay cambios sin usar.
+    val initial = remember(state.loading) { state.items.map { it.productId to it.quantity } to state.notes }
+    val close = rememberDiscardGuard(
+        hasChanges = !state.loading && initial != (state.items.map { it.productId to it.quantity } to state.notes),
+        onDiscard = onDismiss,
+    )
     BendeyFormDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         title = "Receta",
         subtitle = productName,
         confirmText = "Usar esta receta",
@@ -68,44 +81,38 @@ fun RecipeEditorSheet(
                 costeo != null -> buildString {
                     append("Costo del plato: ")
                     append(formatSoles(costeo.total))
-                    if (costeo.sinCostear > 0) append(" (${costeo.sinCostear} sin costear)")
+                    if (costeo.sinCostear > 0) append(" (${costeo.sinCostear} sin costo)")
                 }
                 state.costeando -> "Costo del plato: …"
                 else -> null
             }
         },
         onConfirm = { viewModel.confirm(onConfirmed = { draft -> onSave(draft); onDismiss() }) },
-        onDismiss = onDismiss,
+        onDismiss = close,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.sm)) {
-            BendeyTextField(
-                value = state.notes,
-                onValueChange = viewModel::setNotes,
-                label = "Notas (opcional)",
-            )
-            Text("Ingredientes", style = MaterialTheme.typography.titleSmall)
             if (state.items.isEmpty()) {
                 Text(
-                    "Sin ingredientes todavía — agrega al menos uno.",
+                    "Agrega lo que lleva un plato, con la cantidad que usa.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             state.items.forEach { row ->
                 val linea = state.costeo?.items?.firstOrNull { it.productId == row.productId }
-                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs)) {
+                BendeyCard(contentPadding = PaddingValues(BendeySpacing.sm)) {
+                    BendeySearchableSelect(
+                        options = ingredientOptions,
+                        selectedId = row.productId,
+                        onSelect = { id -> viewModel.setIngredientProduct(row.key, id) },
+                        label = "Ingrediente",
+                        placeholder = "Buscar ingrediente…",
+                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(top = BendeySpacing.xs),
                         horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        BendeySearchableSelect(
-                            options = ingredientOptions,
-                            selectedId = row.productId,
-                            onSelect = { id -> viewModel.setIngredientProduct(row.key, id) },
-                            label = "Insumo",
-                            placeholder = "Buscar producto…",
-                            modifier = Modifier.weight(1f),
-                        )
-                        BendeyTextField(
+                        BendeyDecimalTextField(
                             value = row.quantity,
                             onValueChange = { value -> viewModel.setIngredientQuantity(row.key, value) },
                             // LA UNIDAD EN LA ETIQUETA DEL CAMPO, no en un párrafo al pie: es donde
@@ -113,9 +120,10 @@ fun RecipeEditorSheet(
                             label = row.productId
                                 ?.let { id -> ingredientOptions.firstOrNull { it.id == id }?.label }
                                 ?.let(::unidadDe)
-                                ?.let { u -> "Cant. ($u)" }
-                                ?: "Cant.",
-                            modifier = Modifier.weight(0.4f),
+                                ?.let { u -> "Cantidad ($u)" }
+                                ?: "Cantidad",
+                            minDecimals = 0,
+                            modifier = Modifier.weight(1f),
                         )
                         BendeyCompactIconButton(
                             onClick = { viewModel.removeIngredient(row.key) },
@@ -130,7 +138,7 @@ fun RecipeEditorSheet(
                     if (linea != null) {
                         if (linea.sinCostear) {
                             Text(
-                                "Sin costo — cárgale el precio de compra en su ficha",
+                                "Sin costo: escribe cuánto te cuesta en la ficha del ingrediente",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = BendeyColors.WarningText,
                             )
@@ -144,12 +152,18 @@ fun RecipeEditorSheet(
                     }
                 }
             }
-            BendeyTextButton(text = "Agregar ingrediente", onClick = viewModel::addIngredient)
+            BendeyTextButton(text = "Agregar ingrediente", icon = Icons.Default.Add, onClick = viewModel::addIngredient)
+            BendeyTextField(
+                value = state.notes,
+                onValueChange = viewModel::setNotes,
+                label = "Notas de preparación (opcional)",
+                singleLine = false,
+            )
         }
     }
 }
 
-/** Saca la unidad del rótulo del insumo — viene como "PAPA · insumo (kg)". */
+/** Saca la unidad del rótulo del insumo — viene como "PAPA (kilogramo)". */
 private fun unidadDe(label: String): String? =
     Regex("""\(([^)]+)\)\s*$""").find(label)?.groupValues?.get(1)
 

@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.ui.subscription
 
+import com.bendey.restaurant.core.ui.components.BendeyOutlinedButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
@@ -49,20 +50,18 @@ fun BendeyExportActionsRow(
         ) {
             val slot = if (wide) cell else Modifier.weight(1f)
             if (allowsExport) {
-                OutlinedButton(
+                BendeyOutlinedButton(
+                    text = if (exportBusy == "pdf") pdfBusyLabel else pdfLabel,
                     onClick = onExportPdf,
                     enabled = exportBusy == null,
                     modifier = slot,
-                ) {
-                    Text(if (exportBusy == "pdf") pdfBusyLabel else pdfLabel)
-                }
-                OutlinedButton(
+                )
+                BendeyOutlinedButton(
+                    text = if (exportBusy == "excel") excelBusyLabel else excelLabel,
                     onClick = onExportExcel,
                     enabled = exportBusy == null,
                     modifier = slot,
-                ) {
-                    Text(if (exportBusy == "excel") excelBusyLabel else excelLabel)
-                }
+                )
             } else {
                 OutlinedButton(
                     onClick = onLockedClick,

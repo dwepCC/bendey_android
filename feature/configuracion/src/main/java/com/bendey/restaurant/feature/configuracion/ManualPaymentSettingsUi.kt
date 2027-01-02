@@ -1,5 +1,11 @@
 package com.bendey.restaurant.feature.configuracion
 
+import com.bendey.restaurant.core.ui.components.BendeySettingsDivider
+import com.bendey.restaurant.core.ui.components.BendeySettingsGroup
+import com.bendey.restaurant.core.ui.components.BendeySettingsRow
+import com.bendey.restaurant.core.ui.components.BendeySettingsSwitchRow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -7,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,17 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.bendey.restaurant.core.designsystem.components.BendeyManagementCard
-import com.bendey.restaurant.core.designsystem.components.BendeySectionTitle
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeyShapeTokens
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.delivery.ManualPaymentRules
-import com.bendey.restaurant.core.domain.delivery.PayMethod
 import com.bendey.restaurant.core.ui.components.BendeyAlertDialog
 import com.bendey.restaurant.core.ui.components.BendeyFormDialog
 import com.bendey.restaurant.core.ui.components.BendeyOption
@@ -49,57 +50,53 @@ import com.bendey.restaurant.core.ui.components.BendeyTextField
 @Composable
 fun ManualPaymentCard(viewModel: ConfiguracionViewModel) {
     val st by viewModel.manualPay.collectAsState()
-    BendeyManagementCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-            BendeySectionTitle(text = "Pago con captura")
-            BendeySwitchRow(
-                label = "Cobrar por adelantado con Yape, Plin o transferencia",
-                checked = st.enabled,
-                onCheckedChange = viewModel::toggleManualPay,
-                enabled = st.canEdit && !st.saving,
+    val canEdit = st.canEdit && !st.saving
+    BendeySettingsGroup(title = "Pago con captura") {
+        BendeySettingsSwitchRow(
+            title = "Cobrar por adelantado con Yape, Plin o transferencia",
+            subtitle = "El cliente paga y sube la captura. La validas en Entregas > Pagos y recién entonces el pedido pasa a cocina. Necesitas al menos un medio activo.",
+            checked = st.enabled,
+            onCheckedChange = viewModel::toggleManualPay,
+            enabled = canEdit,
+        )
+        ConfigGroupError(st.error)
+        BendeySettingsDivider()
+        st.methods.forEach { m ->
+            BendeySettingsSwitchRow(
+                title = m.label,
+                subtitle = listOf(m.methodCode, m.holder, m.accountNumber, if (m.qrUrl.isNotBlank()) "con QR" else "")
+                    .filter { it.isNotBlank() }.joinToString(" · "),
+                checked = m.active,
+                onCheckedChange = { viewModel.togglePayMethodActive(m, it) },
+                enabled = canEdit,
+                onClick = if (canEdit) ({ viewModel.openPayMethodEdit(m) }) else null,
             )
-            Text(
-                "El cliente paga y sube la captura desde su app; tú la validas en Entregas > Pagos y recién entonces el pedido pasa a cocina. " +
-                    "Necesitas al menos un medio activo.",
-                style = MaterialTheme.typography.bodySmall,
-                color = BendeyColors.OnSurfaceVariant,
+            BendeySettingsDivider()
+        }
+        if (!st.canEdit) {
+            BendeySettingsRow(title = st.summary)
+            return@BendeySettingsGroup
+        }
+        BendeySettingsRow(
+            title = "Agregar medio de pago",
+            subtitle = if (st.methods.isEmpty()) "Aún no ofreces ninguno." else null,
+            icon = Icons.Default.Add,
+            onClick = viewModel::openPayMethodCreate,
+            enabled = canEdit,
+        )
+        BendeySettingsDivider()
+        val savedMinutes = (st.settings?.paymentReviewMinutes ?: ManualPaymentRules.DEFAULT_REVIEW_MINUTES).toString()
+        Column(Modifier.padding(BendeySpacing.s16), verticalArrangement = Arrangement.spacedBy(BendeySpacing.s12)) {
+            BendeyTextField(
+                value = st.minutesText,
+                onValueChange = viewModel::setManualPayMinutes,
+                label = "Minutos para pagar",
+                supportingText = "De 5 a 120.",
+                enabled = !st.saving,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            Text(st.summary, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-            if (st.canEdit) {
-                Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                    BendeyTextField(
-                        value = st.minutesText,
-                        onValueChange = viewModel::setManualPayMinutes,
-                        label = "Minutos para pagar (5 a 120)",
-                        enabled = !st.saving,
-                        fillWidth = false,
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                    BendeyOutlinedButton(text = "Guardar", onClick = viewModel::saveManualPayMinutes, enabled = !st.saving)
-                }
-            } else {
-                Text(
-                    "Solo el administrador puede cambiar el pago con captura.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-            }
-            st.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
-
-            BendeySectionTitle(text = "Medios de pago")
-            if (st.methods.isEmpty()) {
-                Text("Aún no ofreces ningún medio.", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-            }
-            st.methods.forEach { m ->
-                PayMethodRow(m, st.canEdit && !st.saving, viewModel)
-            }
-            if (st.canEdit) {
-                BendeyPrimaryButton(text = "+ Agregar medio", onClick = viewModel::openPayMethodCreate, enabled = !st.saving)
+            if (st.minutesText != savedMinutes) {
+                BendeyPrimaryButton(text = "Guardar minutos", onClick = viewModel::saveManualPayMinutes, enabled = !st.saving)
             }
         }
     }
@@ -114,38 +111,6 @@ fun ManualPaymentCard(viewModel: ConfiguracionViewModel) {
             onDismiss = viewModel::dismissPayMethodDelete,
             destructive = true,
         )
-    }
-}
-
-@Composable
-private fun PayMethodRow(m: PayMethod, canEdit: Boolean, viewModel: ConfiguracionViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(m.label, fontWeight = FontWeight.SemiBold)
-                Text(
-                    listOf(m.methodCode, m.holder, m.accountNumber).filter { it.isNotBlank() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-                if (m.qrUrl.isNotBlank()) {
-                    Text("Con imagen QR", style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant)
-                }
-            }
-            BendeySwitchRow(
-                label = if (m.active) "Activo" else "Apagado",
-                checked = m.active,
-                onCheckedChange = { viewModel.togglePayMethodActive(m, it) },
-                enabled = canEdit,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (canEdit) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                BendeyTextButton(text = "Editar", onClick = { viewModel.openPayMethodEdit(m) })
-                BendeyTextButton(text = "Quitar", onClick = { viewModel.askPayMethodDelete(m) }, textColor = BendeyColors.ErrorText)
-            }
-        }
     }
 }
 
@@ -244,6 +209,17 @@ private fun PayMethodFormDialog(viewModel: ConfiguracionViewModel) {
             if (f.pendingQr != null) {
                 BendeyTextButton(text = "Quitar selección", onClick = viewModel::clearPayMethodQr, enabled = !f.saving)
             }
+        }
+        st.methods.firstOrNull { it.id == f.editingId }?.let { method ->
+            BendeyTextButton(
+                text = "Quitar este medio",
+                onClick = {
+                    viewModel.dismissPayMethodForm()
+                    viewModel.askPayMethodDelete(method)
+                },
+                enabled = !f.saving,
+                textColor = BendeyColors.ErrorText,
+            )
         }
     }
 }

@@ -523,7 +523,7 @@ fun manualCartLine(input: ManualProductInput): com.bendey.restaurant.core.domain
         notes = input.notes.trim(),
         itemKind = "manual",
         unitPrice = price,
-        subtitle = "Manual · $igvLabel",
+        subtitle = if (input.igvAffectationType.isBlank()) "Manual" else "Manual · $igvLabel",
     )
 }
 

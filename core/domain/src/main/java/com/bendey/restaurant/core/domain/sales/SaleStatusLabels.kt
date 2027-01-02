@@ -23,6 +23,23 @@ fun saleStatusLabel(raw: String): String = when (raw.trim().lowercase()) {
     else -> raw.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
 
+/** Estado de un pedido (`order_status` del servidor). Uno nuevo que la app no conozca no sale en inglés. */
+fun orderStatusLabel(raw: String?): String = when (raw?.trim()?.lowercase().orEmpty()) {
+    "" -> "—"
+    "draft" -> "Borrador"
+    "open" -> "Abierto"
+    "pending" -> "Pendiente"
+    "sent_to_kitchen", "in_kitchen" -> "En cocina"
+    "preparing" -> "Preparando"
+    "ready" -> "Listo"
+    "on_the_way" -> "En camino"
+    "delivered" -> "Entregado"
+    "paid" -> "Cobrado"
+    "closed" -> "Cerrado"
+    "cancelled", "canceled" -> "Anulado"
+    else -> "En proceso"
+}
+
 fun saleStatusDisplayLabel(status: String, billingStatus: String?): String =
     billingStatus?.let { billingStatusLabel(it) }?.takeIf { it != "—" }
         ?: saleStatusLabel(status)

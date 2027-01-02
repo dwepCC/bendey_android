@@ -1,9 +1,12 @@
 package com.bendey.restaurant.feature.configuracion
 
+import com.bendey.restaurant.core.ui.components.BendeySettingsDivider
+import com.bendey.restaurant.core.ui.components.BendeySettingsGroup
+import com.bendey.restaurant.core.ui.components.BendeySettingsRow
+import com.bendey.restaurant.core.ui.components.BendeySettingsSwitchRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -17,9 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import com.bendey.restaurant.core.designsystem.components.BendeyManagementCard
-import com.bendey.restaurant.core.designsystem.components.BendeySectionTitle
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.ops.BusinessHoursRules
@@ -28,7 +28,6 @@ import com.bendey.restaurant.core.domain.ops.SlotDraft
 import com.bendey.restaurant.core.ui.components.BendeyAlertDialog
 import com.bendey.restaurant.core.ui.components.BendeyOutlinedButton
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
-import com.bendey.restaurant.core.ui.components.BendeySwitchRow
 import com.bendey.restaurant.core.ui.components.BendeyTextButton
 
 /**
@@ -46,65 +45,54 @@ fun BusinessHoursCard(
     onSave: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    BendeyManagementCard {
-        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.sm)) {
-            BendeySectionTitle(text = "Horario de atención")
-            Text(
-                state.status.summary,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = if (state.status.configured && !state.status.open) BendeyColors.ErrorText else BendeyColors.OnSurface,
+    val closedNow = state.status.configured && !state.status.open
+    // Sin ningún día encendido no está cerrado: recibe pedidos siempre.
+    val noSchedule = !state.status.configured && state.week.values.none { it.open }
+    BendeySettingsGroup(
+        title = "Horario de atención",
+        note = "Fuera de este horario Bendey Cliente no recibe pedidos de tu restaurante. " + BusinessHoursRules.MIDNIGHT_NOTE,
+    ) {
+        BendeySettingsRow(
+            title = state.status.summary,
+            subtitle = BusinessHoursRules.ALWAYS_OPEN_NOTICE.takeIf { noSchedule && it != state.status.summary },
+            titleColor = if (closedNow) BendeyColors.ErrorText else BendeyColors.OnSurface,
+        )
+        BendeySettingsDivider()
+        when {
+            state.loading && state.saved == null -> BendeySettingsRow(title = "Cargando…")
+            state.saved == null && state.loadFailed -> BendeySettingsRow(
+                title = "No se pudo cargar el horario",
+                subtitle = state.error ?: "Toca para intentarlo otra vez.",
+                onClick = onRetry,
             )
-            Text(
-                "Fuera de este horario Bendey Cliente no recibe pedidos de tu restaurante. " + BusinessHoursRules.MIDNIGHT_NOTE,
-                style = MaterialTheme.typography.bodySmall,
-                color = BendeyColors.OnSurfaceVariant,
-            )
-            when {
-                state.loading && state.saved == null -> Text("Cargando…", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-                state.saved == null && state.loadFailed -> {
-                    state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
-                    BendeyOutlinedButton(text = "Reintentar", onClick = onRetry, fillWidth = true)
+            else -> {
+                for (day in 1..7) {
+                    if (day > 1) BendeySettingsDivider()
+                    DayEditor(
+                        day = day,
+                        draft = state.week[day] ?: DayDraft(),
+                        closedLabel = if (noSchedule) null else "Cerrado",
+                        editable = state.canEdit && !state.saving,
+                        onOpen = { onDayOpen(day, it) },
+                        onAddSlot = { onAddSlot(day) },
+                        onRemoveSlot = { onRemoveSlot(day, it) },
+                        onUpdateSlot = { i, slot -> onUpdateSlot(day, i, slot) },
+                        onCopyToAll = { onCopyToAll(day) },
+                    )
                 }
-                else -> {
-                    for (day in 1..7) {
-                        DayEditor(
-                            day = day,
-                            draft = state.week[day] ?: DayDraft(),
-                            editable = state.canEdit && !state.saving,
-                            onOpen = { onDayOpen(day, it) },
-                            onAddSlot = { onAddSlot(day) },
-                            onRemoveSlot = { onRemoveSlot(day, it) },
-                            onUpdateSlot = { i, slot -> onUpdateSlot(day, i, slot) },
-                            onCopyToAll = { onCopyToAll(day) },
-                        )
-                    }
-                    if (!state.status.configured && state.week.values.none { it.open }) {
-                        Text(
-                            BusinessHoursRules.ALWAYS_OPEN_NOTICE + ".",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = BendeyColors.OnSurfaceVariant,
-                        )
-                    }
-                    if (state.canEdit) {
-                        state.validation?.let {
+                if (state.canEdit) {
+                    BendeySettingsDivider()
+                    Column(Modifier.padding(BendeySpacing.s16), verticalArrangement = Arrangement.spacedBy(BendeySpacing.s8)) {
+                        (state.validation ?: state.error)?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText)
                         }
-                        state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
+                        if (state.savedNotice) {
+                            Text("Guardado.", style = MaterialTheme.typography.bodySmall, color = BendeyColors.SuccessText)
+                        }
                         BendeyPrimaryButton(
-                            text = if (state.saving) "Guardando…" else "Guardar",
+                            text = if (state.saving) "Guardando…" else "Guardar horario",
                             onClick = onSave,
                             enabled = state.canSave,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (state.savedNotice) {
-                            Text("Guardado.", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-                        }
-                    } else {
-                        Text(
-                            "Solo el administrador puede cambiar el horario.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = BendeyColors.OnSurfaceVariant,
                         )
                     }
                 }
@@ -117,6 +105,7 @@ fun BusinessHoursCard(
 private fun DayEditor(
     day: Int,
     draft: DayDraft,
+    closedLabel: String?,
     editable: Boolean,
     onOpen: (Boolean) -> Unit,
     onAddSlot: () -> Unit,
@@ -124,29 +113,32 @@ private fun DayEditor(
     onUpdateSlot: (Int, SlotDraft) -> Unit,
     onCopyToAll: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs)) {
-        BendeySwitchRow(
-            label = "${BusinessHoursRules.DAY_NAMES[day]}: " + if (draft.open) "Abierto" else "Cerrado",
-            checked = draft.open,
-            onCheckedChange = onOpen,
-            enabled = editable,
-        )
-        if (draft.open) {
-            draft.slots.forEachIndexed { index, slot ->
-                SlotEditor(
-                    slot = slot,
-                    editable = editable,
-                    onChange = { onUpdateSlot(index, it) },
-                    onRemove = if (draft.slots.size > 1) ({ onRemoveSlot(index) }) else null,
-                )
-            }
-            if (editable) {
-                Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                    if (draft.slots.size < BusinessHoursRules.MAX_PER_DAY) {
-                        BendeyTextButton(text = "Agregar tramo", onClick = onAddSlot)
-                    }
-                    BendeyTextButton(text = "Copiar a todos los días", onClick = onCopyToAll)
+    BendeySettingsSwitchRow(
+        title = BusinessHoursRules.DAY_NAMES[day].orEmpty(),
+        subtitle = if (draft.open) "Abierto" else closedLabel,
+        checked = draft.open,
+        onCheckedChange = onOpen,
+        enabled = editable,
+    )
+    if (!draft.open) return
+    Column(
+        modifier = Modifier.padding(start = BendeySpacing.s16, end = BendeySpacing.s16, bottom = BendeySpacing.s12),
+        verticalArrangement = Arrangement.spacedBy(BendeySpacing.s4),
+    ) {
+        draft.slots.forEachIndexed { index, slot ->
+            SlotEditor(
+                slot = slot,
+                editable = editable,
+                onChange = { onUpdateSlot(index, it) },
+                onRemove = if (draft.slots.size > 1) ({ onRemoveSlot(index) }) else null,
+            )
+        }
+        if (editable) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.s4)) {
+                if (draft.slots.size < BusinessHoursRules.MAX_PER_DAY) {
+                    BendeyTextButton(text = "Agregar turno", onClick = onAddSlot)
                 }
+                BendeyTextButton(text = "Copiar a todos", onClick = onCopyToAll)
             }
         }
     }
@@ -160,7 +152,7 @@ private fun SlotEditor(
     onRemove: (() -> Unit)?,
 ) {
     var picking by remember { mutableStateOf<Boolean?>(null) } // true = apertura, false = cierre
-    Column(modifier = Modifier.padding(start = BendeySpacing.sm), verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
             verticalAlignment = Alignment.CenterVertically,

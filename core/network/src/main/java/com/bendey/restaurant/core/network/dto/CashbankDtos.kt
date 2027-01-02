@@ -113,6 +113,16 @@ data class CashReportRowDto(
 )
 
 @Serializable
+data class CashNonCashMovementDto(
+    val date: String = "",
+    val type: String = "",
+    val description: String = "",
+    val reference: String = "",
+    val amount: Double = 0.0,
+    @SerialName("payment_method") val paymentMethod: String = "",
+)
+
+@Serializable
 data class CashReportTotalsDto(
     @SerialName("total_income") val totalIncome: Double = 0.0,
     @SerialName("total_expense") val totalExpense: Double = 0.0,
@@ -170,6 +180,7 @@ data class CashSessionReportDto(
      * y no toca aquél.
      */
     @SerialName("non_cash_by_method") val nonCashByMethod: List<CashMethodTotalDto> = emptyList(),
+    @SerialName("non_cash_movements_detail") val nonCashMovements: List<CashNonCashMovementDto>? = null,
     /** Saldo de cada método no efectivo del cajero en la sesión. */
     @SerialName("method_balances") val methodBalances: List<MethodBalanceRowDto> = emptyList(),
     val totals: CashReportTotalsDto = CashReportTotalsDto(),

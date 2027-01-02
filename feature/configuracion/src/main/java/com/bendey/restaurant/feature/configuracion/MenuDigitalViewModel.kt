@@ -48,7 +48,55 @@ data class MenuDigitalUiState(
     val canManage: Boolean = false,
     val error: String? = null,
     val snackMessage: String? = null,
+    /** Lo último guardado en el servidor: sirve para saber si hay cambios sin guardar. */
+    val savedEnabled: Boolean = false,
+    val savedConfig: MenuConfig? = null,
 ) {
+    val config: MenuConfig
+        get() = MenuConfig(
+            welcomeTitle = welcomeTitle,
+            welcomeDescription = welcomeDescription,
+            showPrices = showPrices,
+            whatsapp = whatsapp,
+            publicTakeawayEnabled = publicTakeawayEnabled,
+            publicDeliveryEnabled = publicDeliveryEnabled,
+            themeMode = themeMode,
+            primaryColorHex = primaryColorHex,
+            backgroundImageBase64 = backgroundImageBase64,
+            styleVariant = styleVariant,
+            fontFamily = fontFamily,
+            cardVariant = cardVariant,
+            cornerStyle = cornerStyle,
+            showStockBadges = showStockBadges,
+            requireOrderApproval = requireOrderApproval,
+            heroImageBase64 = heroImageBase64,
+        )
+
+    val dirty: Boolean get() = savedConfig != null && (savedEnabled != menuEnabled || savedConfig != config)
+
+    /** Muestra lo que hay guardado y descarta lo que se haya tocado. */
+    fun withSaved(enabled: Boolean, config: MenuConfig): MenuDigitalUiState = copy(
+        menuEnabled = enabled,
+        welcomeTitle = config.welcomeTitle,
+        welcomeDescription = config.welcomeDescription,
+        showPrices = config.showPrices,
+        whatsapp = config.whatsapp,
+        publicTakeawayEnabled = config.publicTakeawayEnabled,
+        publicDeliveryEnabled = config.publicDeliveryEnabled,
+        themeMode = config.themeMode,
+        primaryColorHex = config.primaryColorHex,
+        backgroundImageBase64 = config.backgroundImageBase64,
+        styleVariant = config.styleVariant,
+        fontFamily = config.fontFamily,
+        cardVariant = config.cardVariant,
+        cornerStyle = config.cornerStyle,
+        showStockBadges = config.showStockBadges,
+        requireOrderApproval = config.requireOrderApproval,
+        heroImageBase64 = config.heroImageBase64,
+        savedEnabled = enabled,
+        savedConfig = config,
+    )
+
     val isCustomTheme: Boolean get() = themeMode == MenuThemeMode.CUSTOM
     val isGlassStyle: Boolean get() = styleVariant == MenuStyleVariant.GLASS
     val previewColorHex: String get() = if (isCustomTheme) primaryColorHex else BENDEY_OFFICIAL_COLOR_HEX
@@ -85,38 +133,23 @@ class MenuDigitalViewModel @Inject constructor(
             when (val result = repository.getSettings()) {
                 is AppResult.Success -> {
                     val settings = result.data
-                    val config = settings.menuConfig
                     _uiState.update {
-                        it.copy(
-                            loading = false,
-                            menuEnabled = settings.menuEnabled,
-                            menuUrl = settings.menuUrl,
-                            // El QR se pide aparte: es una imagen que genera el
-                            // servidor y no tiene por qué viajar con los ajustes.
-                            menuQrBase64 = null,
-                            welcomeTitle = config.welcomeTitle,
-                            welcomeDescription = config.welcomeDescription,
-                            showPrices = config.showPrices,
-                            whatsapp = config.whatsapp,
-                            publicTakeawayEnabled = config.publicTakeawayEnabled,
-                            publicDeliveryEnabled = config.publicDeliveryEnabled,
-                            themeMode = config.themeMode,
-                            primaryColorHex = config.primaryColorHex,
-                            backgroundImageBase64 = config.backgroundImageBase64,
-                            styleVariant = config.styleVariant,
-                            fontFamily = config.fontFamily,
-                            cardVariant = config.cardVariant,
-                            cornerStyle = config.cornerStyle,
-                            showStockBadges = config.showStockBadges,
-                            requireOrderApproval = config.requireOrderApproval,
-                            heroImageBase64 = config.heroImageBase64,
-                        )
+                        // El QR se pide aparte: es una imagen que genera el
+                        // servidor y no tiene por qué viajar con los ajustes.
+                        it.withSaved(settings.menuEnabled, settings.menuConfig)
+                            .copy(loading = false, menuUrl = settings.menuUrl, menuQrBase64 = null)
                     }
                     loadMenuQr()
                 }
                 is AppResult.Error -> _uiState.update { it.copy(loading = false, error = result.message) }
                 AppResult.Loading -> Unit
             }
+        }
+    }
+
+    fun discardChanges() {
+        _uiState.update { state ->
+            state.savedConfig?.let { state.withSaved(state.savedEnabled, it).copy(error = null) } ?: state
         }
     }
 
@@ -221,29 +254,14 @@ class MenuDigitalViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(saving = true, error = null) }
-            val config = MenuConfig(
-                welcomeTitle = state.welcomeTitle,
-                welcomeDescription = state.welcomeDescription,
-                showPrices = state.showPrices,
-                whatsapp = state.whatsapp,
-                publicTakeawayEnabled = state.publicTakeawayEnabled,
-                publicDeliveryEnabled = state.publicDeliveryEnabled,
-                themeMode = state.themeMode,
-                primaryColorHex = state.primaryColorHex,
-                backgroundImageBase64 = state.backgroundImageBase64,
-                styleVariant = state.styleVariant,
-                fontFamily = state.fontFamily,
-                cardVariant = state.cardVariant,
-                cornerStyle = state.cornerStyle,
-                showStockBadges = state.showStockBadges,
-                requireOrderApproval = state.requireOrderApproval,
-                heroImageBase64 = state.heroImageBase64,
-            )
+            val config = state.config
             when (val result = repository.updateSettings(state.menuEnabled, config)) {
                 is AppResult.Success -> _uiState.update {
                     it.copy(
                         saving = false,
                         menuUrl = result.data.menuUrl,
+                        savedEnabled = state.menuEnabled,
+                        savedConfig = config,
                         snackMessage = "Menú digital guardado",
                     )
                 }

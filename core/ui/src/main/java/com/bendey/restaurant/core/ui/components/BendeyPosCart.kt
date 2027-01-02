@@ -1,5 +1,7 @@
 package com.bendey.restaurant.core.ui.components
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -461,79 +463,76 @@ data class BendeyCartAction(
     val text: String,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
-    val style: BendeyCartActionStyle = BendeyCartActionStyle.FilledTonal,
+    /** Manda a cocina: lleva su propio color para no confundirlo con cobrar. */
+    val kitchen: Boolean = false,
 )
 
-enum class BendeyCartActionStyle {
-    Primary,
-    FilledTonal,
-    SecondaryFilled,
-    NeutralFilled,
-    LowEmphasisFilled,
-}
-
 /**
- * Grid adaptativo de acciones del carrito POS (2 columnas, filas automáticas).
+ * Pie del carrito: lo de apoyo con borde y lo principal relleno, siempre en horizontal.
+ * Con dos botones van en una sola fila; con más, primero los de apoyo y abajo los principales.
  */
 @Composable
-fun BendeyCartActionGrid(
-    actions: List<BendeyCartAction>,
+fun BendeyCartActions(
+    tools: List<BendeyCartAction>,
+    main: List<BendeyCartAction>,
     modifier: Modifier = Modifier,
-    horizontalSpacing: Dp = BendeySpacing.sm,
-    verticalSpacing: Dp = BendeySpacing.sm,
+    hint: String? = null,
 ) {
-    if (actions.isEmpty()) return
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
-    ) {
-        actions.chunked(2).forEach { rowActions ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
-            ) {
-                rowActions.forEach { action ->
-                    val buttonModifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                    when (action.style) {
-                        BendeyCartActionStyle.Primary -> BendeyPrimaryButton(
-                            text = action.text,
-                            onClick = action.onClick,
-                            enabled = action.enabled,
-                            modifier = buttonModifier,
-                        )
-                        BendeyCartActionStyle.FilledTonal -> BendeyFilledTonalButton(
-                            text = action.text,
-                            onClick = action.onClick,
-                            enabled = action.enabled,
-                            modifier = buttonModifier,
-                        )
-                        BendeyCartActionStyle.SecondaryFilled -> BendeyFilledSecondaryCartButton(
-                            text = action.text,
-                            onClick = action.onClick,
-                            enabled = action.enabled,
-                            modifier = buttonModifier,
-                        )
-                        BendeyCartActionStyle.NeutralFilled -> BendeyFilledNeutralCartButton(
-                            text = action.text,
-                            onClick = action.onClick,
-                            enabled = action.enabled,
-                            modifier = buttonModifier,
-                        )
-                        BendeyCartActionStyle.LowEmphasisFilled -> BendeyFilledLowEmphasisCartButton(
-                            text = action.text,
-                            onClick = action.onClick,
-                            enabled = action.enabled,
-                            modifier = buttonModifier,
-                        )
-                    }
-                }
-                if (rowActions.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+    val oneRow = tools.size + main.size <= 2
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
+        hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant) }
+        if (oneRow) {
+            CartActionRow {
+                tools.forEach { CartToolButton(it, compact = false) }
+                main.forEach { CartMainButton(it) }
             }
+        } else {
+            CartActionRow { tools.forEach { CartToolButton(it, compact = tools.size > 2) } }
+            CartActionRow { main.forEach { CartMainButton(it) } }
         }
+    }
+}
+
+@Composable
+private fun CartActionRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+@Composable
+private fun RowScope.CartToolButton(action: BendeyCartAction, compact: Boolean) {
+    OutlinedButton(
+        onClick = action.onClick,
+        enabled = action.enabled,
+        shape = MaterialTheme.shapes.medium,
+        colors = BendeyButtonDefaults.outlinedColors(contentColor = BendeyColors.Primary),
+        contentPadding = PaddingValues(horizontal = BendeySpacing.xs),
+        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+    ) {
+        buttonIconFor(action.text)?.let {
+            Icon(it, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(BendeySpacing.xxs))
+        }
+        Text(
+            action.text,
+            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun RowScope.CartMainButton(action: BendeyCartAction) {
+    val size = Modifier.weight(1f).heightIn(min = 48.dp)
+    if (action.kitchen) {
+        BendeyKitchenButton(text = action.text, onClick = action.onClick, enabled = action.enabled, modifier = size)
+    } else {
+        BendeyPrimaryButton(text = action.text, onClick = action.onClick, enabled = action.enabled, modifier = size)
     }
 }
 

@@ -222,7 +222,7 @@ private fun ReceiveDialog(d: ReceiveDialogState, viewModel: RendicionesViewModel
 private fun RefundDialog(d: RefundDialogState, viewModel: RendicionesViewModel) {
     BendeyAlertDialog(
         onDismissRequest = { if (!d.busy) viewModel.dismissRefund() },
-        title = { Text("Cerrar devolucion #${d.item.orderCode}") },
+        title = { Text("Cerrar devolución #${d.item.orderCode}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.s8)) {
                 Text("${soles(d.item.amount)} por devolver al cliente.", style = MaterialTheme.typography.bodyMedium)

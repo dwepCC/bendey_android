@@ -2,6 +2,9 @@ package com.bendey.restaurant.core.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 data class ProductDto(
@@ -91,6 +94,18 @@ data class CreateProductRequestDto(
     @SerialName("product_type") val productType: String = "comercial",
 )
 
+/** Id elegido, o el null explícito que le dice al servidor que se quitó. */
+fun idOrCleared(id: Int?): JsonElement = id?.let { JsonPrimitive(it) } ?: JsonNull
+
+@Serializable
+data class ProductRefDto(val id: Int = 0, val name: String = "")
+
+@Serializable
+data class ProductDeleteCheckDto(
+    @SerialName("blocking_combos") val blockingCombos: List<ProductRefDto>? = null,
+    @SerialName("blocking_recipes") val blockingRecipes: List<ProductRefDto>? = null,
+)
+
 @Serializable
 data class UpdateProductRequestDto(
     val name: String? = null,
@@ -99,8 +114,9 @@ data class UpdateProductRequestDto(
     val unit: String? = null,
     @SerialName("sale_price") val salePrice: Double? = null,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
-    @SerialName("category_id") val categoryId: Int? = null,
-    @SerialName("preparation_area_id") val preparationAreaId: Int? = null,
+    // Ver [idOrCleared]: null = no tocar, JsonNull = quitar.
+    @SerialName("category_id") val categoryId: JsonElement? = null,
+    @SerialName("preparation_area_id") val preparationAreaId: JsonElement? = null,
     @SerialName("igv_affectation_type") val igvAffectationType: String? = null,
     @SerialName("price_includes_igv") val priceIncludesIgv: Boolean? = null,
     @SerialName("manage_stock") val manageStock: Boolean? = null,

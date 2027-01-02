@@ -1,8 +1,10 @@
 package com.bendey.restaurant.feature.productos
 
+import com.bendey.restaurant.core.domain.products.CatalogSection
+import com.bendey.restaurant.core.ui.components.rememberDiscardGuard
+import com.bendey.restaurant.core.ui.components.CatalogSectionNav
 import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
 import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
-import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,12 +40,9 @@ import com.bendey.restaurant.core.ui.components.BendeyListRow
 import com.bendey.restaurant.core.ui.components.BendeyListRowAction
 import com.bendey.restaurant.core.ui.components.BendeyListRowSubtitle
 import com.bendey.restaurant.core.ui.components.BendeyListRowTitle
-import com.bendey.restaurant.core.ui.components.BendeyTextButton
 import com.bendey.restaurant.core.designsystem.components.BendeyFilterChip
-import com.bendey.restaurant.core.designsystem.components.BendeySectionTitle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import com.bendey.restaurant.core.ui.components.BendeySwitchRow
 import com.bendey.restaurant.core.ui.components.BendeyListPlaceholder
 import com.bendey.restaurant.core.domain.copy.EmptyStatesCopy
 import com.bendey.restaurant.core.domain.copy.ListStateDecider
@@ -72,24 +70,19 @@ import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.ui.components.BendeyQuickImageThumb
 import com.bendey.restaurant.core.domain.products.CategoryItem
-import com.bendey.restaurant.core.domain.products.IgvAffectation
 import com.bendey.restaurant.core.domain.catalog.PreparationAreaItem
 import com.bendey.restaurant.core.domain.products.ProductFormInput
 import com.bendey.restaurant.core.domain.products.ProductItem
 import com.bendey.restaurant.core.domain.products.ProductType
 import com.bendey.restaurant.core.domain.products.ProductosTab
-import com.bendey.restaurant.core.domain.products.UnitOfMeasure
 import com.bendey.restaurant.core.ui.components.BendeySnackMessage
 import com.bendey.restaurant.core.ui.components.BendeyFormDialog
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
 import com.bendey.restaurant.core.ui.components.BendeySearchableSelect
 import com.bendey.restaurant.core.ui.components.BendeySelectOption
-import com.bendey.restaurant.core.ui.components.BendeyOption
-import com.bendey.restaurant.core.ui.components.BendeySimpleSelect
 import com.bendey.restaurant.core.ui.components.BendeyTextField
 import com.bendey.restaurant.core.ui.components.BendeyLazyColumn
 import com.bendey.restaurant.core.ui.components.BendeyScreenToolbar
-import com.bendey.restaurant.core.ui.components.BendeyVerticalScrollColumn
 import com.bendey.restaurant.core.ui.layout.BendeyFlexibleContentSlot
 import com.bendey.restaurant.core.ui.layout.BendeyListScreenLayout
 import com.bendey.restaurant.core.ui.layout.rememberBendeyBottomBarScrollPadding
@@ -104,11 +97,20 @@ fun ProductosScreen(
     onOpenAreasPreparacion: () -> Unit = {},
     onOpenCombos: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
+    openCategorias: Boolean = false,
+    onCategoriasOpened: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProductosViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currency = Money.currencyFormat()
+
+    LaunchedEffect(openCategorias) {
+        if (openCategorias) {
+            viewModel.selectTab(ProductosTab.CATEGORIAS)
+            onCategoriasOpened()
+        }
+    }
 
     BendeySnackMessage(
         message = state.snackMessage,
@@ -127,8 +129,8 @@ fun ProductosScreen(
                     title = "Catálogo",
                     onBack = onBack,
                     subtitle = when (state.tab) {
-                        ProductosTab.PRODUCTOS -> "${state.total} productos"
-                        ProductosTab.CATEGORIAS -> "${state.categories.size} categorías"
+                        ProductosTab.PRODUCTOS -> if (state.total == 1) "1 producto" else "${state.total} productos"
+                        ProductosTab.CATEGORIAS -> if (state.categories.size == 1) "1 categoría" else "${state.categories.size} categorías"
                     },
                     actions = {
                         if (state.tab == ProductosTab.PRODUCTOS) {
@@ -161,12 +163,17 @@ fun ProductosScreen(
                         }
                     },
                 )
-                ProductCatalogSectionNav(
+                CatalogSectionNav(
+                    current = when (state.tab) {
+                        ProductosTab.PRODUCTOS -> CatalogSection.PRODUCTOS
+                        ProductosTab.CATEGORIAS -> CatalogSection.CATEGORIAS
+                    },
+                    onOpenProductos = { viewModel.selectTab(ProductosTab.PRODUCTOS) },
+                    onOpenCategorias = { viewModel.selectTab(ProductosTab.CATEGORIAS) },
                     onOpenModificadores = onOpenModificadores,
                     onOpenAreasPreparacion = onOpenAreasPreparacion,
                     onOpenCombos = onOpenCombos,
                 )
-                ProductosTabRow(selected = state.tab, onSelect = viewModel::selectTab)
             },
         ) { contentModifier ->
             when (state.tab) {
@@ -220,21 +227,17 @@ fun ProductosScreen(
             preparationAreas = state.preparationAreas,
             modifierGroups = state.modifierGroups,
             tenantBaseUrl = viewModel.tenantBaseUrl,
-            showMoreOptions = state.showMoreOptions,
-            presentationsOpen = state.presentationsOpen,
             loading = state.actionLoading,
-            error = state.error,
+            error = state.error?.takeIf { !state.categoryFormOpen },
             isEditing = state.editingProductId != null,
             editingProductId = state.editingProductId,
             recipeDraft = state.recipeDraft,
             onDismiss = viewModel::dismissProductForm,
             onFormChange = viewModel::updateProductForm,
-            onToggleMore = viewModel::toggleMoreOptions,
-            onTogglePresentations = viewModel::togglePresentationsSheet,
-            onDismissPresentations = viewModel::dismissPresentationsSheet,
             onToggleModifierGroup = viewModel::toggleModifierGroup,
             onImagePicked = viewModel::setPendingImage,
             onSaveRecipeDraft = viewModel::setRecipeDraft,
+            onCreateCategory = viewModel::openCreateCategory,
             onSave = viewModel::saveProduct,
         )
     }
@@ -272,6 +275,17 @@ fun ProductosScreen(
             message = message,
             onConfirm = viewModel::confirmComboWarning,
             confirmText = "Guardar igual",
+        )
+    }
+
+    state.deleteBlockedMessage?.let { message ->
+        BendeyAlertDialog(
+            onDismissRequest = viewModel::dismissDeleteBlocked,
+            title = { Text("Este producto está en uso") },
+            text = { Text(message) },
+            confirmButton = {
+                BendeyPrimaryButton(text = "Entendido", onClick = viewModel::dismissDeleteBlocked, fillWidth = false)
+            },
         )
     }
 
@@ -314,29 +328,6 @@ fun ProductosScreen(
             onFormChange = viewModel::updateMenuChannelForm,
             onConfirm = viewModel::confirmMenuChannel,
         )
-    }
-}
-
-@Composable
-private fun ProductosTabRow(
-    selected: ProductosTab,
-    onSelect: (ProductosTab) -> Unit,
-) {
-    BendeyHorizontalScrollRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(
-            horizontal = BendeySpacing.md,
-            vertical = BendeySpacing.xs,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-    ) {
-        ProductosTab.entries.forEach { tab ->
-            BendeyFilterChip(
-                selected = selected == tab,
-                onClick = { onSelect(tab) },
-                text = tab.label,
-            )
-        }
     }
 }
 
@@ -572,30 +563,32 @@ private fun ProductRow(
         },
     ) {
         BendeyListRowTitle(product.name, maxLines = 2)
-        BendeyListRowSubtitle(product.code)
-        if (product.categoryName != null || product.preparationArea?.name != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                product.categoryName?.let {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                product.preparationArea?.name?.let {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = BendeyColors.OnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
+        val place = listOfNotNull(product.categoryName, product.preparationArea?.name).joinToString(" · ")
+        BendeyListRowSubtitle(place.ifEmpty { "Sin categoría" })
+        val cost = product.purchasePrice ?: 0.0
         Text(
-            currency.format(product.salePrice),
+            // Un ingrediente no se vende: lo que importa es cuánto cuesta.
+            when {
+                product.productType != ProductType.INSUMO -> currency.format(product.salePrice)
+                cost > 0 -> "Cuesta ${currency.format(cost)}"
+                else -> "Sin costo"
+            },
             fontWeight = FontWeight.Bold,
             color = BendeyColors.Primary,
             modifier = Modifier.padding(top = 2.dp),
         )
-        if (!product.active || !product.availableForSale || product.manageStock) {
+        val hasRecipe = product.productType == ProductType.ELABORADO
+        if (!product.active || !product.availableForSale || product.manageStock || hasRecipe) {
             Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs), modifier = Modifier.padding(top = 2.dp)) {
                 if (!product.active) {
                     BendeyStatusChip(label = "Inactivo", accentColor = BendeyColors.Error)
                 }
-                if (!product.availableForSale) {
-                    BendeyStatusChip(label = "Solo combo", accentColor = BendeyColors.Warning)
+                // Un ingrediente nunca sale a la venta: avisarlo en cada fila solo estorba.
+                if (!product.availableForSale && product.productType != ProductType.INSUMO) {
+                    BendeyStatusChip(label = "No está en la carta", accentColor = BendeyColors.Warning)
+                }
+                if (hasRecipe) {
+                    BendeyStatusChip(label = "Con receta", accentColor = BendeyColors.OnSurfaceVariant)
                 }
                 if (product.manageStock) {
                     val stockLabel = stockQty?.let { qty ->
@@ -684,315 +677,12 @@ private fun CategoriesTabContent(
 }
 
 @Composable
-private fun ProductFormPane(
-    form: ProductFormInput,
-    categories: List<CategoryItem>,
-    preparationAreas: List<PreparationAreaItem>,
-    modifierGroups: List<com.bendey.restaurant.core.domain.catalog.ModifierGroup>,
-    tenantBaseUrl: String?,
-    showMoreOptions: Boolean,
-    presentationsOpen: Boolean,
-    loading: Boolean,
-    error: String?,
-    isEditing: Boolean,
-    editingProductId: Int?,
-    recipeDraft: RecipeDraft?,
-    onDismiss: () -> Unit,
-    onFormChange: ((ProductFormInput) -> ProductFormInput) -> Unit,
-    onToggleMore: () -> Unit,
-    onTogglePresentations: () -> Unit,
-    onDismissPresentations: () -> Unit,
-    onToggleModifierGroup: (Int) -> Unit,
-    onImagePicked: (ByteArray, String) -> Unit,
-    onSaveRecipeDraft: (RecipeDraft) -> Unit,
-    onSave: () -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            if (isEditing) "Editar producto" else "Nuevo producto",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = BendeySpacing.sm),
-        )
-        BendeyVerticalScrollColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
-        ) {
-            ProductFormFields(
-                form = form,
-                categories = categories,
-                preparationAreas = preparationAreas,
-                modifierGroups = modifierGroups,
-                tenantBaseUrl = tenantBaseUrl,
-                showMoreOptions = showMoreOptions,
-                presentationsOpen = presentationsOpen,
-                isEditing = isEditing,
-                editingProductId = editingProductId,
-                recipeDraft = recipeDraft,
-                error = error,
-                onFormChange = onFormChange,
-                onToggleMore = onToggleMore,
-                onTogglePresentations = onTogglePresentations,
-                onDismissPresentations = onDismissPresentations,
-                onToggleModifierGroup = onToggleModifierGroup,
-                onImagePicked = onImagePicked,
-                onSaveRecipeDraft = onSaveRecipeDraft,
-            )
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = BendeySpacing.sm))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
-        ) {
-            BendeyTextButton(
-                text = "Cancelar",
-                onClick = onDismiss,
-                enabled = !loading,
-                modifier = Modifier.weight(1f),
-            )
-            BendeyPrimaryButton(
-                text = if (loading) "Guardando…" else "Guardar",
-                onClick = onSave,
-                enabled = !loading,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProductFormFields(
-    form: ProductFormInput,
-    categories: List<CategoryItem>,
-    preparationAreas: List<PreparationAreaItem>,
-    modifierGroups: List<com.bendey.restaurant.core.domain.catalog.ModifierGroup>,
-    tenantBaseUrl: String?,
-    showMoreOptions: Boolean,
-    presentationsOpen: Boolean,
-    isEditing: Boolean,
-    editingProductId: Int?,
-    recipeDraft: RecipeDraft?,
-    error: String?,
-    onFormChange: ((ProductFormInput) -> ProductFormInput) -> Unit,
-    onToggleMore: () -> Unit,
-    onTogglePresentations: () -> Unit,
-    onDismissPresentations: () -> Unit,
-    onToggleModifierGroup: (Int) -> Unit,
-    onImagePicked: (ByteArray, String) -> Unit,
-    onSaveRecipeDraft: (RecipeDraft) -> Unit,
-) {
-        var recipeEditorOpen by remember { mutableStateOf(false) }
-        BendeyTextField(
-            value = form.name,
-            onValueChange = { value -> onFormChange { it.copy(name = value) } },
-            label = "Nombre *",
-        )
-        BendeyTextField(
-            value = form.code,
-            onValueChange = { value -> onFormChange { it.copy(code = value) } },
-            label = "Código",
-        )
-        BendeyTextField(
-            value = form.salePrice,
-            onValueChange = { value -> onFormChange { it.copy(salePrice = value) } },
-            label = "Precio venta *",
-        )
-        val categoryFormOptions = remember(categories) {
-            listOf(BendeySelectOption(-1, "Sin categoría")) +
-                categories.map { BendeySelectOption(it.id, it.name) }
-        }
-        BendeySearchableSelect(
-            options = categoryFormOptions,
-            selectedId = form.categoryId ?: -1,
-            onSelect = { id -> onFormChange { it.copy(categoryId = if (id == -1) null else id) } },
-            label = "Categoría",
-            placeholder = "Buscar categoría…",
-        )
-        val preparationAreaOptions = remember(preparationAreas) {
-            listOf(BendeySelectOption(-1, "Sin área")) +
-                preparationAreas.filter { it.active }.map { BendeySelectOption(it.id, it.name) }
-        }
-        BendeySearchableSelect(
-            options = preparationAreaOptions,
-            selectedId = form.preparationAreaId ?: -1,
-            onSelect = { id -> onFormChange { it.copy(preparationAreaId = if (id == -1) null else id) } },
-            label = "Área de preparación",
-            placeholder = "Buscar área…",
-        )
-        BendeySimpleSelect(
-            options = UnitOfMeasure.entries.map { BendeyOption(it.code, it.label) },
-            selectedValue = form.unit,
-            onSelect = { code -> onFormChange { it.copy(unit = UnitOfMeasure.fromCode(code).code) } },
-            label = "Unidad de medida",
-        )
-        Text(
-            "Para insumos, es la unidad en la que se controla su stock (kg, litro, unidad…).",
-            style = MaterialTheme.typography.bodySmall,
-            color = BendeyColors.OnSurfaceVariant,
-        )
-        BendeySimpleSelect(
-            // Perú: catálogo SUNAT 07; Ecuador: tarifas del IVA del locale (el código es el del SRI).
-            options = IgvAffectation.formOptions().map { (code, label) -> BendeyOption(code, label) },
-            selectedValue = form.igvAffectationCode,
-            onSelect = { code ->
-                val igv = IgvAffectation.formCode(code)
-                onFormChange { it.copy(igvAffectationCode = igv) }
-            },
-            label = "Afectación ${LabelKey.TAX_NAME.text}",
-        )
-        BendeySimpleSelect(
-            options = ProductType.entries.map { BendeyOption(it.code, it.label) },
-            selectedValue = form.productType.code,
-            onSelect = { code ->
-                val productType = ProductType.fromCode(code)
-                onFormChange {
-                    it.copy(
-                        productType = productType,
-                        manageStock = if (productType == ProductType.ELABORADO) false else it.manageStock,
-                        availableForSale = if (productType == ProductType.INSUMO) false else it.availableForSale,
-                    )
-                }
-            },
-            label = "Tipo de producto",
-        )
-        if (form.productType == ProductType.ELABORADO) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm)) {
-                BendeyTextButton(
-                    text = if (recipeDraft != null || editingProductId != null) "Gestionar receta" else "Armar receta",
-                    onClick = { recipeEditorOpen = true },
-                )
-                if (recipeDraft != null) {
-                    Text(
-                        "${recipeDraft.items.size} ingrediente${if (recipeDraft.items.size == 1) "" else "s"} — " +
-                            "se guarda${if (editingProductId != null) "n los cambios" else ""} al pulsar Guardar",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BendeyColors.WarningText,
-                    )
-                } else if (editingProductId == null) {
-                    Text(
-                        "Sin receta todavía — se guarda junto con el producto.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BendeyColors.OnSurfaceVariant,
-                    )
-                }
-            }
-        }
-        BendeySwitchRow(
-            label = "Visible en carta (POS/mesa)",
-            checked = form.availableForSale,
-            onCheckedChange = { checked -> onFormChange { it.copy(availableForSale = checked) } },
-        )
-        BendeySwitchRow(
-            label = "Visible en menú digital",
-            checked = form.menuChannelEnabled,
-            onCheckedChange = { checked -> onFormChange { it.copy(menuChannelEnabled = checked) } },
-        )
-        if (IgvAffectation.isGravado(form.igvAffectationCode)) {
-            BendeySwitchRow(
-                label = "Precio incluye ${LabelKey.TAX_NAME.text}",
-                checked = form.priceIncludesIgv,
-                onCheckedChange = { checked -> onFormChange { it.copy(priceIncludesIgv = checked) } },
-            )
-        }
-        BendeySwitchRow(
-            label = if (form.productType == ProductType.ELABORADO) {
-                "Controlar stock (los elaborados no controlan stock propio — se descuenta vía receta)"
-            } else {
-                "Controlar stock"
-            },
-            checked = if (form.productType == ProductType.ELABORADO) false else form.manageStock,
-            enabled = form.productType != ProductType.ELABORADO,
-            onCheckedChange = { checked ->
-                onFormChange {
-                    it.copy(
-                        manageStock = checked,
-                        minStock = if (checked) it.minStock.ifBlank { "0" } else "0",
-                        initialStock = if (checked) it.initialStock else "",
-                    )
-                }
-            },
-        )
-        if (form.productType != ProductType.ELABORADO && form.manageStock) {
-            BendeyTextField(
-                value = form.minStock,
-                onValueChange = { value -> onFormChange { it.copy(minStock = value) } },
-                label = "Stock mínimo",
-            )
-            if (!isEditing) {
-                BendeyTextField(
-                    value = form.initialStock,
-                    onValueChange = { value -> onFormChange { it.copy(initialStock = value) } },
-                    label = "Stock inicial",
-                )
-            }
-        }
-        ProductImageSection(form, tenantBaseUrl, onImagePicked)
-        BendeySectionTitle(text = "Presentaciones / variantes")
-        BendeyTextButton(
-            text = if (form.presentations.isEmpty()) "Agregar presentaciones" else "${form.presentations.size} presentación(es)",
-            onClick = onTogglePresentations,
-        )
-        if (presentationsOpen) {
-            ProductPresentationsSection(form.presentations) { list ->
-                onFormChange { it.copy(presentations = list, hasVariants = list.any { p -> p.name.isNotBlank() }) }
-            }
-            BendeyTextButton(text = "Cerrar presentaciones", onClick = onDismissPresentations)
-        }
-        // Solo se ofrece cuando hay presentaciones y control de stock: sin eso no hay
-        // nada que repartir y el servidor lo rechazaría.
-        if (form.productType != ProductType.ELABORADO &&
-            form.manageStock &&
-            form.presentations.any { it.name.isNotBlank() }
-        ) {
-            BendeySwitchRow(
-                label = "Stock independiente por presentación " +
-                    "(cada una lleva su propio stock; el del producto es la suma)",
-                checked = form.stockByPresentation,
-                onCheckedChange = { checked -> onFormChange { it.copy(stockByPresentation = checked) } },
-            )
-        }
-        BendeySectionTitle(text = "Grupos de modificadores")
-        ProductModifiersSection(modifierGroups, form.modifierGroupIds, onToggleModifierGroup)
-        BendeyTextButton(
-            text = if (showMoreOptions) "Menos opciones" else "Más opciones",
-            onClick = onToggleMore,
-        )
-        if (showMoreOptions) {
-            BendeyTextField(
-                value = form.description,
-                onValueChange = { value -> onFormChange { it.copy(description = value) } },
-                label = "Descripción",
-                singleLine = false,
-            )
-            BendeyTextField(
-                value = form.purchasePrice,
-                onValueChange = { value -> onFormChange { it.copy(purchasePrice = value) } },
-                label = "Precio compra",
-            )
-        }
-        error?.let {
-            Text(it, color = BendeyColors.Error, style = MaterialTheme.typography.bodySmall)
-        }
-        if (recipeEditorOpen) {
-            RecipeEditorSheet(
-                productId = editingProductId ?: 0,
-                productName = form.name,
-                initialDraft = recipeDraft,
-                onDismiss = { recipeEditorOpen = false },
-                onSave = onSaveRecipeDraft,
-            )
-        }
-}
-
-@Composable
 private fun ProductFormDialog(
     form: ProductFormInput,
     categories: List<CategoryItem>,
     preparationAreas: List<PreparationAreaItem>,
     modifierGroups: List<com.bendey.restaurant.core.domain.catalog.ModifierGroup>,
     tenantBaseUrl: String?,
-    showMoreOptions: Boolean,
-    presentationsOpen: Boolean,
     loading: Boolean,
     error: String?,
     isEditing: Boolean,
@@ -1000,23 +690,24 @@ private fun ProductFormDialog(
     recipeDraft: RecipeDraft?,
     onDismiss: () -> Unit,
     onFormChange: ((ProductFormInput) -> ProductFormInput) -> Unit,
-    onToggleMore: () -> Unit,
-    onTogglePresentations: () -> Unit,
-    onDismissPresentations: () -> Unit,
     onToggleModifierGroup: (Int) -> Unit,
     onImagePicked: (ByteArray, String) -> Unit,
     onSaveRecipeDraft: (RecipeDraft) -> Unit,
+    onCreateCategory: () -> Unit,
     onSave: () -> Unit,
 ) {
+    val initial = remember { form }
+    val close = rememberDiscardGuard(hasChanges = form != initial || recipeDraft != null, onDiscard = onDismiss)
     BendeyFormDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         title = if (isEditing) "Editar producto" else "Nuevo producto",
         confirmText = if (loading) "Guardando…" else "Guardar",
         onConfirm = onSave,
-        onDismiss = onDismiss,
+        onDismiss = close,
         confirmEnabled = !loading,
         loading = loading,
         enableContentScroll = true,
+        validationError = error,
     ) {
         ProductFormFields(
             form = form,
@@ -1024,19 +715,14 @@ private fun ProductFormDialog(
             preparationAreas = preparationAreas,
             modifierGroups = modifierGroups,
             tenantBaseUrl = tenantBaseUrl,
-            showMoreOptions = showMoreOptions,
-            presentationsOpen = presentationsOpen,
             isEditing = isEditing,
             editingProductId = editingProductId,
             recipeDraft = recipeDraft,
-            error = error,
             onFormChange = onFormChange,
-            onToggleMore = onToggleMore,
-            onTogglePresentations = onTogglePresentations,
-            onDismissPresentations = onDismissPresentations,
             onToggleModifierGroup = onToggleModifierGroup,
             onImagePicked = onImagePicked,
             onSaveRecipeDraft = onSaveRecipeDraft,
+            onCreateCategory = onCreateCategory,
         )
     }
 }

@@ -8,6 +8,7 @@ import com.bendey.restaurant.feature.areaspreparacion.AreasPreparacionScreen
 fun NavGraphBuilder.areasPreparacionGraph(
     onBack: () -> Unit = {},
     onOpenProductos: () -> Unit = {},
+    onOpenCategorias: () -> Unit = {},
     onOpenModificadores: () -> Unit = {},
     onOpenCombos: () -> Unit = {},
 ) {
@@ -15,6 +16,7 @@ fun NavGraphBuilder.areasPreparacionGraph(
         AreasPreparacionScreen(
             onBack = onBack,
             onOpenProductos = onOpenProductos,
+            onOpenCategorias = onOpenCategorias,
             onOpenModificadores = onOpenModificadores,
             onOpenCombos = onOpenCombos,
         )

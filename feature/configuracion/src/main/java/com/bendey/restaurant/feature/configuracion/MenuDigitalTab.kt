@@ -1,5 +1,14 @@
 package com.bendey.restaurant.feature.configuracion
 
+import com.bendey.restaurant.core.ui.components.BendeySettingsDivider
+import com.bendey.restaurant.core.ui.components.BendeySettingsGroup
+import com.bendey.restaurant.core.ui.components.BendeySettingsRow
+import com.bendey.restaurant.core.ui.components.BendeySettingsSwitchRow
+import com.bendey.restaurant.core.ui.components.BendeySettingsOptionRow
+import com.bendey.restaurant.core.ui.components.BendeySegmentedChoice
+import com.bendey.restaurant.core.ui.components.BendeyOption
+import com.bendey.restaurant.core.ui.components.BendeySimpleSelect
+import com.bendey.restaurant.core.ui.components.BendeyOutlinedButton
 import com.bendey.restaurant.core.domain.locale.Money
 
 import android.net.Uri
@@ -9,8 +18,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,17 +32,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
-import com.bendey.restaurant.core.designsystem.theme.BendeyShapeTokens
 import com.bendey.restaurant.core.ui.components.BendeyTextButton
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -55,22 +59,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bendey.restaurant.core.designsystem.components.BendeyManagementCard
-import com.bendey.restaurant.core.designsystem.components.BendeySectionTitle
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.digitalmenu.MenuStyleVariant
 import com.bendey.restaurant.core.domain.digitalmenu.MenuThemeMode
 import com.bendey.restaurant.core.ui.components.BendeyHexColorPicker
-import com.bendey.restaurant.core.ui.components.BendeyLazyColumn
 import com.bendey.restaurant.core.ui.components.BendeyMenuQrPreview
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
-import com.bendey.restaurant.core.ui.components.BendeySwitchRow
 import com.bendey.restaurant.core.ui.components.BendeyTextField
 import com.bendey.restaurant.core.ui.components.copyMenuUrl
 import com.bendey.restaurant.core.ui.components.parseHexColorOrNull
 import com.bendey.restaurant.core.ui.components.shareMenuUrl
-import com.bendey.restaurant.core.ui.layout.rememberBendeyLazyListContentPadding
 import java.io.ByteArrayOutputStream
 
 private const val MAX_BACKGROUND_IMAGE_BYTES = 1_500_000
@@ -141,213 +140,37 @@ fun MenuDigitalTab(
         }
     }
 
-    BendeyLazyColumn(
-        state = rememberLazyListState(),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = rememberBendeyLazyListContentPadding(horizontal = BendeySpacing.md, top = BendeySpacing.md),
-        verticalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
-    ) {
-        item {
-            BendeyManagementCard {
-                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.sm)) {
-                    BendeySectionTitle(text = "Menú digital")
-                    Text(
-                        "Catálogo web, pedidos desde QR de mesa y pedido público sin mesa.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BendeyColors.OnSurfaceVariant,
-                    )
-                    BendeySwitchRow(
-                        label = "Menú habilitado",
-                        checked = state.menuEnabled,
-                        onCheckedChange = viewModel::setMenuEnabled,
-                        enabled = state.canManage,
-                    )
-                    BendeyTextField(
-                        value = state.welcomeTitle,
-                        onValueChange = viewModel::setWelcomeTitle,
-                        label = "Título de bienvenida",
-                        enabled = state.canManage,
-                    )
-                    BendeyTextField(
-                        value = state.welcomeDescription,
-                        onValueChange = viewModel::setWelcomeDescription,
-                        label = "Descripción",
-                        enabled = state.canManage,
-                    )
-                    BendeySwitchRow(
-                        label = "Mostrar precios",
-                        checked = state.showPrices,
-                        onCheckedChange = viewModel::setShowPrices,
-                        enabled = state.canManage,
-                    )
-                    BendeySwitchRow(
-                        label = "Pedido para recoger (sin mesa)",
-                        checked = state.publicTakeawayEnabled,
-                        onCheckedChange = viewModel::setPublicTakeawayEnabled,
-                        enabled = state.canManage,
-                    )
-                    BendeySwitchRow(
-                        label = "Delivery (sin mesa)",
-                        checked = state.publicDeliveryEnabled,
-                        onCheckedChange = viewModel::setPublicDeliveryEnabled,
-                        enabled = state.canManage,
-                    )
-                    BendeyTextField(
-                        value = state.whatsapp,
-                        onValueChange = viewModel::setWhatsapp,
-                        label = "WhatsApp (enlace o número)",
-                        enabled = state.canManage,
-                    )
-                    BendeyPrimaryButton(
-                        text = if (state.saving) "Guardando…" else "Guardar configuración",
-                        onClick = viewModel::save,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = state.canManage && !state.saving,
-                    )
-                }
-            }
-        }
-        item {
-            BendeyManagementCard {
-                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.sm)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                        Icon(Icons.Default.Palette, contentDescription = null, tint = BendeyColors.Primary)
-                        BendeySectionTitle(text = "Apariencia de la carta")
-                    }
-                    Text(
-                        "Por defecto se usa el tema oficial Bendey Resto. Personalízalo si lo necesitas.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BendeyColors.OnSurfaceVariant,
-                    )
-
-                    ThemeModeSelector(
-                        mode = state.themeMode,
-                        enabled = state.canManage,
-                        onSelect = viewModel::setThemeMode,
-                    )
-
-                    if (state.isCustomTheme) {
-                        BendeyHexColorPicker(
-                            label = "Color principal",
-                            value = state.primaryColorHex,
-                            onValueChange = viewModel::setPrimaryColorHex,
-                            enabled = state.canManage,
-                        )
-
-                        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                            Text("Imagen de fondo (opcional)", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm)) {
-                                val backgroundBitmap = remember(state.backgroundImageBase64) {
-                                    state.backgroundImageBase64.takeIf { it.isNotBlank() }?.let(::dataUrlToBitmap)
-                                }
-                                if (backgroundBitmap != null) {
-                                    Image(
-                                        bitmap = backgroundBitmap.asImageBitmap(),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
-                                    )
-                                }
-                                BendeyPrimaryButton(
-                                    text = if (state.backgroundImageBase64.isNotBlank()) "Cambiar imagen" else "Elegir imagen",
-                                    onClick = { backgroundImageLauncher.launch("image/*") },
-                                    enabled = state.canManage,
-                                )
-                            }
-                            if (state.backgroundImageBase64.isNotBlank()) {
-                                Text(
-                                    "Quitar imagen de fondo",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = BendeyColors.Primary,
-                                    modifier = Modifier.clickable(enabled = state.canManage) { viewModel.clearBackgroundImage() },
-                                )
-                            }
-                        }
-
-                        StyleVariantSelector(
-                            variant = state.styleVariant,
-                            enabled = state.canManage,
-                            onSelect = viewModel::setStyleVariant,
-                        )
-                    }
-
-                    OptionChipsRow(
-                        label = "Tipografía",
-                        options = FONT_OPTIONS,
-                        selected = state.fontFamily,
-                        enabled = state.canManage,
-                        onSelect = viewModel::setFontFamily,
-                    )
-                    OptionChipsRow(
-                        label = "Diseño de tarjetas",
-                        options = CARD_VARIANT_OPTIONS,
-                        selected = state.cardVariant,
-                        enabled = state.canManage,
-                        onSelect = viewModel::setCardVariant,
-                    )
-                    OptionChipsRow(
-                        label = "Esquinas",
-                        options = CORNER_OPTIONS,
-                        selected = state.cornerStyle,
-                        enabled = state.canManage,
-                        onSelect = viewModel::setCornerStyle,
-                    )
-                    BendeySwitchRow(
-                        label = "Mostrar \"Agotado\"",
-                        checked = state.showStockBadges,
-                        enabled = state.canManage,
-                        onCheckedChange = viewModel::setShowStockBadges,
-                    )
-                    // R10.1: ahora esta respaldado por la cola de pedidos por revisar (campana de la barra superior).
-                    BendeySwitchRow(
-                        label = "Revisar pedidos antes de cocina",
-                        checked = state.requireOrderApproval,
-                        enabled = state.canManage,
-                        onCheckedChange = viewModel::setRequireOrderApproval,
-                    )
-                    Column {
-                        Text("Portada del inicio (opcional)", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                            BendeyPrimaryButton(
-                                text = if (state.heroImageBase64.isBlank()) "Elegir portada" else "Cambiar portada",
-                                onClick = { heroImageLauncher.launch("image/*") },
-                                enabled = state.canManage,
-                            )
-                            if (state.heroImageBase64.isNotBlank()) {
-                                // Antes: Text con .clickable a mano — un botón improvisado en vez
-                                // de un componente Bendey.
-                                BendeyTextButton(
-                                    text = "Quitar",
-                                    onClick = viewModel::clearHeroImage,
-                                    enabled = state.canManage,
-                                    textColor = BendeyColors.Error,
-                                )
-                            }
-                        }
-                    }
-
-                    ThemePreview(
-                        colorHex = state.previewColorHex,
-                        backgroundDataUrl = if (state.isCustomTheme) state.backgroundImageBase64.ifBlank { null } else null,
-                        isGlass = state.isGlassStyle,
-                    )
-
-                    BendeyPrimaryButton(
-                        text = if (state.saving) "Guardando…" else "Guardar",
-                        onClick = viewModel::save,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = state.canManage && !state.saving,
-                    )
-                    BendeyTextButton(
-                        text = "Previsualizar",
-                        onClick = viewModel::openPreview,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+    val canEdit = state.canManage
+    ConfigSettingsList(modifier) {
+        state.error?.let { error -> item(key = "error") { Text(error, color = BendeyColors.ErrorText) } }
+        item(key = "carta") {
+            BendeySettingsGroup(title = "Tu carta en la web") {
+                BendeySettingsSwitchRow(
+                    title = "Menú digital activo",
+                    subtitle = "Tus clientes ven la carta con el enlace o el QR.",
+                    checked = state.menuEnabled,
+                    onCheckedChange = viewModel::setMenuEnabled,
+                    enabled = canEdit,
+                )
+                BendeySettingsDivider()
+                BendeySettingsSwitchRow(
+                    title = "Mostrar precios",
+                    checked = state.showPrices,
+                    onCheckedChange = viewModel::setShowPrices,
+                    enabled = canEdit,
+                )
+                BendeySettingsDivider()
+                BendeySettingsSwitchRow(
+                    title = "Mostrar «Agotado»",
+                    subtitle = "En los productos que se quedaron sin stock.",
+                    checked = state.showStockBadges,
+                    onCheckedChange = viewModel::setShowStockBadges,
+                    enabled = canEdit,
+                )
             }
         }
         if (state.menuUrl.isNotBlank()) {
-            item {
+            item(key = "qr") {
                 BendeyMenuQrPreview(
                     menuUrl = state.menuUrl,
                     title = "principal",
@@ -356,13 +179,143 @@ fun MenuDigitalTab(
                     onShare = { shareMenuUrl(context, state.menuUrl, "principal") },
                     onRegenerate = viewModel::regenerateToken,
                     regenerating = state.regenerating,
-                    canManage = state.canManage,
+                    canManage = canEdit,
                 )
             }
         }
-        state.error?.let { error ->
-            item {
-                Text(error, color = BendeyColors.Error, style = MaterialTheme.typography.bodySmall)
+        item(key = "pedidos") {
+            BendeySettingsGroup(title = "Pedidos desde la carta") {
+                BendeySettingsSwitchRow(
+                    title = "Para recoger",
+                    subtitle = "El cliente pide sin mesa y pasa por su pedido.",
+                    checked = state.publicTakeawayEnabled,
+                    onCheckedChange = viewModel::setPublicTakeawayEnabled,
+                    enabled = canEdit,
+                )
+                BendeySettingsDivider()
+                BendeySettingsSwitchRow(
+                    title = "Delivery",
+                    subtitle = "El cliente pide sin mesa y se lo llevas.",
+                    checked = state.publicDeliveryEnabled,
+                    onCheckedChange = viewModel::setPublicDeliveryEnabled,
+                    enabled = canEdit,
+                )
+                BendeySettingsDivider()
+                // R10.1: respaldado por la cola de pedidos por revisar (campana de la barra superior).
+                BendeySettingsSwitchRow(
+                    title = "Revisar antes de enviar a cocina",
+                    subtitle = "El personal aprueba cada pedido desde la campana.",
+                    checked = state.requireOrderApproval,
+                    onCheckedChange = viewModel::setRequireOrderApproval,
+                    enabled = canEdit,
+                )
+            }
+        }
+        item(key = "textos") {
+            BendeySettingsGroup(title = "Bienvenida y contacto") {
+                Column(Modifier.padding(BendeySpacing.s16), verticalArrangement = Arrangement.spacedBy(BendeySpacing.s12)) {
+                    BendeyTextField(state.welcomeTitle, viewModel::setWelcomeTitle, "Título de bienvenida", enabled = canEdit)
+                    BendeyTextField(state.welcomeDescription, viewModel::setWelcomeDescription, "Descripción", enabled = canEdit)
+                    BendeyTextField(state.whatsapp, viewModel::setWhatsapp, "WhatsApp (número o enlace)", enabled = canEdit)
+                }
+            }
+        }
+        item(key = "colores") {
+            BendeySettingsGroup(title = "Colores y fondo") {
+                BendeySettingsOptionRow(
+                    title = "Diseño de Bendey",
+                    subtitle = "Listo para usar.",
+                    selected = !state.isCustomTheme,
+                    onSelect = { viewModel.setThemeMode(MenuThemeMode.BENDEY_DEFAULT) },
+                    enabled = canEdit,
+                )
+                BendeySettingsDivider()
+                BendeySettingsOptionRow(
+                    title = "Diseño propio",
+                    subtitle = "Elige tu color y una imagen de fondo.",
+                    selected = state.isCustomTheme,
+                    onSelect = { viewModel.setThemeMode(MenuThemeMode.CUSTOM) },
+                    enabled = canEdit,
+                )
+                if (state.isCustomTheme) {
+                    BendeySettingsDivider()
+                    Column(Modifier.padding(BendeySpacing.s16)) {
+                        BendeyHexColorPicker(
+                            label = "Color principal",
+                            value = state.primaryColorHex,
+                            onValueChange = viewModel::setPrimaryColorHex,
+                            enabled = canEdit,
+                        )
+                    }
+                    BendeySettingsDivider()
+                    ImageRow(
+                        title = "Imagen de fondo",
+                        dataUrl = state.backgroundImageBase64,
+                        enabled = canEdit,
+                        onPick = { backgroundImageLauncher.launch("image/*") },
+                        onClear = viewModel::clearBackgroundImage,
+                    )
+                    BendeySettingsDivider()
+                    BendeySegmentedChoice(
+                        label = "Estilo de las tarjetas",
+                        options = listOf(MenuStyleVariant.GLASS to "Transparente", MenuStyleVariant.SOLID to "Sólido"),
+                        selected = state.styleVariant,
+                        onSelect = { if (canEdit) viewModel.setStyleVariant(it) },
+                    )
+                }
+                BendeySettingsDivider()
+                ImageRow(
+                    title = "Portada del inicio",
+                    dataUrl = state.heroImageBase64,
+                    enabled = canEdit,
+                    onPick = { heroImageLauncher.launch("image/*") },
+                    onClear = viewModel::clearHeroImage,
+                )
+            }
+        }
+        item(key = "forma") {
+            BendeySettingsGroup(title = "Letra y forma") {
+                Column(Modifier.padding(BendeySpacing.s16), verticalArrangement = Arrangement.spacedBy(BendeySpacing.s12)) {
+                    BendeySimpleSelect(
+                        options = FONT_OPTIONS.map { BendeyOption(it.first, it.second) },
+                        selectedValue = state.fontFamily,
+                        onSelect = viewModel::setFontFamily,
+                        label = "Tipo de letra",
+                        enabled = canEdit,
+                    )
+                    BendeySimpleSelect(
+                        options = CARD_VARIANT_OPTIONS.map { BendeyOption(it.first, it.second) },
+                        selectedValue = state.cardVariant,
+                        onSelect = viewModel::setCardVariant,
+                        label = "Cómo se ven los productos",
+                        enabled = canEdit,
+                    )
+                    BendeySimpleSelect(
+                        options = CORNER_OPTIONS.map { BendeyOption(it.first, it.second) },
+                        selectedValue = state.cornerStyle,
+                        onSelect = viewModel::setCornerStyle,
+                        label = "Esquinas",
+                        enabled = canEdit,
+                    )
+                    ThemePreview(
+                        colorHex = state.previewColorHex,
+                        backgroundDataUrl = if (state.isCustomTheme) state.backgroundImageBase64.ifBlank { null } else null,
+                        isGlass = state.isGlassStyle,
+                    )
+                    BendeyOutlinedButton(text = "Ver cómo queda", onClick = viewModel::openPreview, fillWidth = true)
+                }
+            }
+        }
+        if (canEdit) {
+            item(key = "guardar") {
+                Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.s8)) {
+                    BendeyPrimaryButton(
+                        text = if (state.saving) "Guardando…" else "Guardar cambios",
+                        onClick = viewModel::save,
+                        enabled = state.dirty && !state.saving,
+                    )
+                    if (!state.dirty) ConfigNote("No hay cambios por guardar.")
+                }
             }
         }
     }
@@ -386,110 +339,29 @@ private val CORNER_OPTIONS = listOf(
     "" to "Redondeadas", "soft" to "Suaves", "sharp" to "Rectas",
 )
 
+/** Imagen elegida (o no), con «Quitar» siempre en el mismo sitio. */
 @Composable
-private fun OptionChipsRow(
-    label: String,
-    options: List<Pair<String, String>>,
-    selected: String,
-    enabled: Boolean,
-    onSelect: (String) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-        ) {
-            options.forEach { (value, text) ->
-                SelectableChip(
-                    label = text,
-                    selected = selected == value,
-                    enabled = enabled,
-                    onClick = { onSelect(value) },
+private fun ImageRow(title: String, dataUrl: String, enabled: Boolean, onPick: () -> Unit, onClear: () -> Unit) {
+    val bitmap = remember(dataUrl) { dataUrl.takeIf { it.isNotBlank() }?.let(::dataUrlToBitmap) }
+    BendeySettingsRow(
+        title = title,
+        subtitle = if (dataUrl.isBlank()) "Opcional. Toca para elegir una imagen." else "Toca para cambiarla.",
+        onClick = onPick,
+        enabled = enabled,
+        trailing = {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ThemeModeSelector(
-    mode: MenuThemeMode,
-    enabled: Boolean,
-    onSelect: (MenuThemeMode) -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-        SelectableChip(
-            label = "Bendey oficial",
-            selected = mode == MenuThemeMode.BENDEY_DEFAULT,
-            enabled = enabled,
-            modifier = Modifier.weight(1f),
-            onClick = { onSelect(MenuThemeMode.BENDEY_DEFAULT) },
-        )
-        SelectableChip(
-            label = "Personalizado",
-            selected = mode == MenuThemeMode.CUSTOM,
-            enabled = enabled,
-            modifier = Modifier.weight(1f),
-            onClick = { onSelect(MenuThemeMode.CUSTOM) },
-        )
-    }
-}
-
-@Composable
-private fun StyleVariantSelector(
-    variant: MenuStyleVariant,
-    enabled: Boolean,
-    onSelect: (MenuStyleVariant) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-        Text("Estilo visual", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-            SelectableChip(
-                label = "Vidrio esmerilado",
-                selected = variant == MenuStyleVariant.GLASS,
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelect(MenuStyleVariant.GLASS) },
-            )
-            SelectableChip(
-                label = "Sólido",
-                selected = variant == MenuStyleVariant.SOLID,
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelect(MenuStyleVariant.SOLID) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun SelectableChip(
-    label: String,
-    selected: Boolean,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .clip(BendeyShapeTokens.pill)
-            .background(if (selected) BendeyColors.PrimaryContainer else BendeyColors.Surface)
-            .border(
-                width = 1.dp,
-                color = if (selected) BendeyColors.Primary else BendeyColors.Outline,
-                shape = BendeyShapeTokens.pill,
-            )
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = BendeySpacing.sm, vertical = BendeySpacing.sm),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) BendeyColors.OnPrimaryContainer else BendeyColors.OnSurfaceVariant,
-        )
-    }
+            if (dataUrl.isNotBlank()) {
+                BendeyTextButton(text = "Quitar", onClick = onClear, enabled = enabled, textColor = BendeyColors.ErrorText)
+            }
+        },
+    )
 }
 
 @Composable

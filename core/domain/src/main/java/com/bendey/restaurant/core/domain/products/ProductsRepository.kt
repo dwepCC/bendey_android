@@ -8,6 +8,8 @@ interface ProductsRepository {
     suspend fun getProductDetail(id: Int): AppResult<ProductDetail>
     suspend fun createProduct(input: ProductFormInput): AppResult<ProductItem>
     suspend fun updateProduct(id: Int, input: ProductFormInput): AppResult<ProductItem>
+    /** Qué combos y recetas lo usan; consultar antes de eliminar. */
+    suspend fun checkDeleteProduct(id: Int): AppResult<ProductDeleteCheck>
     suspend fun deleteProduct(id: Int): AppResult<Unit>
     /** Activa/desactiva un producto sin eliminarlo. */
     suspend fun toggleProduct(id: Int): AppResult<Unit>

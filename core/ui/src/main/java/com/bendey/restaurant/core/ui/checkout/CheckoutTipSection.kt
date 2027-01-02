@@ -1,5 +1,9 @@
 package com.bendey.restaurant.core.ui.checkout
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.compose.foundation.layout.Arrangement
@@ -77,47 +81,54 @@ fun CheckoutTipSection(
     val selectedPercent = TipRules.SHORTCUT_PERCENTS.firstOrNull { p ->
         hasTip && TipRules.parse(draft.amount) == TipRules.suggest(payableTotal, p)
     }
-    val otherSelected = hasTip && selectedPercent == null
+    var typing by remember { mutableStateOf(hasTip && selectedPercent == null) }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-        Text(
-            TipCopy.TITLE + " (opcional)",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            color = BendeyColors.OnSurfaceVariant,
-        )
         Text(TipCopy.HELP, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
             verticalArrangement = Arrangement.spacedBy(BendeySpacing.xxs),
         ) {
             BendeyFilterChip(
-                selected = !hasTip,
-                onClick = { state.onChange(draft.copy(amount = "")) },
+                selected = !hasTip && !typing,
+                onClick = {
+                    typing = false
+                    state.onChange(draft.copy(amount = ""))
+                },
                 text = "Sin propina",
             )
             TipRules.SHORTCUT_PERCENTS.forEach { p ->
                 BendeyFilterChip(
-                    selected = selectedPercent == p,
-                    onClick = { state.onChange(draft.copy(amount = TipRules.format(TipRules.suggest(payableTotal, p)))) },
+                    selected = !typing && selectedPercent == p,
+                    onClick = {
+                        typing = false
+                        state.onChange(draft.copy(amount = TipRules.format(TipRules.suggest(payableTotal, p))))
+                    },
                     text = "$p %",
                 )
             }
             BendeyFilterChip(
-                selected = otherSelected,
-                onClick = { if (selectedPercent != null || !hasTip) state.onChange(draft.copy(amount = "")) },
-                text = "Otro",
+                selected = typing,
+                onClick = {
+                    if (!typing) {
+                        typing = true
+                        state.onChange(draft.copy(amount = ""))
+                    }
+                },
+                text = "Otro monto",
             )
         }
-        BendeyTextField(
-            value = draft.amount,
-            onValueChange = { state.onChange(draft.copy(amount = it)) },
-            label = "Monto de la propina (${Money.symbol})",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            isError = amountError != null,
-            supportingText = amountError,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (typing) {
+            BendeyTextField(
+                value = draft.amount,
+                onValueChange = { state.onChange(draft.copy(amount = it)) },
+                label = "Monto de la propina (${Money.symbol})",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                isError = amountError != null,
+                supportingText = amountError,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (hasTip && amountError == null) {
             BendeySimpleSelect(
                 options = methodOptions,

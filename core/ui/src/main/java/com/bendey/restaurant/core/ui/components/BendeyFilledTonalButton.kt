@@ -1,5 +1,8 @@
 package com.bendey.restaurant.core.ui.components
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -20,6 +23,7 @@ fun BendeyFilledTonalButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     fillWidth: Boolean = true,
+    icon: ImageVector? = buttonIconFor(text),
 ) {
     FilledTonalButton(
         onClick = onClick,
@@ -33,7 +37,12 @@ fun BendeyFilledTonalButton(
             pressedElevation = 0.dp,
         ),
         colors = BendeyButtonDefaults.filledTonalColors(),
+        contentPadding = if (icon != null) ButtonIconPadding else ButtonDefaults.ContentPadding,
     ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(BendeySpacing.xxs))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,

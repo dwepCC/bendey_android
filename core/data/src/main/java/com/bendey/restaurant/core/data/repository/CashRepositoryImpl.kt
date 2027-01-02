@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.data.repository
 
+import com.bendey.restaurant.core.domain.cash.mergeSalesByMethod
 import com.bendey.restaurant.core.data.cache.OperationalDataCache
 import com.bendey.restaurant.core.data.session.SessionManager
 import com.bendey.restaurant.core.domain.cash.BankMethodTotals
@@ -535,9 +536,22 @@ private fun CashSessionReportDto.toDomain(): CashSessionReport {
                 amount = it.amount,
             )
         },
-        salesByMethod = totalsByMethod?.sales?.map { it.toDomain() }.orEmpty(),
+        salesByMethod = mergeSalesByMethod(
+            sales = totalsByMethod?.sales?.map { it.toDomain() }.orEmpty(),
+            nonCash = nonCashSalesByMethod.map { it.toDomain() },
+        ),
         nonCashSalesByMethod = nonCashSalesByMethod.map { it.toDomain() },
         nonCashByMethod = nonCashByMethod.map { it.toDomain() },
+        nonCashMovements = nonCashMovements.orEmpty().map {
+            CashReportRow(
+                date = it.date,
+                type = it.type,
+                docNumber = it.description,
+                reference = it.reference,
+                amount = it.amount,
+                paymentMethod = it.paymentMethod,
+            )
+        },
         methodBalances = methodBalances.map {
             CashMethodBalance(
                 method = it.method,

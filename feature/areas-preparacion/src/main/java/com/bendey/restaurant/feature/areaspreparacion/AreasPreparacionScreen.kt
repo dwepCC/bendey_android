@@ -64,6 +64,7 @@ import com.bendey.restaurant.core.ui.components.CatalogSectionNav
 fun AreasPreparacionScreen(
     onBack: () -> Unit = {},
     onOpenProductos: () -> Unit = {},
+    onOpenCategorias: () -> Unit = {},
     onOpenModificadores: () -> Unit = {},
     onOpenCombos: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -97,6 +98,7 @@ fun AreasPreparacionScreen(
             CatalogSectionNav(
                 current = CatalogSection.AREAS_PREPARACION,
                 onOpenProductos = onOpenProductos,
+                onOpenCategorias = onOpenCategorias,
                 onOpenModificadores = onOpenModificadores,
                 onOpenAreasPreparacion = {},
                 onOpenCombos = onOpenCombos,

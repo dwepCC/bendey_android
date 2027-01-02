@@ -1,5 +1,6 @@
 package com.bendey.restaurant.feature.combos
 
+import com.bendey.restaurant.core.ui.components.BendeySnackMessage
 import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
 import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.Money
@@ -57,13 +58,21 @@ import java.util.Locale
 fun CombosScreen(
     onBack: () -> Unit = {},
     onOpenProductos: () -> Unit = {},
+    onOpenCategorias: () -> Unit = {},
     onOpenModificadores: () -> Unit = {},
     onOpenAreasPreparacion: () -> Unit = {},
+    onShowMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: CombosViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currency = Money.currencyFormat()
+
+    BendeySnackMessage(
+        message = state.snackMessage,
+        onShow = onShowMessage,
+        onConsume = viewModel::consumeSnackMessage,
+    )
     val listState = rememberLazyListState()
     val listContentPadding = rememberBendeyLazyListContentPadding(
         includeBottomBar = true,
@@ -93,6 +102,7 @@ fun CombosScreen(
             CatalogSectionNav(
                 current = CatalogSection.COMBOS,
                 onOpenProductos = onOpenProductos,
+                onOpenCategorias = onOpenCategorias,
                 onOpenModificadores = onOpenModificadores,
                 onOpenAreasPreparacion = onOpenAreasPreparacion,
                 onOpenCombos = {},
@@ -198,7 +208,10 @@ private fun ComboRow(
                 Text(combo.comboType.label, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
                 Text(currency.format(combo.basePrice), fontWeight = FontWeight.Bold, color = BendeyColors.Primary)
                 Text(
-                    "${combo.fixedItemsCount} fijos · ${combo.slotsCount} slots",
+                    listOfNotNull(
+                        "Incluye ${combo.fixedItemsCount}".takeIf { combo.fixedItemsCount > 0 },
+                        "${combo.slotsCount} a elegir".takeIf { combo.slotsCount > 0 },
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
                     color = BendeyColors.OnSurfaceVariant,
                 )

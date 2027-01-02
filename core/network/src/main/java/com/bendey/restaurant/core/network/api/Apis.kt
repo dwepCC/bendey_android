@@ -64,6 +64,7 @@ import com.bendey.restaurant.core.network.dto.ValidateRucRequestDto
 import com.bendey.restaurant.core.network.dto.ValidateRucResponseDto
 import com.bendey.restaurant.core.network.dto.UpdateComandaNotesRequestDto
 import com.bendey.restaurant.core.network.dto.UpdateComandaStatusRequestDto
+import com.bendey.restaurant.core.network.dto.ProductDeleteCheckDto
 import com.bendey.restaurant.core.network.dto.UpdateProductRequestDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -337,6 +338,9 @@ interface ProductsApi {
 
     @DELETE("/api/products/{id}")
     suspend fun deleteProduct(@Path("id") id: Int): SuccessResponseDto
+
+    @GET("/api/products/{id}/delete-check")
+    suspend fun deleteCheck(@Path("id") id: Int): ProductDeleteCheckDto
 
     @GET("/api/products/{id}/combos")
     suspend fun combosUsingProduct(@Path("id") id: Int): ListResponseDto<ComboRefDto>

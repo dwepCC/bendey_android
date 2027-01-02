@@ -236,13 +236,14 @@ fun BendeyVerticalScrollColumn(
      * cortos en tablet: login y PIN quedaban pegados arriba a la izquierda.
      */
     fillViewportHeight: Boolean = false,
+    /** En una ventana emergente: mide lo que ocupa el contenido, sin dejar un hueco antes de los botones. */
+    wrapHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier) {
         val viewport = maxHeight
         Column(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = (if (wrapHeight) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                 .verticalScroll(scrollState)
                 .then(if (fillViewportHeight && viewport != Dp.Infinity) Modifier.heightIn(min = viewport) else Modifier)
                 .padding(contentPadding),

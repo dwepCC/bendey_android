@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.data.repository
 
+import com.bendey.restaurant.core.domain.locale.NumberText
 import com.bendey.restaurant.core.data.cache.CachedTenantSettings
 import com.bendey.restaurant.core.data.cache.OperationalDataCache
 import com.bendey.restaurant.core.domain.catalog.BranchFormInput
@@ -730,7 +731,7 @@ private fun ComboDto.toFormInput() = ComboFormInput(
     name = name,
     description = description.orEmpty(),
     comboType = ComboType.fromApi(comboType),
-    basePrice = basePrice.toString(),
+    basePrice = NumberText.format(basePrice, 2),
     active = active,
     validFrom = toDateInput(validFrom),
     validTo = toDateInput(validTo),
@@ -741,7 +742,7 @@ private fun ComboDto.toFormInput() = ComboFormInput(
             presentationId = it.presentationId,
             quantity = it.quantity,
         )
-    }.ifEmpty { listOf(ComboFixedItem(productId = 0)) },
+    },
     slots = slots.map { slot ->
         ComboSlot(
             id = slot.id,
@@ -757,14 +758,14 @@ private fun ComboDto.toFormInput() = ComboFormInput(
                     quantity = option.quantity,
                     upgradePrice = option.upgradePrice,
                 )
-            }.ifEmpty { listOf(ComboSlotOption(productId = 0)) },
+            },
         )
     },
     branchSettings = branchSettings.map {
         ComboBranchSetting(
             branchId = it.branchId,
             active = it.active,
-            priceOverride = it.priceOverride?.toString().orEmpty(),
+            priceOverride = it.priceOverride?.let { price -> NumberText.format(price, 2) }.orEmpty(),
         )
     },
     imageUrl = imageUrl,

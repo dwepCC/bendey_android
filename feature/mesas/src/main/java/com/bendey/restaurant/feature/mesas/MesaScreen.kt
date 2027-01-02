@@ -1,5 +1,8 @@
 package com.bendey.restaurant.feature.mesas
 
+import com.bendey.restaurant.core.ui.components.BendeyOutlinedButton
+import com.bendey.restaurant.core.ui.components.BendeyKitchenButton
+import com.bendey.restaurant.core.ui.components.BendeyCartActions
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.activity.compose.BackHandler
@@ -28,12 +31,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restaurant
@@ -110,9 +109,6 @@ import com.bendey.restaurant.core.ui.pos.PosCatalogTabRow
 import com.bendey.restaurant.core.ui.pos.ProductConfigureDialog
 import com.bendey.restaurant.core.ui.components.BendeyAlertDialog
 import com.bendey.restaurant.core.ui.components.BendeyCartAction
-import com.bendey.restaurant.core.ui.components.BendeyCartActionGrid
-import com.bendey.restaurant.core.ui.components.BendeyCartActionStyle
-import com.bendey.restaurant.core.ui.components.BendeyFilledTonalButton
 import com.bendey.restaurant.core.ui.components.BendeyFormDialog
 import com.bendey.restaurant.core.ui.components.BendeyPosCartPane
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
@@ -668,14 +664,12 @@ private fun SessionSummaryBar(
                 horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedButton(
+                BendeyOutlinedButton(
+                    text = if (printing) "Imprimiendo…" else "Precuenta",
                     onClick = onPrintPrecuenta,
                     enabled = !printing && total > 0,
-                    modifier = Modifier.heightIn(min = BendeySpacing.touchMin),
-                ) {
-                    Icon(Icons.Default.Print, contentDescription = null)
-                    Text(if (printing) "Imprimiendo…" else "Precuenta")
-                }
+                    modifier = Modifier.heightIn(min = BendeySpacing.touchPrimary),
+                )
                 if (canChargeOrders) {
                     BendeyPrimaryButton(
                         text = if (checkoutLoading) "Cobrando…" else "Cobrar",
@@ -933,42 +927,20 @@ private fun CartSection(
         },
         modifier = modifier,
         primaryAction = {
-            // R8 paso 7: "Producto manual" sale del camino principal y vive en un menú ⋮.
-            var moreOpen by remember { mutableStateOf(false) }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box {
-                    BendeyIconButton(
-                        onClick = { moreOpen = true },
-                        icon = Icons.Default.MoreVert,
-                        contentDescription = "Más acciones",
-                        enabled = onManualProduct != null,
-                    )
-                    DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (state.discountsLocked) "Producto manual · ${com.bendey.restaurant.core.domain.ops.OpsControlsCopy.LOCKED_HINT}" else "Producto manual",
-                                )
-                            },
-                            enabled = !state.discountsLocked,
-                            onClick = {
-                                moreOpen = false
-                                onManualProduct?.invoke()
-                            },
-                        )
-                    }
-                }
-                BendeyFilledTonalButton(
-                    text = if (state.sending) "Enviando…" else "Enviar a cocina",
-                    onClick = { onSend?.invoke() ?: viewModel.sendComanda() },
-                    enabled = state.cart.isNotEmpty() && !state.sending,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                )
-            }
+            BendeyCartActions(
+                hint = if (state.discountsLocked) "Producto manual: ${com.bendey.restaurant.core.domain.ops.OpsControlsCopy.LOCKED_HINT}" else null,
+                tools = onManualProduct?.let {
+                    listOf(BendeyCartAction("Producto manual", it, !state.discountsLocked))
+                }.orEmpty(),
+                main = listOf(
+                    BendeyCartAction(
+                        if (state.sending) "Enviando…" else "Enviar a cocina",
+                        { onSend?.invoke() ?: viewModel.sendComanda() },
+                        state.cart.isNotEmpty() && !state.sending,
+                        kitchen = true,
+                    ),
+                ),
+            )
         },
     )
 }
@@ -1114,8 +1086,8 @@ private fun CompactMesaBar(
                 style = if (useTabletPortraitBar) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
             )
         }
-        BendeyPrimaryButton(
-            text = if (sending) "…" else "Comanda",
+        BendeyKitchenButton(
+            text = if (sending) "Enviando…" else "Enviar",
             onClick = onSend,
             enabled = cartCount > 0 && !sending,
             modifier = Modifier

@@ -37,7 +37,7 @@ private val BendeySwitchColors
 @Composable
 fun BendeySwitch(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {

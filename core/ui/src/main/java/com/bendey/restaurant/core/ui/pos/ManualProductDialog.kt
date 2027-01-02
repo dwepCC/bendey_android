@@ -1,24 +1,25 @@
 package com.bendey.restaurant.core.ui.pos
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import com.bendey.restaurant.core.domain.locale.NumberText
+import com.bendey.restaurant.core.ui.components.rememberDiscardGuard
+import com.bendey.restaurant.core.ui.components.BendeyOption
+import com.bendey.restaurant.core.ui.components.BendeySimpleSelect
+import com.bendey.restaurant.core.ui.components.BendeyFormSection
+import com.bendey.restaurant.core.ui.components.BendeyDecimalTextField
 import com.bendey.restaurant.core.domain.locale.LabelKey
-import com.bendey.restaurant.core.domain.locale.Money
 import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.pos.ManualProductInput
 import com.bendey.restaurant.core.ui.components.BendeySwitchRow
@@ -47,7 +48,6 @@ private fun isGravadoIgv(code: String): Boolean {
     return c !in setOf("20", "21", "30", "31", "32", "33", "34", "35", "36", "40")
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ManualProductDialog(
     open: Boolean,
@@ -56,108 +56,103 @@ fun ManualProductDialog(
 ) {
     if (!open) return
     var form by remember(open) { mutableStateOf(ManualProductInput()) }
-    val canConfirm = form.description.trim().isNotBlank() && form.unitPrice.trim().isNotBlank()
+    val missing = when {
+        form.description.isBlank() -> "Escribe qué es"
+        (form.quantity.toIntOrNull() ?: 0) < 1 -> "Escribe la cantidad"
+        NumberText.parse(form.unitPrice) == null -> "Escribe el precio"
+        else -> null
+    }
+    var showMissing by remember { mutableStateOf(false) }
+    val close = rememberDiscardGuard(hasChanges = form != ManualProductInput(), onDiscard = onDismiss)
     val profile = rememberBendeyAdaptiveProfile()
     val physicalPortrait = rememberPhysicalPortrait()
     val useTwoColumns = PosPolishTokens.usesPosTabletDialogLayout(profile, physicalPortrait)
 
     BendeyFormDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         title = "Producto manual",
-        confirmText = "Agregar al carrito",
-        dismissText = "Cancelar",
-        confirmEnabled = canConfirm,
+        subtitle = "Solo para este pedido. No se guarda en tu carta.",
+        confirmText = "Agregar",
+        validationError = missing?.takeIf { showMissing },
         enableContentScroll = true,
         posTabletOptimized = true,
         onConfirm = {
-            if (!canConfirm) return@BendeyFormDialog
+            showMissing = missing != null
+            if (missing != null) return@BendeyFormDialog
             onAdd(form)
             onDismiss()
         },
-        onDismiss = onDismiss,
     ) {
-        Text(
-            text = "Ítem sin catálogo (comanda, precuenta y cobro).",
-            style = MaterialTheme.typography.bodySmall,
-            color = BendeyColors.OnSurfaceVariant,
-        )
         BendeyTextField(
             value = form.description,
             onValueChange = { form = form.copy(description = it) },
-            label = "Descripción *",
+            label = "¿Qué es? *",
+            placeholder = "Ej. Torta entera",
         )
+        val quantityField: @Composable (Modifier) -> Unit = { fieldModifier ->
+            BendeyTextField(
+                value = form.quantity,
+                onValueChange = { text ->
+                    NumberText.accept(text, allowDecimals = false)?.let { form = form.copy(quantity = it) }
+                },
+                label = "Cantidad *",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = fieldModifier,
+            )
+        }
+        val priceField: @Composable (Modifier) -> Unit = { fieldModifier ->
+            BendeyDecimalTextField(
+                value = form.unitPrice,
+                onValueChange = { form = form.copy(unitPrice = it) },
+                label = "Precio por unidad *",
+                placeholder = "0.00",
+                modifier = fieldModifier,
+            )
+        }
         if (useTwoColumns) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(BendeySpacing.md),
             ) {
-                BendeyTextField(
-                    value = form.quantity,
-                    onValueChange = { form = form.copy(quantity = it.filter { ch -> ch.isDigit() }.ifBlank { "1" }) },
-                    label = "Cantidad",
-                    modifier = Modifier.weight(1f),
-                )
-                BendeyTextField(
-                    value = form.unitPrice,
-                    onValueChange = { form = form.copy(unitPrice = it) },
-                    label = "Precio unit. (${Money.symbol}) *",
-                    modifier = Modifier.weight(1f),
-                )
+                quantityField(Modifier.weight(1f))
+                priceField(Modifier.weight(1f))
             }
         } else {
-            BendeyTextField(
-                value = form.quantity,
-                onValueChange = { form = form.copy(quantity = it.filter { ch -> ch.isDigit() }.ifBlank { "1" }) },
-                label = "Cantidad",
-            )
-            BendeyTextField(
-                value = form.unitPrice,
-                onValueChange = { form = form.copy(unitPrice = it) },
-                label = "Precio unit. (${Money.symbol}) *",
-            )
+            quantityField(Modifier)
+            priceField(Modifier)
         }
         BendeyTextField(
             value = form.notes,
             onValueChange = { form = form.copy(notes = it) },
-            label = "Observaciones",
+            label = "Notas para cocina",
             singleLine = false,
         )
-        ConfigureSectionHeader(title = "Afectación ${LabelKey.TAX_NAME.text}")
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            MANUAL_IGV_OPTIONS.forEach { (code, label) ->
-                FilterChip(
-                    selected = form.igvAffectationType == code,
-                    onClick = { form = form.copy(igvAffectationType = code) },
-                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+        val tax = LabelKey.TAX_NAME.text
+        BendeyFormSection(title = tax, summary = taxSummary(form, tax)) {
+            BendeySimpleSelect(
+                // Vacío = el usuario no eligió: el servidor aplica el del negocio (en zona exonerada no es «Gravado»).
+                options = listOf(BendeyOption("", "El de mi negocio")) +
+                    MANUAL_IGV_OPTIONS.map { (code, label) -> BendeyOption(code, label) },
+                selectedValue = form.igvAffectationType,
+                onSelect = { code -> form = form.copy(igvAffectationType = code) },
+                label = "Tipo de $tax",
+            )
+            if (isGravadoIgv(form.igvAffectationType)) {
+                BendeySwitchRow(
+                    label = "El precio ya incluye $tax",
+                    checked = form.priceIncludesIgv,
+                    onCheckedChange = { checked -> form = form.copy(priceIncludesIgv = checked) },
                 )
             }
         }
-        if (isGravadoIgv(form.igvAffectationType)) {
-            BendeySwitchRow(
-                label = "Precio incluye ${LabelKey.TAX_NAME.text}",
-                checked = form.priceIncludesIgv,
-                onCheckedChange = { checked -> form = form.copy(priceIncludesIgv = checked) },
-            )
-            if (form.unitPrice.trim().isNotBlank()) {
-                Text(
-                    if (form.priceIncludesIgv) {
-                        "El monto es precio final con ${LabelKey.TAX_NAME.text} incluido."
-                    } else {
-                        "El monto es base; se sumará ${LabelKey.TAX_NAME.text} al total."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
-            }
-        } else {
-            Text(
-                "Esta afectación no aplica ${LabelKey.TAX_NAME.text} al total.",
-                style = MaterialTheme.typography.bodySmall,
-                color = BendeyColors.OnSurfaceVariant,
-            )
-        }
+    }
+}
+
+private fun taxSummary(form: ManualProductInput, tax: String): String {
+    val type = MANUAL_IGV_OPTIONS.firstOrNull { it.first == form.igvAffectationType }?.second ?: "El de mi negocio"
+    return when {
+        !isGravadoIgv(form.igvAffectationType) -> type
+        form.priceIncludesIgv -> "$type · ya incluido en el precio"
+        else -> "$type · se suma al precio"
     }
 }

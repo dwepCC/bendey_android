@@ -50,6 +50,7 @@ data class CombosUiState(
     /** Incluye los combos desactivados en el listado, para poder reactivarlos. */
     val showInactive: Boolean = false,
     val error: String? = null,
+    val snackMessage: String? = null,
     /** Fallo al CARGAR la lista (no de guardar): la pantalla muestra Reintentar en vez del vacío. */
     val loadError: String? = null,
 )
@@ -101,6 +102,10 @@ class CombosViewModel @Inject constructor(
         refresh()
     }
 
+    fun consumeSnackMessage() {
+        _uiState.update { it.copy(snackMessage = null) }
+    }
+
     fun openCreate() {
         viewModelScope.launch {
             _uiState.update { it.copy(actionLoading = true, error = null) }
@@ -121,6 +126,13 @@ class CombosViewModel @Inject constructor(
         }
     }
 
+    /** La fila vacía es cosa del editor: si viajara con el combo, la venta la mostraría como «Producto #0». */
+    private fun ComboFormInput.withEditorRows() = copy(
+        // Si el cliente elige todo, una fila vacía parecería algo que falta llenar.
+        fixedItems = if (comboType.usesSlots()) fixedItems else fixedItems.ifEmpty { listOf(ComboFixedItem(productId = 0)) },
+        slots = slots.map { slot -> slot.copy(options = slot.options.ifEmpty { listOf(ComboSlotOption(productId = 0)) }) },
+    )
+
     fun openEdit(id: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(actionLoading = true, error = null) }
@@ -136,7 +148,7 @@ class CombosViewModel @Inject constructor(
                             formOpen = true,
                             editingId = id,
                             editorTab = ComboEditorTab.GENERAL,
-                            form = applyProductLabels(form, labels),
+                            form = applyProductLabels(form, labels).withEditorRows(),
                             branches = branches,
                             productLabels = labels,
                             productSearchQuery = "",
@@ -156,6 +168,8 @@ class CombosViewModel @Inject constructor(
             it.copy(
                 formOpen = false,
                 editingId = null,
+                activePicker = null,
+                error = null,
                 productSearchQuery = "",
                 productSearchResults = emptyList(),
             )
@@ -295,21 +309,21 @@ class CombosViewModel @Inject constructor(
         val usesSlots = form.comboType.usesSlots()
 
         if (usesFixed && fixedPayload.isEmpty() && !usesSlots) {
-            _uiState.update { it.copy(error = "Agrega al menos un producto componente") }
+            _uiState.update { it.copy(error = "Agrega al menos un producto al combo") }
             return
         }
         if (usesSlots && slotsPayload.isEmpty()) {
-            _uiState.update { it.copy(error = "Agrega al menos un slot con opciones") }
+            _uiState.update { it.copy(error = "Agrega al menos un grupo para que el cliente elija") }
             return
         }
         if (usesSlots) {
             for (slot in slotsPayload) {
                 if (slot.options.isEmpty()) {
-                    _uiState.update { it.copy(error = "El slot \"${slot.name}\" necesita al menos una opción") }
+                    _uiState.update { it.copy(error = "Agrega productos al grupo «${slot.name}»") }
                     return
                 }
                 if (slot.minPick > slot.maxPick) {
-                    _uiState.update { it.copy(error = "En \"${slot.name}\": mínimo no puede superar máximo") }
+                    _uiState.update { it.copy(error = "En «${slot.name}», el mínimo no puede ser mayor que el máximo") }
                     return
                 }
             }
@@ -339,7 +353,7 @@ class CombosViewModel @Inject constructor(
                             AppResult.Loading -> Unit
                         }
                     }
-                    _uiState.update { it.copy(actionLoading = false, formOpen = false, editingId = null, error = imageError) }
+                    _uiState.update { it.copy(actionLoading = false, formOpen = false, editingId = null, snackMessage = imageError ?: "Combo guardado") }
                     refresh()
                 }
                 is AppResult.Error -> _uiState.update { it.copy(actionLoading = false, error = result.message) }

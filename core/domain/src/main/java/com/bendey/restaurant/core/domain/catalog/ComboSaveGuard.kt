@@ -10,7 +10,7 @@ fun ComboType.showPromoDates(): Boolean = this == ComboType.PROMO
 
 fun validateComboSaveSlotsType(comboType: ComboType, slots: List<ComboSlot>): String? {
     if (!comboType.usesSlots() && slots.any { it.name.isNotBlank() || it.options.any { o -> o.productId > 0 } }) {
-        return "Para guardar opciones del cliente, elija tipo «Configurable» o «Arma tu combo»."
+        return "Para que el cliente elija, cambia el tipo a «Con opciones» o «Arma tu combo»"
     }
     return null
 }

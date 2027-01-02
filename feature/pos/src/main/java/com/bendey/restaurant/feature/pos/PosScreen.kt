@@ -1,5 +1,6 @@
 package com.bendey.restaurant.feature.pos
 
+import com.bendey.restaurant.core.ui.components.BendeyCartActions
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.compose.animation.AnimatedVisibility
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -32,8 +32,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -112,8 +110,6 @@ import com.bendey.restaurant.core.ui.components.BendeyTextButton
 import com.bendey.restaurant.core.ui.components.BendeyHorizontalScrollRow
 import com.bendey.restaurant.core.ui.components.BendeyBottomSheet
 import com.bendey.restaurant.core.ui.components.BendeyCartAction
-import com.bendey.restaurant.core.ui.components.BendeyCartActionGrid
-import com.bendey.restaurant.core.ui.components.BendeyCartActionStyle
 import com.bendey.restaurant.core.ui.components.BendeyPosCartPane
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
 import com.bendey.restaurant.core.ui.pos.ManualProductDialog
@@ -1063,6 +1059,10 @@ private fun CartPane(
         }
     }.ifBlank { null }
 
+    val footer: @Composable () -> Unit = {
+        CartFooter(state, canCheckout, onManualProduct, onSend, onSaveDraft, onPrintPrecuenta, onCheckout)
+    }
+
     val cartBody: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxSize()) {
             if (state.hasSentComandas) {
@@ -1103,33 +1103,7 @@ private fun CartPane(
                 workspaceLines = useWorkspacePanel,
                 lineStepperSize = if (useWorkspacePanel) AdaptivePos.cartLineStepperSize(profile) else BendeySpacing.touchMin,
                 lineInnerPadding = if (useWorkspacePanel) AdaptivePos.cartLinePadding(profile) else BendeySpacing.sm,
-                primaryAction = if (!useWorkspacePanel) {
-                    {
-                        BendeyCartActionGrid(
-                            actions = buildCartActions(
-                                state = state,
-                                onManualProduct = onManualProduct,
-                                onSend = onSend,
-                                onSaveDraft = onSaveDraft,
-                                onPrintPrecuenta = onPrintPrecuenta,
-                            ),
-                        )
-                    }
-                } else {
-                    null
-                },
-                secondaryAction = if (!useWorkspacePanel && canCheckout) {
-                    {
-                        BendeyPrimaryButton(
-                            text = checkoutLabel(state),
-                            onClick = onCheckout,
-                            enabled = !state.sending && !state.checkoutSubmitting && !state.savingDraft,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                } else {
-                    null
-                },
+                primaryAction = if (useWorkspacePanel) null else footer,
             )
         }
     }
@@ -1154,33 +1128,7 @@ private fun CartPane(
                 )
             },
             content = cartBody,
-            footerActions = {
-                BendeyCartActionGrid(
-                    actions = buildCartActions(
-                        state = state,
-                        onManualProduct = onManualProduct,
-                        onSend = onSend,
-                        onSaveDraft = onSaveDraft,
-                        onPrintPrecuenta = onPrintPrecuenta,
-                    ),
-                    horizontalSpacing = AdaptivePos.cartActionGridSpacing(profile),
-                    verticalSpacing = AdaptivePos.cartActionGridSpacing(profile),
-                )
-            },
-            checkoutAction = if (canCheckout) {
-                {
-                    BendeyPrimaryButton(
-                        text = checkoutLabel(state),
-                        onClick = onCheckout,
-                        enabled = !state.sending && !state.checkoutSubmitting && !state.savingDraft,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = BendeySpacing.touchTarget),
-                    )
-                }
-            } else {
-                null
-            },
+            footerActions = { footer() },
         )
     } else {
         Column(modifier = modifier.fillMaxSize()) {
@@ -1195,45 +1143,37 @@ private fun checkoutLabel(state: PosUiState): String = when {
     else -> "Cobrar"
 }
 
-private fun buildCartActions(
+@Composable
+private fun CartFooter(
     state: PosUiState,
+    canCheckout: Boolean,
     onManualProduct: () -> Unit,
     onSend: () -> Unit,
     onSaveDraft: () -> Unit,
     onPrintPrecuenta: () -> Unit,
-): List<BendeyCartAction> = buildList {
-    add(
-        BendeyCartAction(
-            text = if (state.discountsLocked) "Producto manual · ${com.bendey.restaurant.core.domain.ops.OpsControlsCopy.LOCKED_HINT}" else "Producto manual",
-            onClick = onManualProduct,
-            enabled = !state.discountsLocked,
-            style = BendeyCartActionStyle.NeutralFilled,
-        ),
+    onCheckout: () -> Unit,
+) {
+    val idle = !state.sending && !state.savingDraft
+    val order = state.isRestaurantOrder
+    BendeyCartActions(
+        hint = if (state.discountsLocked) "Producto manual: ${com.bendey.restaurant.core.domain.ops.OpsControlsCopy.LOCKED_HINT}" else null,
+        tools = buildList {
+            // Con tres en la fila no entra el nombre largo.
+            add(BendeyCartAction(if (order) "Manual" else "Producto manual", onManualProduct, !state.discountsLocked))
+            if (order) {
+                add(BendeyCartAction(if (state.savingDraft) "Guardando…" else "Borrador", onSaveDraft, idle))
+                add(
+                    BendeyCartAction(
+                        if (state.printingPrecuenta) "Imprimiendo…" else "Precuenta",
+                        onPrintPrecuenta,
+                        idle && !state.printingPrecuenta,
+                    ),
+                )
+            }
+        },
+        main = buildList {
+            if (order) add(BendeyCartAction(if (state.sending) "Enviando…" else "Enviar a cocina", onSend, state.cart.isNotEmpty() && idle, kitchen = true))
+            if (canCheckout) add(BendeyCartAction(checkoutLabel(state), onCheckout, idle && !state.checkoutSubmitting))
+        },
     )
-    if (state.isRestaurantOrder) {
-        add(
-            BendeyCartAction(
-                text = if (state.sending) "Enviando…" else "Enviar a cocina",
-                onClick = onSend,
-                enabled = state.cart.isNotEmpty() && !state.sending && !state.savingDraft,
-                style = BendeyCartActionStyle.FilledTonal,
-            ),
-        )
-        add(
-            BendeyCartAction(
-                text = if (state.savingDraft) "Guardando…" else "Guardar borrador",
-                onClick = onSaveDraft,
-                enabled = !state.sending && !state.savingDraft,
-                style = BendeyCartActionStyle.NeutralFilled,
-            ),
-        )
-        add(
-            BendeyCartAction(
-                text = if (state.printingPrecuenta) "Precuenta…" else "Precuenta",
-                onClick = onPrintPrecuenta,
-                enabled = !state.sending && !state.savingDraft && !state.printingPrecuenta,
-                style = BendeyCartActionStyle.LowEmphasisFilled,
-            ),
-        )
-    }
 }

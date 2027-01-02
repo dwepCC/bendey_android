@@ -1,5 +1,6 @@
 package com.bendey.restaurant.feature.productos
 
+import com.bendey.restaurant.core.domain.products.withImpliedPrice
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bendey.restaurant.core.domain.catalog.BulkImportProgress
@@ -10,7 +11,6 @@ import com.bendey.restaurant.core.domain.catalog.BranchItem
 import com.bendey.restaurant.core.domain.catalog.SettingsRepository
 import com.bendey.restaurant.core.domain.catalog.ProductImageRepository
 import com.bendey.restaurant.core.domain.catalog.ProductImportRepository
-import com.bendey.restaurant.core.domain.catalog.ProductPresentation
 import com.bendey.restaurant.core.domain.inventory.InventoryRepository
 import com.bendey.restaurant.core.domain.inventory.InventoryAdjustmentInput
 import com.bendey.restaurant.core.domain.digitalmenu.DigitalMenuRepository
@@ -74,9 +74,9 @@ data class ProductosUiState(
     val comboWarning: String? = null,
     val productForm: ProductFormInput = ProductFormInput(),
     val recipeDraft: RecipeDraft? = null,
-    val showMoreOptions: Boolean = false,
-    val presentationsOpen: Boolean = false,
     val deleteProductId: Int? = null,
+    /** Por qué no se puede eliminar el producto elegido. */
+    val deleteBlockedMessage: String? = null,
     val categoryFormOpen: Boolean = false,
     val editingCategoryId: Int? = null,
     val categoryForm: CategoryForm = CategoryForm(),
@@ -296,8 +296,6 @@ class ProductosViewModel @Inject constructor(
                 originalModifierGroupIds = emptyList(),
                 productForm = ProductFormInput(code = generateProductCode(), menuChannelEnabled = true),
                 recipeDraft = null,
-                showMoreOptions = false,
-                presentationsOpen = false,
                 error = null,
             )
         }
@@ -322,7 +320,6 @@ class ProductosViewModel @Inject constructor(
                             originalModifierGroupIds = detailResult.data.modifierGroupIds,
                             productForm = detailResult.data.toFormInput().copy(menuChannelEnabled = menuEnabled),
                             recipeDraft = null,
-                            showMoreOptions = true,
                         )
                     }
                 }
@@ -338,8 +335,6 @@ class ProductosViewModel @Inject constructor(
                 productFormOpen = false,
                 editingProductId = null,
                 recipeDraft = null,
-                showMoreOptions = false,
-                presentationsOpen = false,
             )
         }
     }
@@ -352,24 +347,6 @@ class ProductosViewModel @Inject constructor(
      * saveProduct() confirma el resto del formulario, junto con internal/production. */
     fun setRecipeDraft(draft: RecipeDraft) {
         _uiState.update { it.copy(recipeDraft = draft) }
-    }
-
-    fun toggleMoreOptions() {
-        _uiState.update { it.copy(showMoreOptions = !it.showMoreOptions) }
-    }
-
-    fun togglePresentationsSheet() {
-        _uiState.update { state ->
-            val form = state.productForm
-            val presentations = if (form.presentations.isEmpty()) {
-                listOf(ProductPresentation(name = "", salePrice = form.salePrice.replace(",", ".").toDoubleOrNull() ?: 0.0))
-            } else form.presentations
-            state.copy(presentationsOpen = !state.presentationsOpen, productForm = form.copy(presentations = presentations, hasVariants = true))
-        }
-    }
-
-    fun dismissPresentationsSheet() {
-        _uiState.update { it.copy(presentationsOpen = false) }
     }
 
     fun toggleModifierGroup(groupId: Int) {
@@ -453,7 +430,7 @@ class ProductosViewModel @Inject constructor(
 
     private fun saveProductChecked(skipComboCheck: Boolean) {
         val state = _uiState.value
-        val form = state.productForm
+        val form = state.productForm.withImpliedPrice()
         if (form.name.trim().isEmpty()) {
             _uiState.update { it.copy(error = "El nombre es obligatorio") }
             return
@@ -505,12 +482,12 @@ class ProductosViewModel @Inject constructor(
                         }
                     }
                     val draft = state.recipeDraft
-                    var recipeSnack: String? = null
                     if (draft != null) {
-                        when (productionRepository.upsertRecipe(productId, draft.notes, draft.items)) {
+                        when (val recipeResult = productionRepository.upsertRecipe(productId, draft.notes, draft.items)) {
                             is AppResult.Success -> Unit
                             is AppResult.Error -> {
-                                recipeSnack = "Producto guardado; no se pudo guardar la receta"
+                                keepFormForRecipe(productId, recipeResult.message)
+                                return@launch
                             }
                             AppResult.Loading -> Unit
                         }
@@ -521,8 +498,7 @@ class ProductosViewModel @Inject constructor(
                             productFormOpen = false,
                             editingProductId = null,
                             recipeDraft = null,
-                            snackMessage = recipeSnack
-                                ?: if (state.editingProductId == null) "Producto creado" else "Producto actualizado",
+                            snackMessage = if (state.editingProductId == null) "Producto creado" else "Producto actualizado",
                         )
                     }
                     refreshProducts()
@@ -533,7 +509,44 @@ class ProductosViewModel @Inject constructor(
         }
     }
 
-    fun requestDeleteProduct(productId: Int) { _uiState.update { it.copy(deleteProductId = productId) } }
+    /** El producto ya existe pero su receta no: el formulario sigue abierto, con la receta, para corregirla. */
+    private suspend fun keepFormForRecipe(productId: Int, reason: String) {
+        val saved = (productsRepository.getProductDetail(productId) as? AppResult.Success)?.data
+        _uiState.update {
+            it.copy(
+                actionLoading = false,
+                editingProductId = productId,
+                originalModifierGroupIds = it.productForm.modifierGroupIds,
+                productForm = saved?.toFormInput()?.copy(menuChannelEnabled = it.productForm.menuChannelEnabled)
+                    ?: it.productForm,
+                error = "El producto se guardó, pero la receta no: $reason",
+            )
+        }
+        refreshProducts()
+    }
+
+    fun requestDeleteProduct(productId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(actionLoading = true, error = null) }
+            val check = productsRepository.checkDeleteProduct(productId)
+            _uiState.update {
+                when (check) {
+                    is AppResult.Success -> {
+                        val blocked = check.data.blockedMessage()
+                        it.copy(
+                            actionLoading = false,
+                            deleteBlockedMessage = blocked,
+                            deleteProductId = productId.takeIf { blocked == null },
+                        )
+                    }
+                    is AppResult.Error -> it.copy(actionLoading = false, error = check.message)
+                    AppResult.Loading -> it
+                }
+            }
+        }
+    }
+
+    fun dismissDeleteBlocked() { _uiState.update { it.copy(deleteBlockedMessage = null) } }
     fun dismissDeleteProduct() { _uiState.update { it.copy(deleteProductId = null) } }
 
     fun confirmDeleteProduct() {
@@ -754,7 +767,7 @@ class ProductosViewModel @Inject constructor(
         }
     }
 
-    fun dismissCategoryForm() { _uiState.update { it.copy(categoryFormOpen = false, editingCategoryId = null) } }
+    fun dismissCategoryForm() { _uiState.update { it.copy(categoryFormOpen = false, editingCategoryId = null, error = null) } }
     fun updateCategoryForm(transform: (CategoryForm) -> CategoryForm) { _uiState.update { it.copy(categoryForm = transform(it.categoryForm)) } }
 
     fun saveCategory() {
@@ -773,6 +786,10 @@ class ProductosViewModel @Inject constructor(
             }
             when (result) {
                 is AppResult.Success -> {
+                    // Creada desde el formulario de producto: queda elegida.
+                    if (state.productFormOpen && state.editingCategoryId == null) {
+                        updateProductForm { it.copy(categoryId = result.data.id) }
+                    }
                     _uiState.update { it.copy(actionLoading = false, categoryFormOpen = false, editingCategoryId = null, snackMessage = if (state.editingCategoryId == null) "Categoría creada" else "Categoría actualizada") }
                     loadCategories()
                 }

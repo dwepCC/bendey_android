@@ -1,5 +1,13 @@
 package com.bendey.restaurant.feature.combos
 
+import com.bendey.restaurant.core.domain.catalog.withSelectionMode
+import androidx.compose.runtime.remember
+import com.bendey.restaurant.core.ui.components.BendeySettingsOptionRow
+import com.bendey.restaurant.core.ui.components.BendeySettingsDivider
+import com.bendey.restaurant.core.ui.components.BendeySettingsGroup
+import com.bendey.restaurant.core.ui.components.rememberDiscardGuard
+import com.bendey.restaurant.core.ui.components.BendeyDateField
+import com.bendey.restaurant.core.ui.components.BendeyDecimalTextField
 import com.bendey.restaurant.core.domain.locale.Money
 
 import android.content.Context
@@ -57,6 +65,7 @@ import com.bendey.restaurant.core.domain.catalog.resolvePublicAssetUrl
 import com.bendey.restaurant.core.ui.components.BendeySimpleSelect
 import com.bendey.restaurant.core.ui.components.BendeyCompactIconButton
 import com.bendey.restaurant.core.ui.components.BendeyIconButton
+import com.bendey.restaurant.core.ui.components.BendeyNumberField
 import com.bendey.restaurant.core.ui.components.BendeyOption
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
 import com.bendey.restaurant.core.ui.components.BendeySwitchRow
@@ -110,8 +119,10 @@ fun ComboEditorSheet(
 ) {
     if (!open) return
 
+    val initial = remember { form }
+    val close = rememberDiscardGuard(hasChanges = form != initial, onDiscard = onDismiss)
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
@@ -130,7 +141,7 @@ fun ComboEditorSheet(
                         .padding(horizontal = BendeySpacing.xs, vertical = BendeySpacing.xxs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BendeyIconButton(onClick = onDismiss, icon = Icons.Default.Close, contentDescription = "Cerrar")
+                    BendeyIconButton(onClick = close, icon = Icons.Default.Close, contentDescription = "Cerrar")
                     Column(Modifier.weight(1f).padding(end = BendeySpacing.xs)) {
                         Text(
                             if (isEditing) "Editar combo" else "Nuevo combo",
@@ -143,13 +154,6 @@ fun ComboEditorSheet(
                             color = BendeyColors.OnSurfaceVariant,
                         )
                     }
-                    BendeyPrimaryButton(
-                        text = if (loading) "Guardando…" else "Guardar",
-                        onClick = onSave,
-                        enabled = !loading,
-                        fillWidth = false,
-                        modifier = Modifier.heightIn(min = BendeySpacing.touchPrimary),
-                    )
                 }
 
                 BendeyHorizontalScrollRow(
@@ -160,7 +164,7 @@ fun ComboEditorSheet(
                     ),
                     horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
                 ) {
-                    ComboEditorTab.entries.forEach { tab ->
+                    ComboEditorTab.entries.filter { it != ComboEditorTab.SLOTS || form.comboType.usesSlots() || form.slots.isNotEmpty() }.forEach { tab ->
                         BendeyFilterChip(
                             selected = editorTab == tab,
                             onClick = { onTabChange(tab) },
@@ -208,9 +212,20 @@ fun ComboEditorSheet(
                             onAddBranchRow = onAddBranchRow,
                         )
                     }
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(BendeySpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+                ) {
                     error?.let {
                         Text(it, color = BendeyColors.Error, style = MaterialTheme.typography.bodySmall)
                     }
+                    BendeyPrimaryButton(
+                        text = if (loading) "Guardando…" else "Guardar",
+                        onClick = onSave,
+                        enabled = !loading,
+                        modifier = Modifier.heightIn(min = BendeySpacing.touchPrimary),
+                    )
                 }
             }
         }
@@ -235,39 +250,38 @@ private fun GeneralTab(
 ) {
     ComboImageSection(form, tenantBaseUrl, onImagePicked)
     BendeyTextField(form.name, { v -> onFormChange { it.copy(name = v) } }, "Nombre *")
-    BendeyTextField(form.basePrice, { v -> onFormChange { it.copy(basePrice = v) } }, "Precio base *")
+    BendeyDecimalTextField(form.basePrice, { v -> onFormChange { it.copy(basePrice = v) } }, "Precio *", placeholder = "0.00")
     BendeyTextField(
         form.description,
         { v -> onFormChange { it.copy(description = v) } },
         "Descripción",
         singleLine = false,
     )
-    BendeySectionTitle(text = "Tipo de combo")
-    Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-        ComboType.entries.chunked(2).forEach { rowTypes ->
-            Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                rowTypes.forEach { type ->
-                    BendeyFilterChip(
-                        selected = form.comboType == type,
-                        onClick = { onFormChange { it.copy(comboType = type) } },
-                        label = { Text(type.label) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (rowTypes.size == 1) {
-                    Row(Modifier.weight(1f)) {}
-                }
-            }
+    BendeySettingsGroup(title = "¿Cómo es el combo?") {
+        ComboType.entries.forEachIndexed { index, type ->
+            if (index > 0) BendeySettingsDivider()
+            BendeySettingsOptionRow(
+                title = type.label,
+                subtitle = type.hint,
+                selected = form.comboType == type,
+                onSelect = { onFormChange { it.copy(comboType = type) } },
+            )
         }
     }
     BendeySwitchRow(
-        label = "Activo",
+        label = "A la venta",
         checked = form.active,
         onCheckedChange = { checked -> onFormChange { it.copy(active = checked) } },
     )
     if (form.comboType.showPromoDates()) {
-        BendeyTextField(form.validFrom, { v -> onFormChange { it.copy(validFrom = v) } }, "Vigencia desde (YYYY-MM-DD)")
-        BendeyTextField(form.validTo, { v -> onFormChange { it.copy(validTo = v) } }, "Vigencia hasta (YYYY-MM-DD)")
+        BendeyDateField(form.validFrom, { v -> onFormChange { it.copy(validFrom = v) } }, "Vale desde")
+        BendeyDateField(form.validTo, { v -> onFormChange { it.copy(validTo = v) } }, "Vale hasta")
+        if (form.validFrom.isNotBlank() || form.validTo.isNotBlank()) {
+            BendeyTextButton(
+                text = "Quitar las fechas",
+                onClick = { onFormChange { it.copy(validFrom = "", validTo = "") } },
+            )
+        }
     }
 }
 
@@ -307,7 +321,10 @@ private fun ComboImageSection(
         } else {
             Icon(Icons.Default.Image, contentDescription = null, tint = BendeyColors.OnSurfaceVariant, modifier = Modifier.size(48.dp))
         }
-        BendeyPrimaryButton("Elegir imagen", { imageLauncher.launch("image/*") })
+        BendeyTextButton(
+            text = if (displayUrl.isNullOrBlank()) "Agregar foto" else "Cambiar foto",
+            onClick = { imageLauncher.launch("image/*") },
+        )
     }
 }
 
@@ -330,13 +347,15 @@ private fun FixedTab(
     onClosePicker: () -> Unit,
     onSelectProduct: (ComboProductPickerTarget, ProductItem) -> Unit,
 ) {
-    if (!form.usesFixed() && !form.comboType.usesFixedByDefault()) {
-        Text(
-            "Este tipo de combo no usa productos fijos. Cambie el tipo o agregue productos.",
-            style = MaterialTheme.typography.bodySmall,
-            color = BendeyColors.OnSurfaceVariant,
-        )
-    }
+    Text(
+        if (form.comboType.usesSlots()) {
+            "Lo que el combo siempre trae, sin elegir. Si el cliente elige todo, déjalo vacío."
+        } else {
+            "Lo que trae el combo."
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = BendeyColors.OnSurfaceVariant,
+    )
     form.fixedItems.forEachIndexed { index, item ->
         FixedItemCard(
             item = item,
@@ -362,13 +381,15 @@ private fun FixedTab(
             onRemove = {
                 onFormChange { state ->
                     val next = state.fixedItems.filterIndexed { i, _ -> i != index }
-                    state.copy(fixedItems = next.ifEmpty { listOf(ComboFixedItem(productId = 0)) })
+                    state.copy(
+                        fixedItems = if (state.comboType.usesSlots()) next else next.ifEmpty { listOf(ComboFixedItem(productId = 0)) },
+                    )
                 }
             },
         )
     }
     BendeyTextButton(
-        text = "Agregar producto fijo",
+        text = "Agregar producto",
         icon = Icons.Default.Add,
         onClick = {
             onFormChange { it.copy(fixedItems = it.fixedItems + ComboFixedItem(productId = 0)) }
@@ -394,13 +415,13 @@ private fun FixedItemCard(
         Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    item.productName?.takeIf { it.isNotBlank() } ?: if (item.productId > 0) "Producto #${item.productId}" else "Seleccionar producto",
+                    item.productName?.takeIf { it.isNotBlank() } ?: if (item.productId > 0) "Producto #${item.productId}" else "Elige un producto",
                     fontWeight = FontWeight.SemiBold,
                 )
                 BendeyCompactIconButton(
                     onClick = onRemove,
                     icon = Icons.Default.Delete,
-                    contentDescription = "Quitar producto fijo",
+                    contentDescription = "Quitar producto",
                     tint = BendeyColors.Error,
                 )
             }
@@ -409,15 +430,16 @@ private fun FixedItemCard(
                 horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BendeyTextField(
-                    item.quantity.toString(),
-                    { v -> onQuantityChange(v.replace(",", ".").toDoubleOrNull() ?: 1.0) },
-                    "Cant.",
+                BendeyNumberField(
+                    item.quantity,
+                    onQuantityChange,
+                    "Cantidad",
+                    emptyValue = 1.0,
                     fillWidth = false,
-                    modifier = Modifier.widthIn(min = 72.dp, max = 96.dp),
+                    modifier = Modifier.widthIn(min = 96.dp, max = 120.dp),
                 )
                 BendeyTextButton(
-                    text = if (pickerOpen) "Buscando…" else "Buscar producto",
+                    text = if (item.productId > 0) "Cambiar producto" else "Elegir producto",
                     onClick = onOpenPicker,
                     modifier = Modifier.weight(1f),
                 )
@@ -451,9 +473,9 @@ private fun SlotsTab(
     onClosePicker: () -> Unit,
     onSelectProduct: (ComboProductPickerTarget, ProductItem) -> Unit,
 ) {
-    if (!form.comboType.usesSlots()) {
+    if (form.comboType.usesSlots()) {
         Text(
-            "Los slots solo aplican a combos «Con opciones» o «Arma tu combo».",
+            "Un grupo por cada cosa que elige el cliente: entrada, segundo, bebida…",
             style = MaterialTheme.typography.bodySmall,
             color = BendeyColors.OnSurfaceVariant,
         )
@@ -479,7 +501,7 @@ private fun SlotsTab(
         )
     }
     BendeyTextButton(
-        text = "Agregar slot",
+        text = "Agregar grupo",
         icon = Icons.Default.Add,
         onClick = {
             onFormChange {
@@ -512,11 +534,11 @@ private fun SlotCard(
     BendeyManagementCard {
         Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Slot ${slotIndex + 1}", fontWeight = FontWeight.SemiBold)
+                Text(slot.name.ifBlank { "Grupo ${slotIndex + 1}" }, fontWeight = FontWeight.SemiBold)
                 BendeyCompactIconButton(
                     onClick = onRemoveSlot,
                     icon = Icons.Default.Delete,
-                    contentDescription = "Quitar slot",
+                    contentDescription = "Quitar grupo",
                     tint = BendeyColors.Error,
                 )
             }
@@ -531,7 +553,8 @@ private fun SlotCard(
                         )
                     }
                 },
-                "Nombre del slot *",
+                "¿Qué elige? *",
+                placeholder = "Entrada",
             )
             BendeySimpleSelect(
                 options = ModifierSelectionMode.entries.map { BendeyOption(it.apiValue, it.label) },
@@ -541,12 +564,12 @@ private fun SlotCard(
                     onFormChange { state ->
                         state.copy(
                             slots = state.slots.mapIndexed { i, current ->
-                                if (i == slotIndex) current.copy(selectionMode = mode) else current
+                                if (i == slotIndex) current.withSelectionMode(mode) else current
                             },
                         )
                     }
                 },
-                label = "Modo de selección",
+                label = "¿Cuántas puede elegir?",
             )
             if (slot.selectionMode == ModifierSelectionMode.QUANTITY) {
                 Text(
@@ -555,36 +578,43 @@ private fun SlotCard(
                     color = BendeyColors.WarningText,
                 )
             }
-            Row(
+            // Con «Solo una» los límites ya están dichos; solo se muestran si venían distintos.
+            if (slot.selectionMode != ModifierSelectionMode.SINGLE || slot.minPick > 1 || slot.maxPick > 1) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
             ) {
-                BendeyTextField(
-                    slot.minPick.toString(),
+                BendeyNumberField(
+                    slot.minPick.toDouble(),
                     { value ->
                         onFormChange { state ->
                             state.copy(
                                 slots = state.slots.mapIndexed { i, current ->
-                                    if (i == slotIndex) current.copy(minPick = value.toIntOrNull()?.coerceAtLeast(1) ?: 1) else current
+                                    if (i == slotIndex) current.copy(minPick = value.toInt()) else current
                                 },
                             )
                         }
                     },
-                    "Mín.",
+                    "Mínimo",
+                    allowDecimals = false,
+                    emptyValue = 1.0,
+                    minValue = 1.0,
                     modifier = Modifier.weight(1f),
                 )
-                BendeyTextField(
-                    slot.maxPick.toString(),
+                BendeyNumberField(
+                    slot.maxPick.toDouble(),
                     { value ->
                         onFormChange { state ->
                             state.copy(
                                 slots = state.slots.mapIndexed { i, current ->
-                                    if (i == slotIndex) current.copy(maxPick = value.toIntOrNull()?.coerceAtLeast(1) ?: 1) else current
+                                    if (i == slotIndex) current.copy(maxPick = value.toInt()) else current
                                 },
                             )
                         }
                     },
-                    "Máx.",
+                    "Máximo",
+                    allowDecimals = false,
+                    emptyValue = 1.0,
+                    minValue = 1.0,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -689,7 +719,7 @@ private fun SlotOptionRow(
         ) {
             Text(
                 option.productName?.takeIf { it.isNotBlank() }
-                    ?: if (option.productId > 0) "Producto #${option.productId}" else "Opción sin producto",
+                    ?: if (option.productId > 0) "Producto #${option.productId}" else "Elige un producto",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
@@ -705,13 +735,16 @@ private fun SlotOptionRow(
             horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BendeyTextField(
-                option.upgradePrice.toString(),
-                { v -> onUpgradeChange(v.replace(",", ".").toDoubleOrNull() ?: 0.0) },
-                "Extra",
+            BendeyNumberField(
+                option.upgradePrice,
+                onUpgradeChange,
+                "Extra (se suma al precio)",
+                minDecimals = 2,
+                blankWhenZero = true,
+                placeholder = "0.00",
                 modifier = Modifier.weight(1f),
             )
-            BendeyTextButton(text = if (pickerOpen) "Buscando…" else "Buscar", onClick = onOpenPicker)
+            BendeyTextButton(text = if (option.productId > 0) "Cambiar" else "Elegir", onClick = onOpenPicker)
         }
         if (pickerOpen) {
             ProductPickerSection(
@@ -737,7 +770,7 @@ private fun BranchesTab(
 ) {
     if (form.branchSettings.isEmpty()) {
         Text(
-            "Sin configuración por sucursal. Agrega filas para activar o cambiar el precio.",
+            "Se vende igual en todas. Agrega una sucursal solo si ahí cuesta distinto o no se vende.",
             style = MaterialTheme.typography.bodySmall,
             color = BendeyColors.OnSurfaceVariant,
         )
@@ -784,14 +817,15 @@ private fun BranchSettingCard(
                 )
             }
             BendeySwitchRow(
-                label = "Activo en sucursal",
+                label = "Se vende en esta sucursal",
                 checked = setting.active,
                 onCheckedChange = { active -> onChange(setting.copy(active = active)) },
             )
-            BendeyTextField(
+            BendeyDecimalTextField(
                 setting.priceOverride,
                 { value -> onChange(setting.copy(priceOverride = value)) },
-                "Precio override (vacío = precio base)",
+                "Otro precio en esta sucursal",
+                placeholder = "El precio normal",
             )
         }
     }
@@ -831,7 +865,7 @@ private fun ProductPickerSection(
             }
             results.isEmpty() -> {
                 Text(
-                    "Escriba para filtrar productos",
+                    "Escribe el nombre para buscar",
                     style = MaterialTheme.typography.bodySmall,
                     color = BendeyColors.OnSurfaceVariant,
                 )
@@ -853,7 +887,7 @@ private fun ProductPickerSection(
                         ) {
                             Text(product.name, fontWeight = FontWeight.Medium)
                             Text(
-                                "${product.code} · ${Money.prefix()}${product.salePrice}",
+                                "${product.code} · ${Money.format(product.salePrice)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = BendeyColors.OnSurfaceVariant,
                             )

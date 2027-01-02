@@ -29,7 +29,7 @@ fun BendeySecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    icon: ImageVector? = null,
+    icon: ImageVector? = buttonIconFor(text),
 ) {
     // Antes, un BendeySecondaryButton deshabilitado no cambiaba fondo ni borde — solo el texto
     // se atenuaba, así que un botón "apagado" seguía viéndose clickeable. Ahora fondo/borde/texto

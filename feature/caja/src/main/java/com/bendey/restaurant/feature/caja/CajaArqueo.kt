@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.caja
 
+import com.bendey.restaurant.core.domain.cash.activeMethodBalances
+import com.bendey.restaurant.core.domain.cash.reportQuantity
 import com.bendey.restaurant.core.domain.cash.CashMethodTotal
 import com.bendey.restaurant.core.domain.cash.methodBalanceLines
 import com.bendey.restaurant.core.domain.locale.TenantLocaleHolder
@@ -103,9 +105,9 @@ fun formatArqueoReportText(
     val diff = sumArqueo(arqueo) - expectedBalance
     appendLine("Diferencia: ${currency.format(diff)}")
     appendLine()
-    appendLine("Otros metodos de pago:")
+    appendLine("Otros métodos de pago:")
     if (nonCashMethods.isEmpty()) {
-        appendLine("  Sin cobros electronicos")
+        appendLine("  Sin cobros electrónicos")
     } else {
         nonCashMethods.forEach { m ->
             appendLine("  ${salePaymentMethodLabelEs(m.method)}: ${currency.format(m.total)}")
@@ -161,35 +163,28 @@ fun formatSessionReportText(
             appendLine("  ${salePaymentMethodLabelEs(row.method)}: ${currency.format(row.total)}")
         }
     }
-    if (report.nonCashSalesByMethod.isNotEmpty()) {
+    if (report.methodBalances.isEmpty() && report.nonCashByMethod.isNotEmpty()) {
         appendLine()
-        appendLine("Ventas no efectivo:")
-        report.nonCashSalesByMethod.forEach { row ->
-            appendLine("  ${salePaymentMethodLabelEs(row.method)}: ${currency.format(row.total)}")
-        }
-    }
-    if (report.nonCashByMethod.isNotEmpty()) {
-        appendLine()
-        appendLine("Medios electronicos (neto = ventas - compras - egresos):")
+        appendLine("Medios electrónicos (neto = ventas - compras - egresos):")
         report.nonCashByMethod.forEach { row ->
             appendLine("  ${salePaymentMethodLabelEs(row.method)}: ${currency.format(row.total)}")
         }
     }
-    if (report.methodBalances.isNotEmpty()) {
+    if (activeMethodBalances(report.methodBalances).isNotEmpty()) {
         appendLine()
-        appendLine("Saldos por metodo de este cajero:")
-        methodBalanceLines(report.methodBalances) { currency.format(it) }.forEach { appendLine("  $it") }
+        appendLine("Saldos por método de este cajero:")
+        methodBalanceLines(activeMethodBalances(report.methodBalances)) { currency.format(it) }.forEach { appendLine("  $it") }
     }
     if (report.incomeDetail.isNotEmpty()) {
         appendLine()
-        appendLine("Detalle ingresos:")
+        appendLine("Ingresos en efectivo:")
         report.incomeDetail.take(30).forEach { row ->
             appendLine("  ${row.date} ${row.docNumber} ${currency.format(row.amount)}")
         }
     }
     if (report.expenseDetail.isNotEmpty()) {
         appendLine()
-        appendLine("Detalle egresos:")
+        appendLine("Gastos en efectivo:")
         report.expenseDetail.take(30).forEach { row ->
             appendLine("  ${row.date} ${row.reference} ${currency.format(row.amount)}")
         }
@@ -198,7 +193,7 @@ fun formatSessionReportText(
         appendLine()
         appendLine("Ventas anuladas:")
         report.cancelledSalesDetail.take(30).forEach { row ->
-            appendLine("  ${row.date} ${row.docNumber} ${row.paymentMethod} ${currency.format(row.amount)}")
+            appendLine("  ${row.date} ${row.docNumber} ${salePaymentMethodLabelEs(row.paymentMethod)} ${currency.format(row.amount)}")
         }
     }
     // Sin importe a propósito: la plata de estos platos ya está en la línea del combo, más arriba.
@@ -206,7 +201,7 @@ fun formatSessionReportText(
         appendLine()
         appendLine("Platos de combos (ya incluidos en el precio del combo):")
         comboComponents.forEach { c ->
-            appendLine("  ${c.quantity}x ${c.description}")
+            appendLine("  ${reportQuantity(c.quantity)}x ${c.description}")
         }
     }
 }

@@ -16,9 +16,9 @@ data class ModifierOption(
 )
 
 enum class ModifierSelectionMode(val apiValue: String, val label: String) {
-    SINGLE("single", "Una opción"),
-    MULTIPLE("multiple", "Varias opciones"),
-    QUANTITY("quantity", "Cantidad"),
+    SINGLE("single", "Solo una"),
+    MULTIPLE("multiple", "Varias"),
+    QUANTITY("quantity", "Varias, y puede repetir"),
     ;
 
     companion object {
@@ -50,12 +50,12 @@ data class ModifierGroupFormInput(
     val options: List<ModifierOption> = listOf(ModifierOption(name = "")),
 )
 
-enum class ComboType(val apiValue: String, val label: String) {
-    FIXED("fixed", "Combo fijo"),
-    CONFIGURABLE("configurable", "Con opciones"),
-    PROMO("promo", "Promoción"),
-    FAMILY("family", "Familiar"),
-    BUILD_YOUR_OWN("build_your_own", "Arma tu combo"),
+enum class ComboType(val apiValue: String, val label: String, val hint: String) {
+    FIXED("fixed", "Combo fijo", "Siempre trae lo mismo"),
+    CONFIGURABLE("configurable", "Con opciones", "El cliente elige, por ejemplo la entrada y el segundo"),
+    PROMO("promo", "Promoción", "Trae lo mismo y solo vale entre dos fechas"),
+    FAMILY("family", "Familiar", "Para compartir, siempre trae lo mismo"),
+    BUILD_YOUR_OWN("build_your_own", "Arma tu combo", "El cliente elige todo"),
     ;
 
     companion object {
@@ -91,8 +91,8 @@ data class ComboBranchSetting(
 
 enum class ComboEditorTab(val label: String) {
     GENERAL("Datos"),
-    FIXED("Fijos"),
-    SLOTS("Opciones"),
+    FIXED("Incluye"),
+    SLOTS("A elegir"),
     BRANCHES("Sucursales"),
 }
 

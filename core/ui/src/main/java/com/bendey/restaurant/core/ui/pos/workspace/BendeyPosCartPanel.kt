@@ -56,7 +56,6 @@ fun BendeyPosCartPanel(
     headerActions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
     footerActions: @Composable () -> Unit = {},
-    checkoutAction: (@Composable () -> Unit)? = null,
     /** Tarifa de delivery (D2.0) que ya incluye `total`; 0 no muestra la línea. */
     deliveryFee: Double = 0.0,
 ) {
@@ -96,7 +95,6 @@ fun BendeyPosCartPanel(
                 currency = currency,
                 profile = profile,
                 footerActions = footerActions,
-                checkoutAction = checkoutAction,
                 deliveryFee = deliveryFee,
             )
         }
@@ -159,7 +157,6 @@ private fun BendeyPosCartPanelFooter(
     currency: NumberFormat,
     profile: BendeyAdaptiveProfile,
     footerActions: @Composable () -> Unit,
-    checkoutAction: (@Composable () -> Unit)?,
     deliveryFee: Double = 0.0,
 ) {
     val amountStyle = when (AdaptivePos.cartSummaryAmountStyle(profile)) {
@@ -196,7 +193,6 @@ private fun BendeyPosCartPanelFooter(
                 color = BendeyColors.Primary,
             )
         }
-        checkoutAction?.invoke()
         footerActions()
     }
 }

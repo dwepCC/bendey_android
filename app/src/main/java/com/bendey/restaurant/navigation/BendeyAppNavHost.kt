@@ -1,5 +1,6 @@
 package com.bendey.restaurant.navigation
 
+import com.bendey.restaurant.feature.productos.navigation.openCategorias
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.compose.foundation.background
@@ -610,9 +611,14 @@ private fun MainShell(
                 onShowMessage = onShowMessage,
             )
             modificadoresGraph(
+                onShowMessage = onShowMessage,
                 onBack = { mainNavController.popBackStack() },
                 onOpenProductos = {
                     mainNavController.navigate(TopLevelDestination.PRODUCTOS.route) { launchSingleTop = true }
+                },
+                onOpenCategorias = {
+                    mainNavController.navigate(TopLevelDestination.PRODUCTOS.route) { launchSingleTop = true }
+                    mainNavController.currentBackStackEntry?.openCategorias()
                 },
                 onOpenAreasPreparacion = {
                     mainNavController.navigate(BendeyRoutes.AREAS_PREPARACION) { launchSingleTop = true }
@@ -626,6 +632,10 @@ private fun MainShell(
                 onOpenProductos = {
                     mainNavController.navigate(TopLevelDestination.PRODUCTOS.route) { launchSingleTop = true }
                 },
+                onOpenCategorias = {
+                    mainNavController.navigate(TopLevelDestination.PRODUCTOS.route) { launchSingleTop = true }
+                    mainNavController.currentBackStackEntry?.openCategorias()
+                },
                 onOpenModificadores = {
                     mainNavController.navigate(BendeyRoutes.MODIFICADORES) { launchSingleTop = true }
                 },
@@ -634,9 +644,14 @@ private fun MainShell(
                 },
             )
             combosGraph(
+                onShowMessage = onShowMessage,
                 onBack = { mainNavController.popBackStack() },
                 onOpenProductos = {
                     mainNavController.navigate(TopLevelDestination.PRODUCTOS.route) { launchSingleTop = true }
+                },
+                onOpenCategorias = {
+                    mainNavController.navigate(TopLevelDestination.PRODUCTOS.route) { launchSingleTop = true }
+                    mainNavController.currentBackStackEntry?.openCategorias()
                 },
                 onOpenModificadores = {
                     mainNavController.navigate(BendeyRoutes.MODIFICADORES) { launchSingleTop = true }

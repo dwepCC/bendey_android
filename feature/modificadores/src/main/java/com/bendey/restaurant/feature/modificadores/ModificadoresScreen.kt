@@ -1,5 +1,16 @@
 package com.bendey.restaurant.feature.modificadores
 
+import com.bendey.restaurant.core.domain.catalog.withoutOption
+import com.bendey.restaurant.core.domain.catalog.limitsError
+import com.bendey.restaurant.core.domain.catalog.withSelectionMode
+import com.bendey.restaurant.core.ui.components.BendeySettingsOptionRow
+import com.bendey.restaurant.core.ui.components.BendeySettingsDivider
+import com.bendey.restaurant.core.ui.components.BendeySettingsGroup
+import com.bendey.restaurant.core.ui.components.BendeyCompactIconButton
+import com.bendey.restaurant.core.ui.components.rememberDiscardGuard
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import com.bendey.restaurant.core.ui.components.BendeySnackMessage
 import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
 import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.Money
@@ -45,11 +56,12 @@ import com.bendey.restaurant.core.domain.catalog.ModifierGroup
 import com.bendey.restaurant.core.domain.catalog.ModifierGroupFormInput
 import com.bendey.restaurant.core.domain.catalog.ModifierOption
 import com.bendey.restaurant.core.domain.catalog.ModifierSelectionMode
+import com.bendey.restaurant.core.domain.catalog.withMinSelect
+import com.bendey.restaurant.core.domain.catalog.withRequired
 import com.bendey.restaurant.core.domain.products.CatalogSection
 import com.bendey.restaurant.core.ui.components.CatalogSectionNav
 import com.bendey.restaurant.core.ui.components.BendeyFormDialog
-import com.bendey.restaurant.core.ui.components.BendeyOption
-import com.bendey.restaurant.core.ui.components.BendeySimpleSelect
+import com.bendey.restaurant.core.ui.components.BendeyNumberField
 import com.bendey.restaurant.core.ui.components.BendeySwitchRow
 import com.bendey.restaurant.core.ui.components.BendeyTextField
 import com.bendey.restaurant.core.ui.components.BendeyLazyColumn
@@ -66,13 +78,21 @@ import java.util.Locale
 fun ModificadoresScreen(
     onBack: () -> Unit = {},
     onOpenProductos: () -> Unit = {},
+    onOpenCategorias: () -> Unit = {},
     onOpenAreasPreparacion: () -> Unit = {},
     onOpenCombos: () -> Unit = {},
+    onShowMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ModificadoresViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currency = Money.currencyFormat()
+
+    BendeySnackMessage(
+        message = state.snackMessage,
+        onShow = onShowMessage,
+        onConsume = viewModel::consumeSnackMessage,
+    )
 
     PullToRefreshBox(
         isRefreshing = state.loading,
@@ -82,7 +102,7 @@ fun ModificadoresScreen(
         Column(Modifier.fillMaxSize()) {
             BendeyScreenToolbar(
                 title = "Modificadores",
-                subtitle = "${state.groups.size} grupos",
+                subtitle = if (state.groups.size == 1) "1 grupo" else "${state.groups.size} grupos",
                 onBack = onBack,
                 actions = {
                     BendeyIconButton(
@@ -100,6 +120,7 @@ fun ModificadoresScreen(
             CatalogSectionNav(
                 current = CatalogSection.MODIFICADORES,
                 onOpenProductos = onOpenProductos,
+                onOpenCategorias = onOpenCategorias,
                 onOpenModificadores = {},
                 onOpenAreasPreparacion = onOpenAreasPreparacion,
                 onOpenCombos = onOpenCombos,
@@ -177,7 +198,7 @@ private fun ModifierGroupRow(
                 )
                 group.options.take(3).forEach { option ->
                     Text(
-                        "• ${option.name} (+${currency.format(option.extraPrice)})",
+                        if (option.extraPrice > 0) "• ${option.name} (+${currency.format(option.extraPrice)})" else "• ${option.name}",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -210,55 +231,101 @@ private fun ModifierGroupFormDialog(
     onFormChange: ((ModifierGroupFormInput) -> ModifierGroupFormInput) -> Unit,
     onSave: () -> Unit,
 ) {
-    val selectionModeOptions = ModifierSelectionMode.entries.map { BendeyOption(it.apiValue, it.label) }
+    val initial = remember { form }
+    val close = rememberDiscardGuard(hasChanges = form != initial, onDiscard = onDismiss)
     BendeyFormDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         title = if (isEditing) "Editar grupo" else "Nuevo grupo",
         confirmText = if (loading) "Guardando…" else "Guardar",
         onConfirm = onSave,
-        onDismiss = onDismiss,
+        onDismiss = close,
         confirmEnabled = !loading,
         loading = loading,
         enableContentScroll = true,
+        validationError = error,
     ) {
-        BendeyTextField(form.name, { v -> onFormChange { it.copy(name = v) } }, "Nombre *")
-        BendeySimpleSelect(
-            options = selectionModeOptions,
-            selectedValue = form.selectionMode.apiValue,
-            onSelect = { value ->
-                val mode = ModifierSelectionMode.entries.firstOrNull { it.apiValue == value } ?: return@BendeySimpleSelect
-                onFormChange { it.copy(selectionMode = mode) }
-            },
-            label = "Modo de selección",
+        BendeyTextField(
+            form.name,
+            { v -> onFormChange { it.copy(name = v) } },
+            "Nombre *",
+            placeholder = "Término, cremas, agregados…",
         )
+        BendeySettingsGroup(title = "¿Cuántas puede elegir el cliente?") {
+            ModifierSelectionMode.entries.forEachIndexed { index, mode ->
+                if (index > 0) BendeySettingsDivider()
+                BendeySettingsOptionRow(
+                    title = mode.label,
+                    selected = form.selectionMode == mode,
+                    onSelect = { onFormChange { it.withSelectionMode(mode) } },
+                )
+            }
+        }
         BendeySwitchRow(
-            label = "Obligatorio",
+            label = "Obligatorio: no se puede pedir sin elegir",
             checked = form.required,
-            onCheckedChange = { checked -> onFormChange { it.copy(required = checked) } },
+            onCheckedChange = { checked -> onFormChange { it.withRequired(checked) } },
         )
-        BendeyTextField(form.minSelect, { v -> onFormChange { it.copy(minSelect = v) } }, "Mínimo")
-        BendeyTextField(form.maxSelect, { v -> onFormChange { it.copy(maxSelect = v) } }, "Máximo")
-        BendeySectionTitle(text = "Opciones")
-        form.options.forEachIndexed { index, option ->
+        // Con «Solo una» los límites ya están dichos; solo se muestran si venían distintos.
+        if (form.selectionMode != ModifierSelectionMode.SINGLE || form.limitsError() != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-                BendeyTextField(
-                    option.name,
-                    { v -> onFormChange { f -> f.copy(options = f.options.mapIndexed { i, o -> if (i == index) o.copy(name = v) else o }) } },
-                    "Opción",
+                BendeyNumberField(
+                    (form.minSelect.toIntOrNull() ?: 0).toDouble(),
+                    { v -> onFormChange { it.withMinSelect(v.toInt()) } },
+                    "Mínimo",
+                    allowDecimals = false,
                     modifier = Modifier.weight(1f),
                 )
-                BendeyTextField(
-                    option.extraPrice.toString(),
-                    { v -> onFormChange { f -> f.copy(options = f.options.mapIndexed { i, o -> if (i == index) o.copy(extraPrice = v.replace(",", ".").toDoubleOrNull() ?: 0.0) else o }) } },
-                    "Extra",
-                    modifier = Modifier.weight(0.6f),
+                BendeyNumberField(
+                    (form.maxSelect.toIntOrNull() ?: 0).toDouble(),
+                    { v -> onFormChange { it.copy(maxSelect = v.toInt().toString()) } },
+                    "Máximo",
+                    allowDecimals = false,
+                    blankWhenZero = true,
+                    placeholder = "Sin límite",
+                    modifier = Modifier.weight(1f),
                 )
+            }
+        }
+        BendeySectionTitle(text = "Opciones")
+        Text(
+            "El extra se suma al precio. Vacío: no cuesta más.",
+            style = MaterialTheme.typography.bodySmall,
+            color = BendeyColors.OnSurfaceVariant,
+        )
+        form.options.forEachIndexed { index, option ->
+            // Sin clave, al quitar una fila el precio escrito se quedaría pegado en la de abajo.
+            key(form.options.size, index) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BendeyTextField(
+                        option.name,
+                        { v -> onFormChange { f -> f.copy(options = f.options.mapIndexed { i, o -> if (i == index) o.copy(name = v) else o }) } },
+                        "Opción",
+                        modifier = Modifier.weight(1f),
+                    )
+                    BendeyNumberField(
+                        option.extraPrice,
+                        { v -> onFormChange { f -> f.copy(options = f.options.mapIndexed { i, o -> if (i == index) o.copy(extraPrice = v) else o }) } },
+                        "Extra",
+                        minDecimals = 2,
+                        blankWhenZero = true,
+                        placeholder = "0.00",
+                        modifier = Modifier.weight(0.6f),
+                    )
+                    BendeyCompactIconButton(
+                        onClick = { onFormChange { f -> f.withoutOption(index) } },
+                        icon = Icons.Default.Delete,
+                        contentDescription = "Quitar opción",
+                        tint = BendeyColors.Error,
+                    )
+                }
             }
         }
         BendeyTextButton(
             text = "Agregar opción",
             onClick = { onFormChange { it.copy(options = it.options + ModifierOption(name = "")) } },
         )
-        error?.let { Text(it, color = BendeyColors.Error, style = MaterialTheme.typography.bodySmall) }
     }
 }

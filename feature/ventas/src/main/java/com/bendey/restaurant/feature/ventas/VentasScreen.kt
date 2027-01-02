@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.ventas
 
+import com.bendey.restaurant.core.domain.sales.salePaymentMethodLabelEs
+import com.bendey.restaurant.core.ui.components.BendeyOutlinedButton
 import com.bendey.restaurant.core.domain.time.TenantDateTime
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.bendey.restaurant.core.domain.locale.CountryText
@@ -36,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import com.bendey.restaurant.core.ui.components.BendeyAlertDialog
 import com.bendey.restaurant.core.ui.components.BendeyBottomSheet
 import com.bendey.restaurant.core.ui.components.BendeyTextButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -901,7 +902,7 @@ private fun SaleDetailContent(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     detail.payments.forEach { payment ->
-                        Text("${payment.method}: ${currency.format(payment.amount)}")
+                        Text("${salePaymentMethodLabelEs(payment.method)}: ${currency.format(payment.amount)}")
                     }
                 }
                 error?.let {
@@ -913,22 +914,20 @@ private fun SaleDetailContent(
                     enabled = detail.printData != null && !printing,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedButton(
+                BendeyOutlinedButton(
+                    text = "Ver / compartir PDF",
                     onClick = onOpenPdf,
                     enabled = detail.printData != null,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Ver / compartir PDF")
-                }
+                )
                 // PDF local (A4) guardado en Descargas. Funciona en cualquier estado (aunque no se
                 // haya enviado a SUNAT); nunca se solicita al facturador.
-                OutlinedButton(
+                BendeyOutlinedButton(
+                    text = if (billingBusy == "pdf") "Guardando PDF…" else "Descargar PDF",
                     onClick = onDownloadPdf,
                     enabled = detail.printData != null && billingBusy != "pdf",
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (billingBusy == "pdf") "Guardando PDF…" else "Descargar PDF")
-                }
+                )
                 // LAS ACCIONES SON DEL DOCUMENTO ABIERTO, NO DEL FILTRO ELEGIDO. La lista ahora mezcla
                 // notas de venta y comprobantes, asi que preguntarle a la pestana que ofrecer daria
                 // botones equivocados: «emitir boleta» sobre una boleta ya emitida, o el envio a
@@ -942,9 +941,12 @@ private fun SaleDetailContent(
                         )
                     }
                     if (detail.canCancelNotaVenta()) {
-                        OutlinedButton(onClick = onCancelNota, modifier = Modifier.fillMaxWidth()) {
-                            Text("Anular ${LabelKey.DOC_SALES_NOTE.text.lowercase()}", color = BendeyColors.Error)
-                        }
+                        BendeyOutlinedButton(
+                            text = "Anular ${LabelKey.DOC_SALES_NOTE.text.lowercase()}",
+                            onClick = onCancelNota,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = BendeyColors.Error,
+                        )
                     }
                 } else {
                     if (canSendToSunat(detail.billingStatus)) {
@@ -956,15 +958,12 @@ private fun SaleDetailContent(
                         )
                     }
                     if (canResendToSunat(detail.billingStatus)) {
-                        OutlinedButton(
+                        BendeyOutlinedButton(
+                            text = if (billingBusy == "resend") "Reenviando…" else sunatSendActionLabel(detail.billingStatus),
                             onClick = onResendSunat,
                             enabled = billingBusy == null,
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                if (billingBusy == "resend") "Reenviando…" else sunatSendActionLabel(detail.billingStatus),
-                            )
-                        }
+                        )
                     }
                     // Los visores de XML son para el comprobante de venta; en una nota de credito
                     // sobran, que era la unica diferencia entre las dos ramas viejas.
@@ -979,28 +978,33 @@ private fun SaleDetailContent(
                         onDownloadCdr = onDownloadCdr,
                     )
                     if (detail.canVoidWithCreditNote()) {
-                        OutlinedButton(onClick = onVoidCreditNote, modifier = Modifier.fillMaxWidth()) {
+                        BendeyOutlinedButton(
                             // Ecuador a consumidor final: no hay nota de crédito, se registra una devolución interna.
-                            Text(
-                                if (isFinalConsumerSale(detail.contact?.docNumber)) "Anular (devolución interna)" else "Anular con ${LabelKey.DOC_CREDIT_NOTE.text.lowercase()}",
-                                color = BendeyColors.Error,
-                            )
-                        }
+                            text = if (isFinalConsumerSale(detail.contact?.docNumber)) "Anular (devolución interna)" else "Anular con ${LabelKey.DOC_CREDIT_NOTE.text.lowercase()}",
+                            onClick = onVoidCreditNote,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = BendeyColors.Error,
+                        )
                     }
                 }
                 // Devolver el dinero vale para cualquier venta: una anulada por cualquier via puede
                 // tener plata pendiente de entregar. Anular y devolver son cosas distintas.
                 if (detail.canRegisterRefund()) {
-                    OutlinedButton(onClick = onRefund, modifier = Modifier.fillMaxWidth()) {
-                        Text("Registrar devolución", color = BendeyColors.Error)
-                    }
+                    BendeyOutlinedButton(
+                        text = "Registrar devolución",
+                        onClick = onRefund,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = BendeyColors.Error,
+                    )
                 }
                 // Una venta ya anulada que vino de una mesa o pedido se puede devolver a «ocupada» para
                 // corregir cliente, comprobante o precio y cobrarla de nuevo.
                 if (detail.canReopenSession(canReopen)) {
-                    OutlinedButton(onClick = onReopen, modifier = Modifier.fillMaxWidth()) {
-                        Text(ReopenRules.ACTION_LABEL)
-                    }
+                    BendeyOutlinedButton(
+                        text = ReopenRules.ACTION_LABEL,
+                        onClick = onReopen,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
                 HorizontalDivider(modifier = Modifier.padding(bottom = BendeySpacing.md))
             }
@@ -1020,29 +1024,44 @@ private fun SunatDocumentActions(
     onDownloadCdr: () -> Unit,
 ) {
     if (showXmlViewers && canShowXmlSent(billingStatus)) {
-        OutlinedButton(onClick = onViewXmlSent, enabled = billingBusy == null, modifier = Modifier.fillMaxWidth()) {
-            Text(if (billingBusy == "xml") "Cargando XML…" else "Ver XML enviado")
-        }
+        BendeyOutlinedButton(
+            text = if (billingBusy == "xml") "Cargando XML…" else "Ver XML enviado",
+            onClick = onViewXmlSent,
+            enabled = billingBusy == null,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
     if (showXmlViewers && canShowXmlGenerated(billingStatus)) {
-        OutlinedButton(onClick = onViewXmlGenerated, enabled = billingBusy == null, modifier = Modifier.fillMaxWidth()) {
-            Text(if (billingBusy == "xml-generated") "Cargando XML…" else "Ver XML generado")
-        }
+        BendeyOutlinedButton(
+            text = if (billingBusy == "xml-generated") "Cargando XML…" else "Ver XML generado",
+            onClick = onViewXmlGenerated,
+            enabled = billingBusy == null,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
     if (canShowXmlSent(billingStatus)) {
-        OutlinedButton(onClick = onDownloadXmlSent, enabled = billingBusy == null, modifier = Modifier.fillMaxWidth()) {
-            Text(if (billingBusy == "xml") "Descargando…" else "Descargar XML enviado")
-        }
+        BendeyOutlinedButton(
+            text = if (billingBusy == "xml") "Descargando…" else "Descargar XML enviado",
+            onClick = onDownloadXmlSent,
+            enabled = billingBusy == null,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
     if (canShowXmlGenerated(billingStatus)) {
-        OutlinedButton(onClick = onDownloadXmlGenerated, enabled = billingBusy == null, modifier = Modifier.fillMaxWidth()) {
-            Text(if (billingBusy == "xml-generated") "Descargando…" else "Descargar XML generado")
-        }
+        BendeyOutlinedButton(
+            text = if (billingBusy == "xml-generated") "Descargando…" else "Descargar XML generado",
+            onClick = onDownloadXmlGenerated,
+            enabled = billingBusy == null,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
     if (canShowCdr(billingStatus)) {
-        OutlinedButton(onClick = onDownloadCdr, enabled = billingBusy == null, modifier = Modifier.fillMaxWidth()) {
-            Text(if (billingBusy == "cdr") "Descargando…" else "Descargar CDR")
-        }
+        BendeyOutlinedButton(
+            text = if (billingBusy == "cdr") "Descargando…" else "Descargar CDR",
+            onClick = onDownloadCdr,
+            enabled = billingBusy == null,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

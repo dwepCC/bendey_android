@@ -591,7 +591,7 @@ class VentasViewModel @Inject constructor(
             }
             VoidAction.REFUND -> {
                 if (!detail.canRegisterRefund()) {
-                    _uiState.update { it.copy(error = "Esta venta no admite una devolucion de dinero") }
+                    _uiState.update { it.copy(error = "Esta venta no admite una devolución de dinero") }
                     return
                 }
                 submitRefund(detail.id, reason)

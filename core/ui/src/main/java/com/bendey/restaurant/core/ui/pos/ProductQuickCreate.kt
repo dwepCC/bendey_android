@@ -1,20 +1,20 @@
 package com.bendey.restaurant.core.ui.pos
 
+import com.bendey.restaurant.core.ui.components.rememberDiscardGuard
+import com.bendey.restaurant.core.ui.components.BendeyOption
+import com.bendey.restaurant.core.ui.components.BendeySimpleSelect
+import com.bendey.restaurant.core.ui.components.BendeyFormSection
+import com.bendey.restaurant.core.ui.components.BendeyDecimalTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,7 +34,6 @@ import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.domain.catalog.PreparationAreaItem
 import com.bendey.restaurant.core.domain.locale.LabelKey
-import com.bendey.restaurant.core.domain.locale.Money
 import com.bendey.restaurant.core.domain.products.IgvAffectation
 import com.bendey.restaurant.core.domain.products.ProductFormInput
 import com.bendey.restaurant.core.domain.products.ProductType
@@ -136,7 +134,6 @@ private const val NO_SELECTION = 0
  * y que la comanda llegue al área correcta; receta, presentaciones, extras e imagen se completan en
  * Productos. Mismo [ProductFormInput] que el formulario de Productos (código EAN-13 autogenerado).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProductQuickCreateDialog(
     state: ProductQuickCreateState?,
@@ -157,23 +154,33 @@ fun ProductQuickCreateDialog(
     var inMenu by remember { mutableStateOf(true) }
 
     val priceValue = price.replace(",", ".").toDoubleOrNull()
-    val canConfirm = name.isNotBlank() && priceValue != null && priceValue > 0 && !state.saving
+    val missing = when {
+        name.isBlank() && (priceValue ?: 0.0) <= 0 -> "Escribe el nombre y el precio"
+        name.isBlank() -> "Escribe el nombre"
+        (priceValue ?: 0.0) <= 0 -> "Escribe el precio"
+        else -> null
+    }
+    var showMissing by remember { mutableStateOf(false) }
+    val close = rememberDiscardGuard(
+        hasChanges = !state.saving && (name.isNotBlank() && name != state.initialName.trim() || price.isNotBlank()),
+        onDiscard = onDismiss,
+    )
     val gravado = IgvAffectation.isGravado(affectation)
 
     BendeyFormDialog(
-        onDismissRequest = { if (!state.saving) onDismiss() },
+        onDismissRequest = { if (!state.saving) close() },
         title = "Nuevo producto",
         subtitle = "Queda guardado en tu carta y se agrega al pedido.",
-        confirmText = "Guardar y agregar",
-        confirmIcon = Icons.Default.Add,
-        confirmEnabled = canConfirm,
+        confirmText = "Guardar",
+        confirmEnabled = !state.saving,
         loading = state.saving,
         loadingMessage = "Guardando…",
         enableContentScroll = true,
         posTabletOptimized = true,
-        validationError = state.error,
+        validationError = missing?.takeIf { showMissing } ?: state.error,
         onConfirm = {
-            if (!canConfirm) return@BendeyFormDialog
+            showMissing = missing != null
+            if (missing != null || state.saving) return@BendeyFormDialog
             onSubmit(
                 ProductFormInput(
                     name = name.trim(),
@@ -193,25 +200,18 @@ fun ProductQuickCreateDialog(
             )
         },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.md),
-        ) {
-            BendeyTextField(
-                value = name,
-                onValueChange = { name = it.take(250) },
-                label = "Nombre *",
-                placeholder = "Ej. Lomo saltado",
-                modifier = Modifier.weight(1.6f),
-            )
-            BendeyTextField(
-                value = price,
-                onValueChange = { v -> if (Regex("^\\d*[.,]?\\d{0,2}$").matches(v)) price = v },
-                label = "Precio (${Money.symbol}) *",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f),
-            )
-        }
+        BendeyTextField(
+            value = name,
+            onValueChange = { name = it.take(250) },
+            label = "Nombre *",
+            placeholder = "Ej. Lomo saltado",
+        )
+        BendeyDecimalTextField(
+            value = price,
+            onValueChange = { price = it },
+            label = "Precio de venta *",
+            placeholder = "0.00",
+        )
         BendeySearchableSelect(
             options = listOf(BendeySelectOption(NO_SELECTION, "Sin categoría")) +
                 categories.map { BendeySelectOption(it.id, it.name) },
@@ -220,53 +220,52 @@ fun ProductQuickCreateDialog(
             label = "Categoría",
         )
         BendeySearchableSelect(
-            options = listOf(BendeySelectOption(NO_SELECTION, "Sin área (impresora por defecto)")) +
+            options = listOf(BendeySelectOption(NO_SELECTION, "Sin área")) +
                 preparationAreas.map { BendeySelectOption(it.id, it.name) },
             selectedId = areaId ?: NO_SELECTION,
             onSelect = { id -> areaId = id.takeIf { it != NO_SELECTION } },
-            label = "Área de preparación",
+            label = "¿Dónde se prepara?",
         )
-        ConfigureSectionHeader(title = "Afectación ${LabelKey.TAX_NAME.text}")
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
-            modifier = Modifier.fillMaxWidth(),
+        val tax = LabelKey.TAX_NAME.text
+        BendeyFormSection(
+            title = "Más datos",
+            summary = "Stock, menú digital y $tax",
         ) {
-            IgvAffectation.formOptions().forEach { (code, label) ->
-                FilterChip(
-                    selected = affectation == code,
-                    onClick = { affectation = code },
-                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+            BendeySwitchRow(
+                label = "Contar el stock",
+                checked = manageStock,
+                onCheckedChange = { manageStock = it },
+            )
+            if (manageStock) {
+                BendeyDecimalTextField(
+                    value = initialStock,
+                    onValueChange = { initialStock = it },
+                    label = "¿Cuánto hay ahora?",
+                    minDecimals = 0,
+                    placeholder = "0",
+                )
+            }
+            BendeySwitchRow(
+                label = "Mostrar en el menú digital",
+                checked = inMenu,
+                onCheckedChange = { inMenu = it },
+            )
+            BendeySimpleSelect(
+                options = IgvAffectation.formOptions().map { (code, label) -> BendeyOption(code, label) },
+                selectedValue = affectation,
+                onSelect = { code -> affectation = code },
+                label = "Tipo de $tax",
+            )
+            if (gravado) {
+                BendeySwitchRow(
+                    label = "El precio ya incluye $tax",
+                    checked = includesIgv,
+                    onCheckedChange = { includesIgv = it },
                 )
             }
         }
-        if (gravado) {
-            BendeySwitchRow(
-                label = "Precio incluye ${LabelKey.TAX_NAME.text}",
-                checked = includesIgv,
-                onCheckedChange = { includesIgv = it },
-            )
-        }
-        BendeySwitchRow(
-            label = "Controlar stock (bebidas o envasados)",
-            checked = manageStock,
-            onCheckedChange = { manageStock = it },
-        )
-        if (manageStock) {
-            BendeyTextField(
-                value = initialStock,
-                onValueChange = { v -> if (Regex("^\\d*[.,]?\\d*$").matches(v)) initialStock = v },
-                label = "Stock inicial",
-                placeholder = "0",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-        }
-        BendeySwitchRow(
-            label = "Visible en menú digital",
-            checked = inMenu,
-            onCheckedChange = { inMenu = it },
-        )
         Text(
-            text = "Receta, presentaciones, extras e imagen se completan después en Productos.",
+            text = "La foto, la receta, los tamaños y los extras se agregan después en Productos.",
             style = MaterialTheme.typography.bodySmall,
             color = BendeyColors.OnSurfaceVariant,
         )

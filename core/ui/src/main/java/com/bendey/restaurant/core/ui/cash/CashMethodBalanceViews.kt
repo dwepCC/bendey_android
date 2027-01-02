@@ -27,6 +27,9 @@ import kotlin.math.abs
 // Es un control por cajero: con cuánto abre y cierra él cada método. El saldo de la cuenta del negocio
 // no cambia con lo que se digite acá.
 
+/** «−S/ 52.00» y no «S/ -52.00»: el signo escondido tras el símbolo no se ve. */
+private fun signed(value: Double): String = if (value < 0) "−${Money.format(-value)}" else Money.format(value)
+
 /** Solo dígitos y un separador decimal: el monto de un método nunca es negativo. */
 private fun cleanAmount(raw: String): String = raw.replace(',', '.').filter { it.isDigit() || it == '.' }
 
@@ -94,13 +97,13 @@ fun CashMethodBalancesList(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        "Esperado ${Money.format(r.expected)}",
+                        "Esperado ${signed(r.expected)}",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
                 Text(
-                    "Abrió con ${Money.format(r.openingBalance)} · +${Money.format(r.inflows)} · −${Money.format(r.outflows)}",
+                    "Abrió con ${signed(r.openingBalance)} · Entró ${Money.format(r.inflows)} · Salió ${Money.format(r.outflows)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = BendeyColors.OnSurfaceVariant,
                 )

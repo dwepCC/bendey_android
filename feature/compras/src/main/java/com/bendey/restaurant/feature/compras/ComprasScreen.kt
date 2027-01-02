@@ -1,5 +1,9 @@
 package com.bendey.restaurant.feature.compras
 
+import com.bendey.restaurant.core.domain.products.UnitOfMeasure
+import com.bendey.restaurant.core.ui.components.rememberDiscardGuard
+import com.bendey.restaurant.core.ui.components.BendeySelectOption
+import com.bendey.restaurant.core.ui.components.BendeySearchableSelect
 import com.bendey.restaurant.core.ui.layout.BendeyContentWidth
 import com.bendey.restaurant.core.ui.layout.bendeyCenteredMaxWidth
 import com.bendey.restaurant.core.domain.locale.LabelKey
@@ -15,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -26,10 +29,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,6 +50,7 @@ import com.bendey.restaurant.core.domain.purchases.Purchase
 import com.bendey.restaurant.core.domain.purchases.PurchaseItem
 import com.bendey.restaurant.core.ui.components.BendeyActiveFilter
 import com.bendey.restaurant.core.ui.components.BendeyAlertDialog
+import com.bendey.restaurant.core.ui.components.BendeyNumberField
 import com.bendey.restaurant.core.ui.components.BendeySwitchRow
 import com.bendey.restaurant.core.ui.components.BendeyDateField
 import com.bendey.restaurant.core.ui.components.BendeyListPlaceholder
@@ -284,7 +288,7 @@ private fun ComprasListPane(
 private fun PurchaseRow(purchase: Purchase, paymentLabel: String, onOpenDetail: () -> Unit) {
     BendeyListRow(onClick = onOpenDetail) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            BendeyListRowTitle(purchase.supplierName ?: "Sin proveedor", modifier = Modifier.weight(1f))
+            BendeyListRowTitle(purchase.supplierName?.takeIf { it.isNotBlank() } ?: "Sin proveedor", modifier = Modifier.weight(1f))
             Text(currency.format(purchase.total), fontWeight = FontWeight.Bold)
         }
         BendeyListRowSubtitle("${purchase.docType} · ${purchase.documentLabel}")
@@ -299,21 +303,30 @@ private fun PurchaseRow(purchase: Purchase, paymentLabel: String, onOpenDetail: 
 @Composable
 private fun ComprasFormDialog(state: ComprasUiState, viewModel: ComprasViewModel) {
     val form = state.form
+    val initial = remember { form }
+    val close = rememberDiscardGuard(hasChanges = form != initial, onDiscard = viewModel::dismissForm)
+    val total = form.total(state.taxRate, state.taxConfig)
     BendeyFormDialog(
-        onDismissRequest = viewModel::dismissForm,
+        onDismissRequest = close,
         title = "Nueva compra",
         confirmText = if (state.saving) "Guardando…" else "Guardar",
         onConfirm = viewModel::save,
-        onDismiss = viewModel::dismissForm,
+        onDismiss = close,
+        footerSummary = "Total: ${currency.format(total)}",
         confirmEnabled = !state.saving,
         loading = state.saving,
         enableContentScroll = true,
+        validationError = state.error,
     ) {
-        BendeySimpleSelect(
-            options = state.suppliers.map { BendeyOption(it.id.toString(), it.displayName) },
-            selectedValue = form.contactId?.toString(),
-            onSelect = { value -> viewModel.updateForm { f -> f.copy(contactId = value.toIntOrNull()) } },
+        val supplierOptions = remember(state.suppliers) {
+            state.suppliers.map { BendeySelectOption(it.id, it.displayName) }
+        }
+        BendeySearchableSelect(
+            options = supplierOptions,
+            selectedId = form.contactId,
+            onSelect = { id -> viewModel.updateForm { f -> f.copy(contactId = id) } },
             label = "Proveedor *",
+            placeholder = "Buscar proveedor…",
         )
         BendeySimpleSelect(
             options = state.docTypeOptions.map { BendeyOption(it, it) },
@@ -325,57 +338,58 @@ private fun ComprasFormDialog(state: ComprasUiState, viewModel: ComprasViewModel
             BendeyTextField(
                 value = form.series,
                 onValueChange = { value -> viewModel.updateForm { f -> f.copy(series = value.trim()) } },
-                label = "Serie",
+                label = "Serie *",
                 modifier = Modifier.width(120.dp),
             )
             BendeyTextField(
                 value = form.number,
                 onValueChange = { value -> viewModel.updateForm { f -> f.copy(number = value) } },
-                label = "N° comprobante *",
+                label = "Número *",
                 modifier = Modifier.weight(1f),
             )
         }
-        BendeyTextField(
+        BendeyDateField(
             value = form.issueDate,
             onValueChange = { value -> viewModel.updateForm { f -> f.copy(issueDate = value) } },
-            label = "Fecha (AAAA-MM-DD)",
+            label = "Fecha del comprobante",
         )
         BendeySimpleSelect(
             options = state.paymentMethodOptions.map { (code, label) -> BendeyOption(code, label) },
             selectedValue = form.paymentMethod,
             onSelect = { value -> viewModel.updateForm { f -> f.copy(paymentMethod = value) } },
-            label = "Método de pago *",
+            label = "¿Con qué pagaste? *",
         )
         Text(
-            "El monto se descuenta de la cuenta del método elegido (efectivo → caja abierta del turno). " +
-                "Si no hay caja abierta, o el método no tiene cuenta configurada, no se podrá registrar la compra.",
+            "El dinero sale de ahí. En efectivo, de la caja abierta.",
             style = MaterialTheme.typography.labelSmall,
             color = BendeyColors.OnSurfaceVariant,
         )
 
         HorizontalDivider(modifier = Modifier.padding(vertical = BendeySpacing.xs))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Detalle de la compra", fontWeight = FontWeight.SemiBold)
-            BendeyTextButton(text = "Agregar ítem", onClick = viewModel::openProductPicker)
+            Text("¿Qué compraste?", fontWeight = FontWeight.SemiBold)
+            BendeyTextButton(text = "Agregar producto", onClick = viewModel::openProductPicker)
         }
         BendeySwitchRow(
-            label = "Los precios que agregue ya incluyen ${LabelKey.TAX_NAME.text} (ítems nuevos; cada fila se ajusta aparte)",
+            label = "Los costos ya incluyen ${LabelKey.TAX_NAME.text}",
             checked = form.defaultPriceIncludesIgv,
             onCheckedChange = viewModel::setDefaultPriceIncludesIgv,
         )
         if (form.items.isEmpty()) {
-            Text("Sin ítems. Usa «Agregar ítem» para elegir productos.", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
+            Text("Agrega los productos o ingredientes del comprobante.", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
         } else {
             form.items.forEachIndexed { index, item ->
-                PurchaseItemRow(
-                    item = item,
-                    taxRate = state.taxRate,
-                    taxConfig = state.taxConfig,
-                    onQuantityChange = { qty -> viewModel.updateItem(index) { it.copy(quantity = qty) } },
-                    onUnitCostChange = { cost -> viewModel.updateItem(index) { it.copy(unitCost = cost) } },
-                    onPriceIncludesIgvChange = { value -> viewModel.updateItem(index) { it.copy(priceIncludesIgv = value) } },
-                    onRemove = { viewModel.removeItem(index) },
-                )
+                key(item.productId) {
+                    PurchaseItemRow(
+                        item = item,
+                        taxRate = state.taxRate,
+                        taxConfig = state.taxConfig,
+                        onQuantityChange = { qty -> viewModel.updateItem(index) { it.copy(quantity = qty) } },
+                        onUnitCostChange = { cost -> viewModel.updateItem(index) { it.copy(unitCost = cost) } },
+                        onPriceIncludesIgvChange = { value -> viewModel.updateItem(index) { it.copy(priceIncludesIgv = value) } },
+                        onRemove = { viewModel.removeItem(index) },
+                    )
+                }
             }
         }
 
@@ -384,14 +398,8 @@ private fun ComprasFormDialog(state: ComprasUiState, viewModel: ComprasViewModel
             Column(horizontalAlignment = Alignment.End) {
                 Text("Subtotal: ${currency.format(form.subtotal(state.taxRate, state.taxConfig))}", style = MaterialTheme.typography.bodySmall)
                 Text("${LabelKey.TAX_NAME.text}: ${currency.format(form.igv(state.taxRate, state.taxConfig))}", style = MaterialTheme.typography.bodySmall)
-                Text(
-                    "Total: ${currency.format(form.total(state.taxRate, state.taxConfig))}",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
-                )
             }
         }
-        state.error?.let { Text(it, color = BendeyColors.Error, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -412,18 +420,20 @@ private fun PurchaseItemRow(
                 BendeyIconButton(onClick = onRemove, icon = Icons.Default.Delete, contentDescription = "Quitar", tint = BendeyColors.Error)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm)) {
-                BendeyTextField(
-                    value = if (item.quantity == 0.0) "" else item.quantity.toString(),
-                    onValueChange = { value -> onQuantityChange(value.toDoubleOrNull() ?: 0.0) },
+                BendeyNumberField(
+                    value = item.quantity,
+                    onValueChange = onQuantityChange,
                     label = "Cantidad",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    blankWhenZero = true,
                     modifier = Modifier.weight(1f),
                 )
-                BendeyTextField(
-                    value = if (item.unitCost == 0.0) "" else item.unitCost.toString(),
-                    onValueChange = { value -> onUnitCostChange(value.toDoubleOrNull() ?: 0.0) },
-                    label = "Costo unit.",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                BendeyNumberField(
+                    value = item.unitCost,
+                    onValueChange = onUnitCostChange,
+                    label = "Costo por unidad",
+                    minDecimals = 2,
+                    blankWhenZero = true,
+                    placeholder = "0.00",
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -446,7 +456,9 @@ private fun ProductPickerDialog(state: ComprasUiState, viewModel: ComprasViewMod
     BendeyFormDialog(
         onDismissRequest = viewModel::dismissProductPicker,
         title = "Agregar producto",
-        confirmText = "Cerrar",
+        confirmText = "Listo",
+        showDismissButton = false,
+        footerSummary = state.form.items.size.takeIf { it > 0 }?.let { "En la compra: $it" },
         onConfirm = viewModel::dismissProductPicker,
         onDismiss = viewModel::dismissProductPicker,
         enableContentScroll = true,
@@ -454,11 +466,11 @@ private fun ProductPickerDialog(state: ComprasUiState, viewModel: ComprasViewMod
         BendeyTextField(
             value = state.productSearchQuery,
             onValueChange = viewModel::setProductSearchQuery,
-            label = "Buscar producto por nombre o código",
+            label = "Nombre o código",
         )
         if (state.productResults.isEmpty() && !state.productSearching) {
             Text(
-                if (state.productSearchQuery.isBlank()) "Escribe para buscar un producto comercial o insumo." else "Sin resultados.",
+                if (state.productSearchQuery.isBlank()) "Escribe para buscar un producto o ingrediente." else "Sin resultados.",
                 style = MaterialTheme.typography.bodySmall,
                 color = BendeyColors.OnSurfaceVariant,
             )
@@ -471,12 +483,12 @@ private fun ProductPickerDialog(state: ComprasUiState, viewModel: ComprasViewMod
 
 @Composable
 private fun ProductPickerRow(product: ProductItem, onAdd: () -> Unit) {
-    BendeyCard(contentPadding = PaddingValues(BendeySpacing.sm)) {
+    BendeyCard(contentPadding = PaddingValues(BendeySpacing.sm), onClick = onAdd) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(product.name, fontWeight = FontWeight.Medium)
                 Text(
-                    "${product.code.ifBlank { "Sin código" }} · ${product.unit}",
+                    "${product.code.ifBlank { "Sin código" }} · ${UnitOfMeasure.fromCode(product.unit).label}",
                     style = MaterialTheme.typography.labelSmall,
                     color = BendeyColors.OnSurfaceVariant,
                 )
@@ -492,6 +504,7 @@ private fun PurchaseDetailDialog(state: ComprasUiState, viewModel: ComprasViewMo
         onDismissRequest = viewModel::dismissDetail,
         title = "Detalle de compra",
         confirmText = "Cerrar",
+        showDismissButton = false,
         onConfirm = viewModel::dismissDetail,
         onDismiss = viewModel::dismissDetail,
         enableContentScroll = true,
@@ -500,7 +513,7 @@ private fun PurchaseDetailDialog(state: ComprasUiState, viewModel: ComprasViewMo
         if (state.detailLoading || detail == null) {
             Text("Cargando…", color = BendeyColors.OnSurfaceVariant)
         } else {
-            Text(detail.purchase.supplierName ?: "Sin proveedor", fontWeight = FontWeight.SemiBold)
+            Text(detail.purchase.supplierName?.takeIf { it.isNotBlank() } ?: "Sin proveedor", fontWeight = FontWeight.SemiBold)
             Text("${detail.purchase.docType} ${detail.purchase.documentLabel}", style = MaterialTheme.typography.bodySmall)
             Text(detail.purchase.issueDate, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
             HorizontalDivider(modifier = Modifier.padding(vertical = BendeySpacing.xs))

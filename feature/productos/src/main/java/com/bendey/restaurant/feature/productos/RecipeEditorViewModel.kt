@@ -6,9 +6,9 @@ import com.bendey.restaurant.core.domain.model.AppResult
 import com.bendey.restaurant.core.domain.production.ProductionRepository
 import com.bendey.restaurant.core.domain.production.RecipeDraftCost
 import com.bendey.restaurant.core.domain.production.RecipeItem
+import com.bendey.restaurant.core.domain.production.recipeRowsError
 import com.bendey.restaurant.core.domain.products.ProductItem
 import com.bendey.restaurant.core.domain.products.ProductListQuery
-import com.bendey.restaurant.core.domain.products.ProductType
 import com.bendey.restaurant.core.domain.products.ProductsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** Tope por página del servidor. */
+private const val MAX_OPTIONS = 500
 
 data class RecipeIngredientRow(
     val key: String = UUID.randomUUID().toString(),
@@ -59,10 +62,12 @@ class RecipeEditorViewModel @Inject constructor(
     fun open(productId: Int, productName: String, initialDraft: RecipeDraft? = null) {
         _uiState.value = RecipeEditorUiState(productId = productId, productName = productName, loading = true)
         viewModelScope.launch {
-            val optionsResult = productsRepository.listProducts(ProductListQuery(perPage = 200))
-            val options = (optionsResult as? AppResult.Success)?.data?.first
-                ?.filter { it.productType != ProductType.ELABORADO && it.id != productId }
-                ?: emptyList()
+            // Los ingredientes primero: es lo que casi siempre se busca. En dos consultas para que una
+            // carta grande no los deje fuera del tope por página.
+            val options = listOf("insumo", "comercial").flatMap { type ->
+                val page = productsRepository.listProducts(ProductListQuery(perPage = MAX_OPTIONS, productTypeFilter = type))
+                (page as? AppResult.Success)?.data?.first.orEmpty()
+            }.filter { it.id != productId }.distinctBy { it.id }
 
             if (initialDraft != null) {
                 _uiState.update {
@@ -140,8 +145,11 @@ class RecipeEditorViewModel @Inject constructor(
         // La misma lectura que usa el costeo: si el editor cuesta una lista y guarda otra, el numero
         // que se vio al armar el plato no seria el del plato guardado.
         val items = ingredientesElegidos()
-        if (items.isEmpty()) {
-            _uiState.update { it.copy(error = "La receta debe tener al menos un ingrediente") }
+        val problem = recipeRowsError(state.items.map { it.productId to it.quantity }) { id ->
+            state.ingredientOptions.firstOrNull { it.id == id }?.name
+        }
+        if (problem != null) {
+            _uiState.update { it.copy(error = problem) }
             return
         }
         _uiState.update { it.copy(error = null) }

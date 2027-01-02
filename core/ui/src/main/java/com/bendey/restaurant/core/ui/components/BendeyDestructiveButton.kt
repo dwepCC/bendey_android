@@ -43,7 +43,7 @@ fun BendeyDestructiveButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     fillWidth: Boolean = true,
-    icon: ImageVector? = null,
+    icon: ImageVector? = buttonIconFor(text),
 ) {
     Button(
         onClick = onClick,
@@ -57,7 +57,7 @@ fun BendeyDestructiveButton(
             pressedElevation = 1.dp,
         ),
         colors = BendeyButtonDefaults.filledColors(containerColor = BendeyColors.Error),
-        contentPadding = ButtonDefaults.ContentPadding,
+        contentPadding = if (icon != null) ButtonIconPadding else ButtonDefaults.ContentPadding,
     ) {
         if (loading) {
             CircularProgressIndicator(

@@ -7,14 +7,18 @@ import com.bendey.restaurant.feature.modificadores.ModificadoresScreen
 
 fun NavGraphBuilder.modificadoresGraph(
     onBack: () -> Unit = {},
+    onShowMessage: (String) -> Unit = {},
     onOpenProductos: () -> Unit = {},
+    onOpenCategorias: () -> Unit = {},
     onOpenAreasPreparacion: () -> Unit = {},
     onOpenCombos: () -> Unit = {},
 ) {
     composable(BendeyRoutes.MODIFICADORES) {
         ModificadoresScreen(
             onBack = onBack,
+            onShowMessage = onShowMessage,
             onOpenProductos = onOpenProductos,
+            onOpenCategorias = onOpenCategorias,
             onOpenAreasPreparacion = onOpenAreasPreparacion,
             onOpenCombos = onOpenCombos,
         )

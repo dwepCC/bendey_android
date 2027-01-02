@@ -1,5 +1,8 @@
 package com.bendey.restaurant.feature.pos
 
+import com.bendey.restaurant.core.domain.billing.preferSeries
+import com.bendey.restaurant.core.domain.billing.openingSeries
+import com.bendey.restaurant.core.data.billing.CheckoutSeriesPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bendey.restaurant.core.data.feedback.CartFeedback
@@ -398,6 +401,7 @@ class PosViewModel @Inject constructor(
     private val posRepository: PosRepository,
     private val mesasRepository: MesasRepository,
     private val billingRepository: BillingRepository,
+    private val checkoutSeriesPreferences: CheckoutSeriesPreferences,
     private val kitchenPrintService: KitchenPrintService,
     private val documentPrintService: DocumentPrintService,
     private val receiptPdfService: ReceiptPdfService,
@@ -491,7 +495,7 @@ class PosViewModel @Inject constructor(
     private fun warmCheckoutMeta() {
         viewModelScope.launch {
             val branchId = sessionStore.userSessionFlow.first()?.activeBranch?.id ?: return@launch
-            when (val result = billingRepository.loadCheckoutMeta(branchId)) {
+            when (val result = checkoutSeriesPreferences.applyTo(billingRepository.loadCheckoutMeta(branchId))) {
                 is AppResult.Success -> {
                     _uiState.update { state ->
                         if (state.checkoutMeta != null) state else state.copy(checkoutMeta = result.data)
@@ -1525,7 +1529,15 @@ class PosViewModel @Inject constructor(
     }
 
     fun setCheckoutSeries(seriesId: Int, docType: String) {
-        _uiState.update { it.copy(checkoutSeriesId = seriesId, checkoutDocType = docType) }
+        _uiState.update {
+            it.copy(
+                checkoutSeriesId = seriesId,
+                checkoutDocType = docType,
+                // Queda primera entre las de su tipo: al ir y volver de boleta a factura no hay que elegirla otra vez.
+                checkoutMeta = it.checkoutMeta?.let { meta -> meta.copy(series = preferSeries(meta.series, setOf(seriesId))) },
+            )
+        }
+        viewModelScope.launch { checkoutSeriesPreferences.remember(_uiState.value.checkoutMeta, seriesId, docType) }
     }
 
     fun setCheckoutContact(contactId: Int) {
@@ -2293,7 +2305,7 @@ class PosViewModel @Inject constructor(
                 _uiState.update { it.copy(checkoutMetaLoading = false, error = "Selecciona una sucursal") }
                 return@launch
             }
-            when (val result = billingRepository.loadCheckoutMeta(branchId)) {
+            when (val result = checkoutSeriesPreferences.applyTo(billingRepository.loadCheckoutMeta(branchId))) {
                 is AppResult.Success -> {
                     applyCheckoutDefaults(result.data)
                     _uiState.update { it.copy(checkoutMetaLoading = false, checkoutMeta = result.data) }
@@ -2314,9 +2326,10 @@ class PosViewModel @Inject constructor(
         val defaultContact = pickVariosContactId(meta.contacts)
         val defaultMethod = defaultPaymentMethodCode(meta.paymentMethods, _uiState.value.canOperateCash)
         _uiState.update { state ->
+            val opening = openingSeries(filteredSeries, state.checkoutSeriesId, defaultSeries)
             state.copy(
-                checkoutSeriesId = state.checkoutSeriesId ?: defaultSeries?.id,
-                checkoutDocType = defaultSeries?.docType ?: state.checkoutDocType,
+                checkoutSeriesId = opening?.id,
+                checkoutDocType = opening?.docType ?: state.checkoutDocType,
                 checkoutContactId = state.checkoutContactId ?: defaultContact,
                 checkoutPayments = if (state.checkoutPayments.isEmpty()) {
                     listOf(CheckoutPaymentDraft(method = defaultMethod, amount = formatAmount(state.checkoutPayableTotal)))

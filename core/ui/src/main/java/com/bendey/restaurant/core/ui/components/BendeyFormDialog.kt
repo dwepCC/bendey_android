@@ -1,5 +1,8 @@
 package com.bendey.restaurant.core.ui.components
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +46,8 @@ fun BendeyFormDialog(
     modifier: Modifier = Modifier,
     confirmText: String = "Guardar",
     dismissText: String = "Cancelar",
+    // En una ventana que solo muestra algo, «Cancelar» y «Cerrar» harían lo mismo.
+    showDismissButton: Boolean = true,
     confirmEnabled: Boolean = true,
     loading: Boolean = false,
     enableContentScroll: Boolean = false,
@@ -108,10 +113,12 @@ fun BendeyFormDialog(
 
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        // Sin esto la ventana no se entera del teclado y los botones quedan tapados.
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Surface(
             modifier = modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .then(
                     when {
                         fullWidth && !tabletPos -> {
@@ -163,7 +170,9 @@ fun BendeyFormDialog(
                     )
                 }
                 val scrollState = rememberScrollState()
+                // Con el teclado abierto cede el contenido (que se desliza), nunca los botones.
                 val contentModifier = Modifier
+                    .weight(1f, fill = false)
                     .fillMaxWidth()
                     .padding(top = if (tabletPos) BendeySpacing.sm else BendeySpacing.md)
                     .heightIn(max = scrollContentMaxHeight)
@@ -197,13 +206,15 @@ fun BendeyFormDialog(
                         .padding(top = if (tabletPos) BendeySpacing.md else BendeySpacing.lg),
                     horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
                 ) {
-                    BendeySecondaryButton(
-                        text = dismissText,
-                        icon = Icons.Default.Close,
-                        onClick = onDismiss,
-                        enabled = !loading,
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (showDismissButton) {
+                        BendeySecondaryButton(
+                            text = dismissText,
+                            icon = Icons.Default.Close,
+                            onClick = onDismiss,
+                            enabled = !loading,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     if (destructive) {
                         BendeyDestructiveButton(
                             text = if (loading) "Procesando…" else confirmText,

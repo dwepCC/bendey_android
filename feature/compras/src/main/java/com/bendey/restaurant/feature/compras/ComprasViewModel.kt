@@ -270,7 +270,7 @@ class ComprasViewModel @Inject constructor(
     }
 
     fun dismissForm() {
-        _uiState.update { it.copy(formOpen = false) }
+        _uiState.update { it.copy(formOpen = false, error = null) }
     }
 
     fun updateForm(transform: (ComprasFormState) -> ComprasFormState) {
@@ -346,20 +346,33 @@ class ComprasViewModel @Inject constructor(
         }
     }
 
-    /** Default de "incluye IGV" para ítems nuevos — no toca los que ya están en el carrito. */
+    /** Vale para toda la compra: también corrige lo ya agregado (cada fila se puede cambiar aparte). */
     fun setDefaultPriceIncludesIgv(value: Boolean) {
-        _uiState.update { it.copy(form = it.form.copy(defaultPriceIncludesIgv = value)) }
+        _uiState.update { it.copy(
+                form = it.form.copy(
+                    defaultPriceIncludesIgv = value,
+                    items = it.form.items.map { item -> item.copy(priceIncludesIgv = value) },
+                ),
+            ) }
     }
 
     fun save() {
         val form = _uiState.value.form
         val contactId = form.contactId
-        if (contactId == null || form.items.isEmpty()) {
-            _uiState.update { it.copy(error = "Proveedor e ítems son requeridos") }
+        if (contactId == null) {
+            _uiState.update { it.copy(error = "Elige el proveedor") }
             return
         }
-        if (form.number.isBlank()) {
-            _uiState.update { it.copy(error = "El número del comprobante es requerido") }
+        if (form.items.isEmpty()) {
+            _uiState.update { it.copy(error = "Agrega al menos un producto") }
+            return
+        }
+        if (form.series.isBlank() || form.number.isBlank()) {
+            _uiState.update { it.copy(error = "Escribe la serie y el número del comprobante") }
+            return
+        }
+        form.items.firstOrNull { it.quantity <= 0.0 }?.let { item ->
+            _uiState.update { it.copy(error = "Escribe la cantidad de «${item.description}»") }
             return
         }
         if (form.paymentMethod.isBlank()) {

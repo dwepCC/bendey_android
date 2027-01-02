@@ -1,10 +1,11 @@
 package com.bendey.restaurant.feature.configuracion
 
+import com.bendey.restaurant.core.ui.components.BendeySettingsGroup
+import com.bendey.restaurant.core.ui.components.BendeySettingsRow
 import com.bendey.restaurant.core.domain.locale.Money
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -14,8 +15,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import com.bendey.restaurant.core.designsystem.components.BendeyManagementCard
-import com.bendey.restaurant.core.designsystem.components.BendeySectionTitle
 import com.bendey.restaurant.core.designsystem.theme.BendeyColors
 import com.bendey.restaurant.core.designsystem.theme.BendeySpacing
 import com.bendey.restaurant.core.ui.components.BendeyPrimaryButton
@@ -28,46 +27,38 @@ import com.bendey.restaurant.core.ui.components.BendeyTextField
 @Composable
 fun DeliveryRulesCard(viewModel: ConfiguracionViewModel) {
     val st by viewModel.rules.collectAsState()
-    BendeyManagementCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xxs),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
-            BendeySectionTitle(text = "Pedido mínimo y tiempo de entrega")
-            Text(st.summary, style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-            if (st.canEdit) {
-                BendeyTextField(
-                    value = st.minOrderText,
-                    onValueChange = viewModel::setRulesMinOrder,
-                    label = "Pedido mínimo del delivery (${Money.symbol}, sin contar el envío; 0 = sin mínimo)",
-                    enabled = !st.saving,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                BendeyTextField(
-                    value = st.etaText,
-                    onValueChange = viewModel::setRulesEta,
-                    label = "Tiempo prometido de entrega (minutos; 0 = no prometer hora)",
-                    enabled = !st.saving,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
+    BendeySettingsGroup(title = "Pedido mínimo y tiempo de entrega", note = "Con 0 queda apagado.") {
+        if (!st.canEdit) {
+            BendeySettingsRow(title = st.summary)
+            return@BendeySettingsGroup
+        }
+        Column(Modifier.padding(BendeySpacing.s16), verticalArrangement = Arrangement.spacedBy(BendeySpacing.s12)) {
+            BendeyTextField(
+                value = st.minOrderText,
+                onValueChange = viewModel::setRulesMinOrder,
+                label = "Pedido mínimo (${Money.symbol})",
+                supportingText = "Sin contar el envío.",
+                enabled = !st.saving,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+            BendeyTextField(
+                value = st.etaText,
+                onValueChange = viewModel::setRulesEta,
+                label = "Tiempo de entrega (minutos)",
+                supportingText = "Es lo que se le promete al cliente.",
+                enabled = !st.saving,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            st.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
+            if (st.dirty || st.saving) {
                 BendeyPrimaryButton(
                     text = if (st.saving) "Guardando…" else "Guardar",
                     onClick = viewModel::saveRules,
-                    enabled = !st.saving && st.dirty,
-                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !st.saving,
                 )
-                if (st.savedNotice) {
-                    Text("Guardado.", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
-                }
-            } else {
-                Text(
-                    "Solo el administrador puede cambiar estas reglas.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BendeyColors.OnSurfaceVariant,
-                )
+            } else if (st.savedNotice) {
+                Text("Guardado.", style = MaterialTheme.typography.bodySmall, color = BendeyColors.SuccessText)
             }
-            st.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BendeyColors.ErrorText) }
         }
     }
 }

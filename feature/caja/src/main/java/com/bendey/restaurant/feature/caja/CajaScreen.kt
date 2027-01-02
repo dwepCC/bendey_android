@@ -1,12 +1,13 @@
 package com.bendey.restaurant.feature.caja
 
+import com.bendey.restaurant.core.domain.cash.activeMethodBalances
+import com.bendey.restaurant.core.domain.cash.reportQuantity
+import androidx.compose.ui.unit.Dp
 import com.bendey.restaurant.core.domain.cash.CashSession
 import com.bendey.restaurant.core.ui.layout.adaptive.BendeyAdaptiveProfile
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -362,9 +363,10 @@ private fun SessionTab(
             }
         }
     } else {
-        Column(modifier = modifier.fillMaxSize()) {
-            SessionSummary(state, session, currency, viewModel, isTablet = isTablet)
-            SessionMovementsList(state, currency, Modifier.weight(1f))
+        // Todo en un solo scroll: con el resumen fijo, en celular los botones («Cerrar caja») quedaban
+        // debajo de la pantalla y no había forma de llegar a ellos.
+        SessionMovementsList(state, currency, modifier.fillMaxSize()) {
+            SessionSummary(state, session, currency, viewModel, isTablet = isTablet, edge = 0.dp)
         }
     }
 }
@@ -377,9 +379,10 @@ private fun SessionSummary(
     currency: NumberFormat,
     viewModel: CajaViewModel,
     isTablet: Boolean,
+    edge: Dp = BendeySpacing.md,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(BendeySpacing.md),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = edge, vertical = BendeySpacing.md),
         horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
     ) {
         BendeyKpiCard(
@@ -405,9 +408,10 @@ private fun SessionSummary(
     // «Tarjeta» quedaba cortada y el resto no se veía (tablet vertical, 4-dic).
     if (state.sessionMethodBalances.isNotEmpty()) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(start = BendeySpacing.md, end = BendeySpacing.md, bottom = BendeySpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = BendeySpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
             verticalArrangement = Arrangement.spacedBy(BendeySpacing.sm),
+            maxItemsInEachRow = if (isTablet) Int.MAX_VALUE else 2,
         ) {
             state.sessionMethodBalances.forEach { m ->
                 BendeyKpiCard(
@@ -417,7 +421,7 @@ private fun SessionSummary(
                     accentColor = BendeyColors.AccentPurple,
                     icon = Icons.Default.AccountBalanceWallet,
                     compact = true,
-                    modifier = Modifier.width(170.dp),
+                    modifier = if (isTablet) Modifier.width(170.dp) else Modifier.weight(1f),
                 )
             }
         }
@@ -427,7 +431,7 @@ private fun SessionSummary(
     // termina el turno y no debe confundirse con registrar un movimiento.
     val buttonModifier = if (isTablet) Modifier.widthIn(min = 150.dp) else Modifier
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = BendeySpacing.md),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = edge),
         horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
         verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
         maxItemsInEachRow = if (isTablet) Int.MAX_VALUE else 2,
@@ -460,27 +464,20 @@ private fun SessionSummary(
                 fillWidth = !isTablet,
             )
         }
-        OutlinedButton(
+        BendeyOutlinedButton(
+            text = if (state.actionLoading) "Cerrando…" else "Cerrar caja",
             onClick = viewModel::showCloseDialog,
             enabled = !state.actionLoading,
             modifier = cell
                 .then(if (isTablet) Modifier else Modifier.fillMaxWidth())
                 .heightIn(min = BendeySpacing.buttonHeight),
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(1.dp, BendeyColors.Error),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = BendeyColors.Error),
-        ) {
-            Text(
-                if (state.actionLoading) "Cerrando…" else "Cerrar caja",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+            color = BendeyColors.Error,
+        )
     }
     session.openedByName?.let {
         Text(
             "Operador: $it",
-            modifier = Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs),
+            modifier = Modifier.padding(horizontal = edge, vertical = BendeySpacing.xs),
             style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -491,13 +488,13 @@ private fun SessionMovementsList(
     state: CajaUiState,
     currency: NumberFormat,
     modifier: Modifier = Modifier,
+    /** Va dentro de la lista, encima del título, y se desliza con ella. */
+    header: (@Composable () -> Unit)? = null,
 ) {
-    Text(
-        "Últimos movimientos",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs),
-    )
+    val title: @Composable (Modifier) -> Unit = {
+        Text("Últimos movimientos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = it)
+    }
+    if (header == null) title(Modifier.padding(horizontal = BendeySpacing.md, vertical = BendeySpacing.xs))
     // Efectivo + Yape/Plin/tarjeta/transferencia: un gasto con Plin no está en la gaveta, y sin
     // esta lista la cajera no lo encontraba y lo registraba otra vez.
     val list = state.sessionMovements
@@ -512,6 +509,14 @@ private fun SessionMovementsList(
         verticalArrangement = Arrangement.spacedBy(BendeySpacing.xs),
         modifier = modifier,
     ) {
+        header?.let {
+            item(key = "summary") {
+                Column {
+                    it()
+                    title(Modifier.padding(top = BendeySpacing.sm))
+                }
+            }
+        }
         if (list.isEmpty()) {
             item {
                 Text("Todavía no hay movimientos en esta caja", color = BendeyColors.OnSurfaceVariant)
@@ -683,7 +688,7 @@ private fun MovementsTab(
                     // Un movimiento anulado desde otra terminal sigue en la lista, pero su importe ya
                     // no cuenta para ningun total: sin la marca se lee como plata que entro o salio.
                     Text(
-                        row.docNumber.ifBlank { row.category.orEmpty() } + if (row.estaAnulado) " · ANULADO" else "",
+                        row.docNumber.ifBlank { cashMovementCategoryLabel(row.category.orEmpty()) } + if (row.estaAnulado) " · ANULADO" else "",
                         fontWeight = FontWeight.Medium,
                         color = if (row.estaAnulado) BendeyColors.OnSurfaceVariant else Color.Unspecified,
                     )
@@ -742,11 +747,11 @@ private fun MovementsTab(
                 BendeyManagementCard {
                     Column {
                         Text(
-                            row.description.ifBlank { row.accountName },
+                            bankMovementText(row.description).ifBlank { row.accountName },
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
-                            "${TenantDateTime.formatDateTimeOrRaw(row.date)} · ${if (row.isIncome) "Ingreso" else "Gasto"} · ${row.method}" +
+                            "${TenantDateTime.formatDateTimeOrRaw(row.date)} · ${if (row.isIncome) "Ingreso" else "Gasto"} · ${salePaymentMethodLabelEs(row.method)}" +
                                 if (row.userName.isNotBlank()) " · ${row.userName}" else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = BendeyColors.OnSurfaceVariant,
@@ -766,7 +771,8 @@ private fun MovementsTab(
         val electronic = state.paymentsReport?.detail?.filter { row ->
             row.method.trim().lowercase() !in setOf("efectivo", "cash", "contado")
         }.orEmpty()
-        if (electronic.isNotEmpty()) {
+        // Son los mismos cobros que ya salen arriba en «Medios electrónicos»: solo si esa lista no vino.
+        if (electronic.isNotEmpty() && bank.rows.isEmpty()) {
             item {
                 Text("Cobros electrónicos", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = BendeySpacing.sm))
             }
@@ -774,7 +780,7 @@ private fun MovementsTab(
                 BendeyManagementCard {
                     Column {
                         Text(row.saleNumber.ifBlank { row.orderCode }, fontWeight = FontWeight.Medium)
-                        Text("${TenantDateTime.formatDateOrRaw(row.date)} · ${row.method}", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
+                        Text("${TenantDateTime.formatDateOrRaw(row.date)} · ${salePaymentMethodLabelEs(row.method)}", style = MaterialTheme.typography.bodySmall, color = BendeyColors.OnSurfaceVariant)
                         Text(currency.format(row.amount), fontWeight = FontWeight.Bold)
                     }
                 }
@@ -961,12 +967,11 @@ private fun ReportDetailContent(
                             }
                         }
                         if (state.allowsReportExport) {
-                            OutlinedButton(
+                            BendeyOutlinedButton(
+                                text = if (state.sessionReportExportBusy) "Exportando PDF…" else "Exportar PDF",
                                 onClick = { viewModel.exportSessionReportPdf(context) },
                                 enabled = !state.sessionReportExportBusy,
-                            ) {
-                                Text(if (state.sessionReportExportBusy) "Exportando PDF…" else "Exportar PDF")
-                            }
+                            )
                         } else {
                             OutlinedButton(onClick = onNavigateToSubscription) {
                                 Icon(Icons.Default.Lock, contentDescription = null)
@@ -1232,11 +1237,8 @@ private fun ReportContent(
             report.salesByMethod.forEach { row ->
                 ReportRow(salePaymentMethodLabelEs(row.method), currency.format(row.total))
             }
-        }
-        if (report.nonCashSalesByMethod.isNotEmpty()) {
-            Text("Ventas no efectivo", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
-            report.nonCashSalesByMethod.forEach { row ->
-                ReportRow(salePaymentMethodLabelEs(row.method), currency.format(row.total))
+            if (report.salesByMethod.size > 1) {
+                ReportRow("Total", currency.format(report.salesByMethod.sumOf { it.total }), bold = true)
             }
         }
         // EFECTIVO EN CAJA, con su propio título y la cuenta completa a la vista.
@@ -1274,15 +1276,15 @@ private fun ReportContent(
         // esta. Va pegado a la diferencia a proposito: es la explicacion mas probable de ese numero.
         if (report.pendingRefunds.isNotEmpty()) {
             Text(
-                "Ventas anuladas sin devolucion registrada",
+                "Ventas anuladas sin devolución registrada",
                 fontWeight = FontWeight.SemiBold,
                 color = BendeyColors.WarningText,
                 modifier = Modifier.padding(top = BendeySpacing.xs),
             )
             Text(
-                "Se cobraron en esta caja y despues se anularon, pero nadie registro que el dinero " +
-                    "se devolviera. Si ya se entrego, registralo desde el comprobante; si no, el " +
-                    "efectivo deberia seguir en la caja.",
+                "Se cobraron en esta caja y después se anularon, pero nadie registró que el dinero " +
+                    "se devolviera. Si ya se entregó, regístralo desde el comprobante; si no, el " +
+                    "efectivo debería seguir en la caja.",
                 style = MaterialTheme.typography.bodySmall,
                 color = BendeyColors.OnSurfaceVariant,
             )
@@ -1291,10 +1293,22 @@ private fun ReportContent(
             }
             ReportRow("Total pendiente", currency.format(report.totalPendingRefunds), bold = true)
         }
-        if (report.nonCashByMethod.isNotEmpty()) {
-            Text("Medios electrónicos (neto)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
+        // UN SOLO BLOQUE POR MÉTODO. El neto sale de los mismos movimientos que el saldo: con los dos a la
+        // vista, el mismo Yape aparecía con cifras distintas y nadie sabía cuál mirar. El neto queda solo
+        // para un servidor que todavía no manda saldos.
+        val balances = activeMethodBalances(report.methodBalances)
+        if (balances.isNotEmpty()) {
+            Text("Yape, tarjeta y otros métodos", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
             Text(
-                "Ventas − compras − egresos",
+                "Este dinero no está en la caja física. Si sale más de lo que entró, el saldo queda en negativo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = BendeyColors.OnSurfaceVariant,
+            )
+            CashMethodBalancesList(rows = balances)
+        } else if (report.methodBalances.isEmpty() && report.nonCashByMethod.isNotEmpty()) {
+            Text("Yape, tarjeta y otros métodos", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
+            Text(
+                "Ventas − compras − gastos",
                 style = MaterialTheme.typography.bodySmall,
                 color = BendeyColors.OnSurfaceVariant,
             )
@@ -1302,33 +1316,30 @@ private fun ReportContent(
                 ReportRow(salePaymentMethodLabelEs(row.method), currency.format(row.total))
             }
         }
-        if (report.methodBalances.isNotEmpty()) {
-            Text("Saldos por método de este cajero", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
-            CashMethodBalancesList(rows = report.methodBalances)
-        }
-        if (report.incomeDetail.isNotEmpty()) {
-            Text("Ingresos detalle", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
-            report.incomeDetail.take(15).forEach { row ->
-                Text("${row.docNumber.ifBlank { row.type }} · ${currency.format(row.amount)}", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        if (report.expenseDetail.isNotEmpty()) {
-            Text("Detalle de gastos", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
-            report.expenseDetail.take(15).forEach { row ->
-                Text("${row.reference.ifBlank { row.type }} · ${currency.format(row.amount)}", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        if (report.cancelledSalesDetail.isNotEmpty()) {
-            Text("Ventas anuladas", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
-            report.cancelledSalesDetail.take(15).forEach { row ->
-                Text("${row.docNumber} · ${row.paymentMethod} · ${currency.format(row.amount)}", style = MaterialTheme.typography.bodySmall)
-            }
-        }
+        ReportDetail(
+            "Ingresos en efectivo",
+            report.incomeDetail.map { it.docNumber.ifBlank { it.reference.ifBlank { cashMovementCategoryLabel(it.type) } } to currency.format(it.amount) },
+        )
+        ReportDetail(
+            "Gastos en efectivo",
+            report.expenseDetail.map { it.reference.ifBlank { it.docNumber.ifBlank { cashMovementCategoryLabel(it.type) } } to "-" + currency.format(it.amount) },
+        )
+        ReportDetail(
+            "Movimientos de otros métodos",
+            report.nonCashMovements.map {
+                val what = bankMovementText(it.docNumber).ifBlank { it.reference.ifBlank { cashMovementCategoryLabel(it.type) } }
+                "$what · ${salePaymentMethodLabelEs(it.paymentMethod)}" to (if (it.type == "egreso") "-" else "") + currency.format(it.amount)
+            },
+        )
+        ReportDetail(
+            "Ventas anuladas",
+            report.cancelledSalesDetail.map { "${it.docNumber} · ${salePaymentMethodLabelEs(it.paymentMethod)}" to currency.format(it.amount) },
+        )
         if (products.isNotEmpty()) {
             Text("Productos vendidos", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
             products.forEach { product ->
                 Text(
-                    "${product.quantity}× ${product.description} · ${currency.format(product.total)}",
+                    "${reportQuantity(product.quantity)}× ${product.description} · ${currency.format(product.total)}",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -1344,16 +1355,31 @@ private fun ReportContent(
                 color = BendeyColors.OnSurfaceVariant,
             )
             comboComponents.forEach { c ->
-                Text("${c.quantity}× ${c.description}", style = MaterialTheme.typography.bodySmall)
+                Text("${reportQuantity(c.quantity)}× ${c.description}", style = MaterialTheme.typography.bodySmall)
             }
-            ReportRow("Total platos de combos", formatCantidadCombo(comboComponents.sumOf { it.quantity }))
+            ReportRow("Total platos de combos", reportQuantity(comboComponents.sumOf { it.quantity }))
         }
     }
 }
 
-/** Cantidad sin ceros sobrantes: 2.0 → "2", 1.50 → "1.5". */
-private fun formatCantidadCombo(q: Double): String =
-    if (q % 1.0 == 0.0) q.toLong().toString() else q.toString().trimEnd('0').trimEnd('.')
+/** Detalle con el importe a la derecha. Dice cuántas filas no muestra: cortado en silencio parecía faltar dinero. */
+@Composable
+private fun ReportDetail(title: String, rows: List<Pair<String, String>>) {
+    if (rows.isEmpty()) return
+    var all by remember(title, rows.size) { mutableStateOf(false) }
+    Text(title, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = BendeySpacing.xs))
+    (if (all) rows else rows.take(REPORT_DETAIL_ROWS)).forEach { (label, amount) ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BendeySpacing.xs)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            Text(amount, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    if (!all && rows.size > REPORT_DETAIL_ROWS) {
+        BendeyTextButton("Ver ${rows.size - REPORT_DETAIL_ROWS} más", { all = true })
+    }
+}
+
+private const val REPORT_DETAIL_ROWS = 10
 
 @Composable
 private fun ReportRow(label: String, value: String, bold: Boolean = false) {
@@ -1441,9 +1467,11 @@ private fun HistorySessionCard(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            OutlinedButton(onClick = onOpenReport, modifier = Modifier.padding(top = BendeySpacing.xs)) {
-                Text(if (session.status == CashSessionStatus.OPEN) "Ver estado" else "Ver cierre")
-            }
+            BendeyOutlinedButton(
+                text = if (session.status == CashSessionStatus.OPEN) "Ver estado" else "Ver cierre",
+                onClick = onOpenReport,
+                modifier = Modifier.padding(top = BendeySpacing.xs),
+            )
         }
     }
 }

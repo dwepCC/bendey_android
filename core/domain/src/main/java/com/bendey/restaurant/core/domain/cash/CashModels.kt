@@ -76,6 +76,8 @@ data class CashSessionReport(
     val nonCashSalesByMethod: List<CashMethodTotal> = emptyList(),
     /** Neto real por método no efectivo: ventas − compras − egresos. No solo cobros de venta. */
     val nonCashByMethod: List<CashMethodTotal> = emptyList(),
+    /** Cada cobro, compra o gasto por Yape, Plin, tarjeta… `type` es «ingreso» o «egreso». */
+    val nonCashMovements: List<CashReportRow> = emptyList(),
     /** Saldo de cada método no efectivo del cajero en la sesión. Vacío si el backend es anterior. */
     val methodBalances: List<CashMethodBalance> = emptyList(),
     val totalIncome: Double,

@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.ui.components
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +28,9 @@ fun BendeyPrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     fillWidth: Boolean = true,
-    icon: ImageVector? = null,
+    icon: ImageVector? = buttonIconFor(text),
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     Button(
         onClick = onClick,
@@ -40,13 +43,13 @@ fun BendeyPrimaryButton(
             defaultElevation = 0.dp,
             pressedElevation = 1.dp,
         ),
-        colors = BendeyButtonDefaults.filledColors(containerColor = MaterialTheme.colorScheme.primary),
-        contentPadding = ButtonDefaults.ContentPadding,
+        colors = BendeyButtonDefaults.filledColors(containerColor, contentColor),
+        contentPadding = if (icon != null) ButtonIconPadding else ButtonDefaults.ContentPadding,
     ) {
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = contentColor,
                 strokeWidth = 2.dp,
             )
         } else {
