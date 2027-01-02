@@ -11,8 +11,9 @@ fun NavGraphBuilder.ventasGraph(
     onNavigateToSubscription: () -> Unit = {},
     onGoToSell: () -> Unit = {},
     onOpenSession: (Int) -> Unit = {},
+    onConfigurePrinter: () -> Unit = {},
 ) {
     composable(BendeyRoutes.VENTAS) {
-        VentasScreen(onBack = onBack, onShowMessage = onShowMessage, onNavigateToSubscription = onNavigateToSubscription, onGoToSell = onGoToSell, onOpenSession = onOpenSession)
+        VentasScreen(onBack = onBack, onShowMessage = onShowMessage, onNavigateToSubscription = onNavigateToSubscription, onGoToSell = onGoToSell, onOpenSession = onOpenSession, onConfigurePrinter = onConfigurePrinter)
     }
 }

@@ -40,6 +40,12 @@ fun salePaymentMethodLabelEs(code: String?): String {
     return if (key.length <= 32) key.replaceFirstChar { it.uppercase(Locale.ROOT) } else key
 }
 
+/** Nombre para el comprobante: «cash» → «Efectivo». Un nombre ya escrito («Plin Interbank») no se toca. */
+fun receiptPaymentMethodLabel(method: String): String {
+    val text = method.trim()
+    return if (text.isEmpty() || text.any(Char::isUpperCase)) text else salePaymentMethodLabelEs(text).replace('_', ' ')
+}
+
 fun salePaymentMethodLabel(
     code: String?,
     customNames: Map<String, String> = emptyMap(),

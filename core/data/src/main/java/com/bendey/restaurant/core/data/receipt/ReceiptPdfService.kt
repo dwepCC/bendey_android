@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.data.receipt
 
+import com.bendey.restaurant.core.domain.billing.ReceiptPdfFormat
 import com.bendey.restaurant.core.domain.locale.Money
 
 import android.content.Context
@@ -18,11 +19,6 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.ceil
-
-enum class ReceiptPdfFormat {
-    TICKET,
-    A4,
-}
 
 @Singleton
 class ReceiptPdfService @Inject constructor(
@@ -82,6 +78,10 @@ class ReceiptPdfService @Inject constructor(
             textSize = bodySize
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+        val dividerPaint = Paint().apply {
+            strokeWidth = 0.7f
+            color = android.graphics.Color.DKGRAY
+        }
         val money = Money.currencyFormat()
 
         // El tamaño elegido escala el logo (igual en 58 y 80 mm y en A4).
@@ -114,14 +114,16 @@ class ReceiptPdfService @Inject constructor(
         val wrappedBlocks = layoutLines.map { line ->
             when {
                 line.text == "__QR__" -> ReceiptDrawBlock.Qr(qrBitmap)
+                line.text == RECEIPT_DIVIDER -> ReceiptDrawBlock.Divider
                 else -> {
                     val paint = when {
                         line.bold && line.text.length <= 24 -> titlePaint
                         line.bold -> boldBodyPaint
                         else -> bodyPaint
                     }
-                    val wrapped = wrapText(line.text, paint, contentWidth)
-                    ReceiptDrawBlock.Text(wrapped, line.align, paint)
+                    val trailingWidth = line.trailing?.let { paint.measureText(it) + bodySize } ?: 0f
+                    val wrapped = wrapText(line.text, paint, contentWidth - trailingWidth)
+                    ReceiptDrawBlock.Text(wrapped, line.align, paint, line.trailing)
                 }
             }
         }
@@ -129,6 +131,7 @@ class ReceiptPdfService @Inject constructor(
         val textLineCount = wrappedBlocks.sumOf { block ->
             when (block) {
                 is ReceiptDrawBlock.Text -> block.lines.size
+                ReceiptDrawBlock.Divider -> 1
                 is ReceiptDrawBlock.Qr -> if (block.bitmap != null) 1 else 0
             }
         }
@@ -157,8 +160,11 @@ class ReceiptPdfService @Inject constructor(
         wrappedBlocks.forEach { block ->
             when (block) {
                 is ReceiptDrawBlock.Text -> {
+                    val paint = block.paint
+                    block.trailing?.let {
+                        canvas.drawText(it, pageWidthPt - margin - paint.measureText(it), y + bodySize, paint)
+                    }
                     block.lines.forEach { text ->
-                        val paint = block.paint
                         val x = when (block.align) {
                             ReceiptTextAlign.LEFT -> margin
                             ReceiptTextAlign.CENTER -> (pageWidthPt - paint.measureText(text)) / 2f
@@ -167,6 +173,11 @@ class ReceiptPdfService @Inject constructor(
                         canvas.drawText(text, x, y + bodySize, paint)
                         y += lineHeight
                     }
+                }
+                ReceiptDrawBlock.Divider -> {
+                    val lineY = y + lineHeight * 0.5f
+                    canvas.drawLine(margin, lineY, pageWidthPt - margin, lineY, dividerPaint)
+                    y += lineHeight
                 }
                 is ReceiptDrawBlock.Qr -> {
                     val bmp = block.bitmap ?: return@forEach
@@ -192,7 +203,10 @@ class ReceiptPdfService @Inject constructor(
             val lines: List<String>,
             val align: ReceiptTextAlign,
             val paint: Paint,
+            val trailing: String? = null,
         ) : ReceiptDrawBlock()
+
+        data object Divider : ReceiptDrawBlock()
 
         data class Qr(val bitmap: android.graphics.Bitmap?) : ReceiptDrawBlock()
     }

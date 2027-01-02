@@ -13,16 +13,23 @@ class ReceiptTicketLayoutDetailTest {
 
     private val money: NumberFormat = NumberFormat.getCurrencyInstance(Locale("es", "PE"))
 
-    private fun lines(modifiersJson: String?) = ReceiptTicketLayout.build(
+    private fun lines(modifiersJson: String?) = ReceiptTicketLayout.build(data(modifiersJson), money).map { it.text }
+
+    private fun data(modifiersJson: String?) =
         SalePrintData(
             docType = "BOLETA", sunatCode = "03", series = "B001", correlative = 1, number = "B001-1", issueDate = "31/12/2026",
             companyName = "DEMO", companyRuc = "20000000001", companyAddress = null, branchName = null,
             clientName = null, clientDocNumber = null,
             items = listOf(SalePrintLine(description = "PROMOCION", quantity = 1.0, unitPrice = 58.0, total = 58.0, modifiersJson = modifiersJson)),
             subtotal = 58.0, taxAmount = 0.0, total = 58.0, currency = "PEN", payments = emptyList(), legendText = null,
-        ),
-        money,
-    ).map { it.text }
+        )
+
+    @Test
+    fun `el total de la linea va en su columna`() {
+        val line = ReceiptTicketLayout.build(data(null), money).first { it.text.contains("PROMOCION") }
+        assertEquals("1x PROMOCION", line.text)
+        assertEquals(money.format(58.0), line.trailing)
+    }
 
     @Test
     fun `muestra los productos del combo debajo de la linea y sin precio`() {

@@ -65,7 +65,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,9 +89,7 @@ import com.bendey.restaurant.core.ui.checkout.CheckoutDetailModeControl
 import com.bendey.restaurant.core.ui.checkout.CheckoutSplitBillControl
 import com.bendey.restaurant.core.ui.checkout.CheckoutDialog
 import com.bendey.restaurant.core.ui.checkout.ClientQuickAddDialog
-import com.bendey.restaurant.core.ui.checkout.ReceiptPdfFormatUi
 import com.bendey.restaurant.core.ui.checkout.ReceiptPrintModal
-import com.bendey.restaurant.core.data.receipt.ReceiptPdfFormat
 import com.bendey.restaurant.core.domain.pos.PosCatalogTab
 import com.bendey.restaurant.core.domain.pos.PosComboItem
 import com.bendey.restaurant.core.ui.components.BendeyCompactIconButton
@@ -134,6 +131,7 @@ fun MesaScreen(
     viewModel: MesaViewModel = hiltViewModel(),
     cashCheckoutGate: CashCheckoutGate = CashCheckoutGateNoOp,
     onShowMessage: (String) -> Unit = {},
+    onConfigurePrinter: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currency = remember { Money.currencyFormat() }
@@ -448,27 +446,18 @@ fun MesaScreen(
         onSave = viewModel::saveClientQuickAdd,
     )
 
-    val context = LocalContext.current
     state.checkoutSuccess?.let { sale ->
         ReceiptPrintModal(
             open = true,
+            saleId = sale.saleId,
             printData = sale.printData,
             saleNumber = sale.number,
             total = sale.total,
             firstSale = sale.firstSale,
-            hasPrinter = state.receiptHasPrinter,
-            busyAction = state.receiptBusy,
-            onPrint = viewModel::reprintReceipt,
-            onShareWhatsApp = { viewModel.shareReceiptViaWhatsApp(context) },
-            onOpenPdf = { formatUi ->
-                viewModel.openReceiptPdf(
-                    context,
-                    when (formatUi) {
-                        ReceiptPdfFormatUi.TICKET -> ReceiptPdfFormat.TICKET
-                        ReceiptPdfFormatUi.A4 -> ReceiptPdfFormat.A4
-                    },
-                )
-            },
+            actions = viewModel.receiptActions,
+            printed = state.receiptPrinted,
+            printNote = state.checkoutPrintNote,
+            onConfigurePrinter = onConfigurePrinter,
             onDismiss = {
                 val closesSession = state.checkoutSessionClosed
                 viewModel.dismissCheckoutSuccess()

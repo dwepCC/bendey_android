@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Surface
@@ -90,9 +89,7 @@ import com.bendey.restaurant.core.domain.billing.lockedCheckoutSeries
 import com.bendey.restaurant.core.ui.checkout.CheckoutDetailModeControl
 import com.bendey.restaurant.core.ui.checkout.CheckoutDialog
 import com.bendey.restaurant.core.ui.checkout.ClientQuickAddDialog
-import com.bendey.restaurant.core.ui.checkout.ReceiptPdfFormatUi
 import com.bendey.restaurant.core.ui.checkout.ReceiptPrintModal
-import com.bendey.restaurant.core.data.receipt.ReceiptPdfFormat
 import com.bendey.restaurant.core.ui.components.BendeyLazyVerticalGrid
 import com.bendey.restaurant.core.ui.components.BendeyPosCatalogPane
 import com.bendey.restaurant.core.domain.pos.PosCatalogTab
@@ -130,6 +127,7 @@ fun PosScreen(
     cashCheckoutGate: CashCheckoutGate = CashCheckoutGateNoOp,
     onShowMessage: (String) -> Unit = {},
     onNavigateToSubscription: () -> Unit = {},
+    onConfigurePrinter: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currency = remember { Money.currencyFormat() }
@@ -551,27 +549,18 @@ fun PosScreen(
         onSave = viewModel::saveClientQuickAdd,
     )
 
-    val context = LocalContext.current
     state.checkoutSuccess?.let { sale ->
         ReceiptPrintModal(
             open = true,
+            saleId = sale.saleId,
             printData = sale.printData,
             saleNumber = sale.number,
             total = sale.total,
             firstSale = sale.firstSale,
-            hasPrinter = state.receiptHasPrinter,
-            busyAction = state.receiptBusy,
-            onPrint = viewModel::reprintReceipt,
-            onShareWhatsApp = { viewModel.shareReceiptViaWhatsApp(context) },
-            onOpenPdf = { formatUi ->
-                viewModel.openReceiptPdf(
-                    context,
-                    when (formatUi) {
-                        ReceiptPdfFormatUi.TICKET -> ReceiptPdfFormat.TICKET
-                        ReceiptPdfFormatUi.A4 -> ReceiptPdfFormat.A4
-                    },
-                )
-            },
+            actions = viewModel.receiptActions,
+            printed = state.receiptPrinted,
+            printNote = state.checkoutPrintNote,
+            onConfigurePrinter = onConfigurePrinter,
             onDismiss = viewModel::dismissCheckoutSuccess,
         )
     }

@@ -1,5 +1,6 @@
 package com.bendey.restaurant.feature.mesas
 
+import com.bendey.restaurant.core.domain.billing.ReceiptActions
 import com.bendey.restaurant.core.domain.billing.checkoutContactIsValid
 import com.bendey.restaurant.core.domain.billing.filterRestaurantCheckoutSeries
 import com.bendey.restaurant.core.domain.billing.preferSeries
@@ -15,10 +16,6 @@ import com.bendey.restaurant.core.data.printer.KitchenPrintService
 import com.bendey.restaurant.core.data.printer.comandaPrintFeedback
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.print.PrintOutcome
-import com.bendey.restaurant.core.data.export.BendeyFileShareService
-import com.bendey.restaurant.core.data.export.ExportShareResult
-import com.bendey.restaurant.core.data.receipt.ReceiptPdfFormat
-import com.bendey.restaurant.core.data.receipt.ReceiptPdfService
 import com.bendey.restaurant.core.data.repository.checkoutPaymentPrecheckError
 import com.bendey.restaurant.core.data.repository.defaultPaymentMethodCode
 import com.bendey.restaurant.core.data.repository.cashSessionIdForCheckout
@@ -117,8 +114,6 @@ import com.bendey.restaurant.core.realtime.UiPresence
 import com.bendey.restaurant.core.realtime.recovery.RestaurantHydrators
 import com.bendey.restaurant.core.realtime.store.SessionsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.File
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -189,8 +184,8 @@ data class MesaUiState(
     // core/domain/billing/ServiceChargePreview.kt).
     val serviceChargeEnabled: Boolean = false,
     val serviceChargeRate: Double = 0.0,
-    val receiptHasPrinter: Boolean = false,
-    val receiptBusy: String? = null,
+    /** La impresión automática del comprobante salió bien. */
+    val receiptPrinted: Boolean = false,
     val reprintingOrderId: Int? = null,
     val reprintingAll: Boolean = false,
     val closingMesa: Boolean = false,
@@ -318,8 +313,7 @@ class MesaViewModel @Inject constructor(
     private val checkoutSeriesPreferences: CheckoutSeriesPreferences,
     private val kitchenPrintService: KitchenPrintService,
     private val documentPrintService: DocumentPrintService,
-    private val receiptPdfService: ReceiptPdfService,
-    private val fileShareService: BendeyFileShareService,
+    val receiptActions: ReceiptActions,
     private val cartFeedback: CartFeedback,
     private val sessionStore: UserSessionStore,
     private val productImageRepository: ProductImageRepository,
@@ -1589,16 +1583,15 @@ class MesaViewModel @Inject constructor(
             ) {
                 is AppResult.Success -> {
                     loadSession()
-                    val printNote = documentPrintNote(documentPrintService.printSaleDocument(result.data.printData))
-                    val hasPrinter = documentPrintService.hasConfiguredPrinter()
+                    val printOutcome = documentPrintService.printSaleDocument(result.data.printData)
                     _uiState.update {
                         it.copy(
                             checkoutSubmitting = false,
                             checkoutOpen = false,
                             checkoutSuccess = result.data,
                             checkoutSessionClosed = closeSession,
-                            checkoutPrintNote = printNote,
-                            receiptHasPrinter = hasPrinter,
+                            checkoutPrintNote = documentPrintNote(printOutcome),
+                            receiptPrinted = printOutcome?.isPrinted == true,
                             cart = emptyList(),
                             splitBillEnabled = false,
                             selectedComandaIds = emptyList(),
@@ -1639,78 +1632,7 @@ class MesaViewModel @Inject constructor(
             it.copy(
                 checkoutSuccess = null,
                 checkoutPrintNote = null,
-                receiptBusy = null,
             )
-        }
-    }
-
-    fun reprintReceipt() {
-        val data = _uiState.value.checkoutSuccess?.printData ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(receiptBusy = "print") }
-            val ok = documentPrintService.printSaleDocument(data, force = true)
-            _uiState.update {
-                it.copy(
-                    receiptBusy = null,
-                    snackMessage = ok?.message,
-                )
-            }
-        }
-    }
-
-    fun shareReceiptViaWhatsApp(context: android.content.Context) {
-        val data = _uiState.value.checkoutSuccess?.printData ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(receiptBusy = "share") }
-            try {
-                val file = receiptPdfService.generate(data, ReceiptPdfFormat.TICKET)
-                val shareResult = kotlinx.coroutines.withContext(Dispatchers.Main) {
-                    fileShareService.sharePdfWhatsApp(context, file, "Comprobante ${data.number}")
-                }
-                if (shareResult is ExportShareResult.Failure) {
-                    _uiState.update { it.copy(snackMessage = shareResult.userMessage) }
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(snackMessage = fileShareService.failureFrom(e).userMessage) }
-            } finally {
-                _uiState.update { it.copy(receiptBusy = null) }
-            }
-        }
-    }
-
-    fun loadReceiptPdf(format: ReceiptPdfFormat, onReady: (File?) -> Unit) {
-        val data = _uiState.value.checkoutSuccess?.printData
-        if (data == null) {
-            onReady(null)
-            return
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val file = receiptPdfService.generate(data, format)
-                kotlinx.coroutines.withContext(Dispatchers.Main) { onReady(file) }
-            } catch (_: Exception) {
-                kotlinx.coroutines.withContext(Dispatchers.Main) { onReady(null) }
-            }
-        }
-    }
-
-    fun openReceiptPdf(context: android.content.Context, format: ReceiptPdfFormat) {
-        val data = _uiState.value.checkoutSuccess?.printData ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(receiptBusy = "pdf") }
-            try {
-                val file = receiptPdfService.generate(data, format)
-                val shareResult = kotlinx.coroutines.withContext(Dispatchers.Main) {
-                    fileShareService.openPdf(context, file)
-                }
-                if (shareResult is ExportShareResult.Failure) {
-                    _uiState.update { it.copy(snackMessage = shareResult.userMessage) }
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(snackMessage = fileShareService.failureFrom(e).userMessage) }
-            } finally {
-                _uiState.update { it.copy(receiptBusy = null) }
-            }
         }
     }
 
@@ -2000,5 +1922,5 @@ class MesaViewModel @Inject constructor(
     }
 }
 
-/** Nota del comprobante tras el cobro: null = no se intentó imprimir (impresión automática apagada). */
-private fun documentPrintNote(result: PrintOutcome?): String? = result?.message
+/** Por qué no salió el comprobante tras el cobro. Null = salió o la impresión automática está apagada. */
+private fun documentPrintNote(result: PrintOutcome?): String? = result?.takeUnless { it.isPrinted }?.message

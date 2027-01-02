@@ -1,5 +1,7 @@
 package com.bendey.restaurant.feature.ventas
 
+import com.bendey.restaurant.core.domain.billing.ReceiptPdfFormat
+import com.bendey.restaurant.core.domain.billing.ReceiptActions
 import com.bendey.restaurant.core.domain.locale.CountryText
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.locale.Money
@@ -11,7 +13,6 @@ import com.bendey.restaurant.core.data.export.BendeyDownloadSaver
 import com.bendey.restaurant.core.data.export.BendeyFileShareService
 import com.bendey.restaurant.core.data.export.ExportShareResult
 import com.bendey.restaurant.core.data.printer.DocumentPrintService
-import com.bendey.restaurant.core.data.receipt.ReceiptPdfFormat
 import com.bendey.restaurant.core.data.receipt.ReceiptPdfService
 import com.bendey.restaurant.core.domain.billing.BillingDocumentKind
 import com.bendey.restaurant.core.domain.billing.BillingRepository
@@ -130,11 +131,10 @@ data class VentasUiState(
     val emitClientSaving: Boolean = false,
     val emitClientError: String? = null,
     val receiptModalOpen: Boolean = false,
+    val receiptSaleId: Int = 0,
     val receiptPrintData: SalePrintData? = null,
     val receiptSaleNumber: String = "",
     val receiptTotal: Double = 0.0,
-    val receiptHasPrinter: Boolean = false,
-    val receiptBusy: String? = null,
     val error: String? = null,
     val snackMessage: String? = null,
     val exportBusy: String? = null,
@@ -183,6 +183,7 @@ class VentasViewModel @Inject constructor(
     private val billingRepository: BillingRepository,
     private val documentPrintService: DocumentPrintService,
     private val receiptPdfService: ReceiptPdfService,
+    val receiptActions: ReceiptActions,
     private val fileShareService: BendeyFileShareService,
     private val downloadSaver: BendeyDownloadSaver,
     private val billingEventsClient: BillingEventsClient,
@@ -342,12 +343,10 @@ class VentasViewModel @Inject constructor(
             val branchId = sessionStore.userSessionFlow.first()?.activeBranch?.id ?: return@launch
             when (val result = billingRepository.loadCheckoutMeta(branchId)) {
                 is AppResult.Success -> {
-                    val hasPrinter = documentPrintService.hasConfiguredPrinter()
                     _uiState.update {
                         it.copy(
                             checkoutMeta = result.data,
                             sunatEnabled = result.data.sunatEnabled,
-                            receiptHasPrinter = hasPrinter,
                         )
                     }
                     refreshStuckVoid()
@@ -1255,77 +1254,20 @@ class VentasViewModel @Inject constructor(
             _uiState.update { it.copy(snackMessage = "Sin datos para generar PDF") }
             return
         }
-        viewModelScope.launch {
-            val hasPrinter = documentPrintService.hasConfiguredPrinter()
-            _uiState.update {
-                it.copy(
-                    receiptModalOpen = true,
-                    receiptPrintData = printData,
-                    receiptSaleNumber = detail.displayNumber,
-                    receiptTotal = detail.total,
-                    receiptHasPrinter = hasPrinter,
-                )
-            }
+        _uiState.update {
+            it.copy(
+                receiptModalOpen = true,
+                receiptSaleId = detail.id,
+                receiptPrintData = printData,
+                receiptSaleNumber = detail.displayNumber,
+                receiptTotal = detail.total,
+            )
         }
     }
 
     fun dismissReceiptModal() {
         _uiState.update {
-            it.copy(receiptModalOpen = false, receiptPrintData = null, receiptBusy = null)
-        }
-    }
-
-    fun printFromReceiptModal() {
-        val data = _uiState.value.receiptPrintData ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(receiptBusy = "print") }
-            val ok = documentPrintService.printSaleDocument(data, force = true)
-            _uiState.update {
-                it.copy(
-                    receiptBusy = null,
-                    snackMessage = ok?.message,
-                )
-            }
-        }
-    }
-
-    fun shareReceiptViaWhatsApp(context: Context) {
-        val data = _uiState.value.receiptPrintData ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(receiptBusy = "share") }
-            try {
-                val file = receiptPdfService.generate(data, ReceiptPdfFormat.TICKET)
-                val shareResult = withContext(Dispatchers.Main) {
-                    fileShareService.sharePdfWhatsApp(context, file, "Comprobante ${data.number}")
-                }
-                if (shareResult is ExportShareResult.Failure) {
-                    _uiState.update { it.copy(snackMessage = shareResult.userMessage) }
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(snackMessage = fileShareService.failureFrom(e).userMessage) }
-            } finally {
-                _uiState.update { it.copy(receiptBusy = null) }
-            }
-        }
-    }
-
-    fun openReceiptPdf(context: Context, format: ReceiptPdfFormat) {
-        val data = _uiState.value.receiptPrintData ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(receiptBusy = "pdf") }
-            try {
-                val file = receiptPdfService.generate(data, format)
-                val shareResult = withContext(Dispatchers.Main) {
-                    fileShareService.openPdf(context, file)
-                }
-                if (shareResult is ExportShareResult.Failure) {
-                    _uiState.update { it.copy(snackMessage = shareResult.userMessage) }
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(snackMessage = fileShareService.failureFrom(e).userMessage) }
-            } finally {
-                _uiState.update { it.copy(receiptBusy = null) }
-            }
+            it.copy(receiptModalOpen = false, receiptPrintData = null)
         }
     }
 

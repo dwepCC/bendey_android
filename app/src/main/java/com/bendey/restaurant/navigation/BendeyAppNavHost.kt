@@ -559,6 +559,7 @@ private fun MainShell(
                 },
             )
             posGraph(
+                onConfigurePrinter = { mainNavController.navigate(BendeyRoutes.PRINTING_TEST) },
                 cashCheckoutGate = cashCheckoutGate,
                 onShowMessage = onShowMessage,
                 onNavigateToSubscription = {
@@ -566,6 +567,7 @@ private fun MainShell(
                 },
             )
             mesasGraph(
+                onConfigurePrinter = { mainNavController.navigate(BendeyRoutes.PRINTING_TEST) },
                 navController = mainNavController,
                 cashCheckoutGate = cashCheckoutGate,
                 onShowMessage = onShowMessage,
@@ -578,6 +580,7 @@ private fun MainShell(
                 },
             )
             ventasGraph(
+                onConfigurePrinter = { mainNavController.navigate(BendeyRoutes.PRINTING_TEST) },
                 onBack = { mainNavController.popBackStack() },
                 onShowMessage = onShowMessage,
                 onNavigateToSubscription = {

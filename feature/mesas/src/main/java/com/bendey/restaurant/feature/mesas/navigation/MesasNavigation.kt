@@ -23,6 +23,7 @@ fun NavGraphBuilder.mesasGraph(
     navController: NavHostController,
     cashCheckoutGate: CashCheckoutGate = CashCheckoutGateNoOp,
     onShowMessage: (String) -> Unit = {},
+    onConfigurePrinter: () -> Unit = {},
 ) {
     composable(BendeyRoutes.MESAS_ADMIN) {
         MesasAdminScreen(
@@ -68,6 +69,7 @@ fun NavGraphBuilder.mesasGraph(
             },
             cashCheckoutGate = cashCheckoutGate,
             onShowMessage = onShowMessage,
+            onConfigurePrinter = onConfigurePrinter,
         )
     }
 }

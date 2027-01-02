@@ -1,5 +1,6 @@
 package com.bendey.restaurant.feature.ventas
 
+import com.bendey.restaurant.core.domain.billing.ReceiptPdfFormat
 import com.bendey.restaurant.core.domain.sales.salePaymentMethodLabelEs
 import com.bendey.restaurant.core.ui.components.BendeyOutlinedButton
 import com.bendey.restaurant.core.domain.time.TenantDateTime
@@ -59,7 +60,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bendey.restaurant.core.data.receipt.ReceiptPdfFormat
 import com.bendey.restaurant.core.data.receipt.formatServiceChargeLabel
 import com.bendey.restaurant.core.designsystem.components.BendeyManagementCard
 import com.bendey.restaurant.core.designsystem.components.BendeyStatusChip
@@ -106,7 +106,6 @@ import com.bendey.restaurant.core.domain.sales.notaVentaListStatusLabel
 import com.bendey.restaurant.core.domain.sales.saleStatusDisplayLabel
 import com.bendey.restaurant.core.ui.subscription.BendeyExportActionsRow
 import com.bendey.restaurant.core.ui.checkout.CheckoutDetailModeControl
-import com.bendey.restaurant.core.ui.checkout.ReceiptPdfFormatUi
 import com.bendey.restaurant.core.ui.checkout.ReceiptPrintModal
 import com.bendey.restaurant.core.ui.components.BendeyListPlaceholder
 import com.bendey.restaurant.core.domain.copy.EmptyStatesCopy
@@ -142,6 +141,7 @@ fun VentasScreen(
     onNavigateToSubscription: () -> Unit = {},
     onGoToSell: () -> Unit = {},
     onOpenSession: (Int) -> Unit = {},
+    onConfigurePrinter: () -> Unit = {},
     viewModel: VentasViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -386,20 +386,15 @@ fun VentasScreen(
 
     ReceiptPrintModal(
         open = state.receiptModalOpen,
+        saleId = state.receiptSaleId,
         printData = state.receiptPrintData,
         saleNumber = state.receiptSaleNumber,
         total = state.receiptTotal,
-        hasPrinter = state.receiptHasPrinter,
-        busyAction = state.receiptBusy,
-        onPrint = viewModel::printFromReceiptModal,
-        onShareWhatsApp = { viewModel.shareReceiptViaWhatsApp(context) },
-        onOpenPdf = { format ->
-            val pdfFormat = when (format) {
-                ReceiptPdfFormatUi.TICKET -> ReceiptPdfFormat.TICKET
-                ReceiptPdfFormatUi.A4 -> ReceiptPdfFormat.A4
-            }
-            viewModel.openReceiptPdf(context, pdfFormat)
-        },
+        actions = viewModel.receiptActions,
+        onConfigurePrinter = onConfigurePrinter,
+        title = "Comprobante",
+        closeText = "Listo",
+        printed = true,
         onDismiss = viewModel::dismissReceiptModal,
     )
 

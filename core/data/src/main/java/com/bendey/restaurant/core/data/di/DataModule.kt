@@ -231,6 +231,10 @@ abstract class DataModule {
 
     @Binds
     @Singleton
+    abstract fun bindReceiptActions(impl: com.bendey.restaurant.core.data.receipt.ReceiptActionsImpl): com.bendey.restaurant.core.domain.billing.ReceiptActions
+
+    @Binds
+    @Singleton
     abstract fun bindManualPaymentRepository(impl: ManualPaymentRepositoryImpl): ManualPaymentRepository
 
     @Binds

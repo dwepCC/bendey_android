@@ -1,5 +1,6 @@
 package com.bendey.restaurant.feature.pos
 
+import com.bendey.restaurant.core.domain.billing.ReceiptActions
 import com.bendey.restaurant.core.domain.billing.preferSeries
 import com.bendey.restaurant.core.domain.billing.openingSeries
 import com.bendey.restaurant.core.data.billing.CheckoutSeriesPreferences
@@ -12,10 +13,6 @@ import com.bendey.restaurant.core.data.printer.KitchenPrintService
 import com.bendey.restaurant.core.data.printer.comandaPrintFeedback
 import com.bendey.restaurant.core.domain.locale.LabelKey
 import com.bendey.restaurant.core.domain.print.PrintOutcome
-import com.bendey.restaurant.core.data.export.BendeyFileShareService
-import com.bendey.restaurant.core.data.export.ExportShareResult
-import com.bendey.restaurant.core.data.receipt.ReceiptPdfFormat
-import com.bendey.restaurant.core.data.receipt.ReceiptPdfService
 import com.bendey.restaurant.core.data.repository.checkoutPaymentPrecheckError
 import com.bendey.restaurant.core.data.repository.defaultPaymentMethodCode
 import com.bendey.restaurant.core.data.repository.cashSessionIdForCheckout
@@ -131,7 +128,6 @@ import com.bendey.restaurant.core.realtime.recovery.RestaurantHydrators
 import com.bendey.restaurant.core.realtime.store.OrdersStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -142,7 +138,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.round
 
@@ -253,8 +248,8 @@ data class PosUiState(
     // core/domain/billing/ServiceChargePreview.kt).
     val serviceChargeEnabled: Boolean = false,
     val serviceChargeRate: Double = 0.0,
-    val receiptHasPrinter: Boolean = false,
-    val receiptBusy: String? = null,
+    /** La impresión automática del comprobante salió bien. */
+    val receiptPrinted: Boolean = false,
     val error: String? = null,
     val snackMessage: String? = null,
     /** Pedido enviado a cocina cuya comanda no salió en papel; el mozo debe enterarse y poder reimprimir. */
@@ -404,8 +399,7 @@ class PosViewModel @Inject constructor(
     private val checkoutSeriesPreferences: CheckoutSeriesPreferences,
     private val kitchenPrintService: KitchenPrintService,
     private val documentPrintService: DocumentPrintService,
-    private val receiptPdfService: ReceiptPdfService,
-    private val fileShareService: BendeyFileShareService,
+    val receiptActions: ReceiptActions,
     private val cartFeedback: CartFeedback,
     private val sessionStore: UserSessionStore,
     private val productImageRepository: ProductImageRepository,
@@ -1862,14 +1856,13 @@ class PosViewModel @Inject constructor(
 
             when (result) {
                 is AppResult.Success -> {
-                    val printNote = documentPrintNote(documentPrintService.printSaleDocument(result.data.printData))
-                    val hasPrinter = documentPrintService.hasConfiguredPrinter()
+                    val printOutcome = documentPrintService.printSaleDocument(result.data.printData)
                     resetSessionState(
                         newType = PosOrderType.QUICK_SALE,
                         snack = result.data.tipWarning,
                         checkoutSuccess = result.data,
-                        checkoutPrintNote = printNote,
-                        receiptHasPrinter = hasPrinter,
+                        checkoutPrintNote = documentPrintNote(printOutcome),
+                        receiptPrinted = printOutcome?.isPrinted == true,
                     )
                     loadPendingOrders()
                 }
@@ -1882,61 +1875,7 @@ class PosViewModel @Inject constructor(
     }
 
     fun dismissCheckoutSuccess() {
-        _uiState.update { it.copy(checkoutSuccess = null, checkoutPrintNote = null, receiptBusy = null) }
-    }
-
-    fun reprintReceipt() {
-        val data = _uiState.value.checkoutSuccess?.printData ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(receiptBusy = "print") }
-            val ok = documentPrintService.printSaleDocument(data, force = true)
-            _uiState.update {
-                it.copy(
-                    receiptBusy = null,
-                    snackMessage = ok?.message,
-                )
-            }
-        }
-    }
-
-    fun shareReceiptViaWhatsApp(context: android.content.Context) {
-        val data = _uiState.value.checkoutSuccess?.printData ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(receiptBusy = "share") }
-            try {
-                val file = receiptPdfService.generate(data, ReceiptPdfFormat.TICKET)
-                val shareResult = withContext(Dispatchers.Main) {
-                    fileShareService.sharePdfWhatsApp(context, file, "Comprobante ${data.number}")
-                }
-                if (shareResult is ExportShareResult.Failure) {
-                    _uiState.update { it.copy(snackMessage = shareResult.userMessage) }
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(snackMessage = fileShareService.failureFrom(e).userMessage) }
-            } finally {
-                _uiState.update { it.copy(receiptBusy = null) }
-            }
-        }
-    }
-
-    fun openReceiptPdf(context: android.content.Context, format: ReceiptPdfFormat) {
-        val data = _uiState.value.checkoutSuccess?.printData ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(receiptBusy = "pdf") }
-            try {
-                val file = receiptPdfService.generate(data, format)
-                val shareResult = withContext(Dispatchers.Main) {
-                    fileShareService.openPdf(context, file)
-                }
-                if (shareResult is ExportShareResult.Failure) {
-                    _uiState.update { it.copy(snackMessage = shareResult.userMessage) }
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(snackMessage = fileShareService.failureFrom(e).userMessage) }
-            } finally {
-                _uiState.update { it.copy(receiptBusy = null) }
-            }
-        }
+        _uiState.update { it.copy(checkoutSuccess = null, checkoutPrintNote = null) }
     }
 
     // --- Internos ---
@@ -1946,7 +1885,7 @@ class PosViewModel @Inject constructor(
         snack: String? = null,
         checkoutSuccess: BillSessionResult? = null,
         checkoutPrintNote: String? = null,
-        receiptHasPrinter: Boolean? = null,
+        receiptPrinted: Boolean? = null,
     ) {
         _uiState.update {
             PosUiState(
@@ -1971,10 +1910,13 @@ class PosViewModel @Inject constructor(
                 tipStaff = it.tipStaff,
                 checkoutSuccess = checkoutSuccess ?: it.checkoutSuccess,
                 checkoutPrintNote = checkoutPrintNote ?: it.checkoutPrintNote,
-                receiptHasPrinter = receiptHasPrinter ?: it.receiptHasPrinter,
+                receiptPrinted = receiptPrinted ?: it.receiptPrinted,
                 canChargeOrders = it.canChargeOrders,
                 canAnularComanda = it.canAnularComanda,
                 canOperateCash = it.canOperateCash,
+                canCreateProduct = it.canCreateProduct,
+                showPosStock = it.showPosStock,
+                discountsLocked = it.discountsLocked,
                 allowCheckoutDiscount = it.allowCheckoutDiscount,
                 // Config de sucursal/tenant cargada UNA sola vez al entrar a Pos (warmCheckoutMeta /
                 // loadBranchCheckoutConfigs / el collector de sessionStore en init{}) — nada la vuelve
@@ -2413,5 +2355,5 @@ private fun productMatchesBarcode(productCode: String, scanned: String): Boolean
 /** Pausa tras la última letra del buscador antes de consultar. */
 private const val SEARCH_DEBOUNCE_MS = 300L
 
-/** Nota del comprobante tras el cobro: null = no se intentó imprimir (impresión automática apagada). */
-private fun documentPrintNote(result: PrintOutcome?): String? = result?.message
+/** Por qué no salió el comprobante tras el cobro. Null = salió o la impresión automática está apagada. */
+private fun documentPrintNote(result: PrintOutcome?): String? = result?.takeUnless { it.isPrinted }?.message

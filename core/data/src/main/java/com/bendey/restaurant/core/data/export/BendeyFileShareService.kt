@@ -1,5 +1,7 @@
 package com.bendey.restaurant.core.data.export
 
+import com.bendey.restaurant.core.domain.billing.whatsAppUrl
+import com.bendey.restaurant.core.domain.billing.WhatsAppApp
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -28,28 +30,51 @@ class BendeyFileShareService @Inject constructor(
         file: File,
         mimeType: String,
         chooserTitle: String,
-    ): ExportShareResult = shareInternal(context, file, mimeType, chooserTitle, preferWhatsApp = false)
+    ): ExportShareResult = shareInternal(context, file, mimeType, chooserTitle)
 
-    fun sharePdfWhatsApp(
-        context: Context,
-        file: File,
-        message: String,
-        chooserTitle: String = "Compartir comprobante",
-    ): ExportShareResult {
-        return when (val uriResult = uriOrFailure(file)) {
+    /** Necesita `<queries>` en el manifiesto: sin eso Android 11+ dice que no hay ninguna. */
+    fun installedWhatsApps(): List<WhatsAppApp> = WhatsAppApp.entries.filter {
+        runCatching { appContext.packageManager.getPackageInfo(it.packageName, 0) }.isSuccess
+    }
+
+    /** Abre WhatsApp con el PDF adjunto; sin [app], las aplicaciones que puedan enviarlo. */
+    fun sharePdfWhatsApp(file: File, message: String, app: WhatsAppApp?): ExportShareResult =
+        when (val uriResult = uriOrFailure(file)) {
             null -> fileMissingFailure()
             is UriResult.Error -> uriResult.result
-            is UriResult.Ready -> {
-                val uri = uriResult.uri
-                val send = Intent(Intent.ACTION_SEND).apply {
+            is UriResult.Ready -> launchFromApp(
+                Intent(Intent.ACTION_SEND).apply {
                     type = "application/pdf"
-                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_STREAM, uriResult.uri)
                     putExtra(Intent.EXTRA_TEXT, message)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                val whatsapp = Intent(send).apply { setPackage("com.whatsapp") }
-                launchShare(context, whatsapp, send, chooserTitle)
+                },
+                app,
+            )
+        }
+
+    /** Abre el chat de [phone] con el mensaje escrito; sin número, WhatsApp pide elegir el contacto. */
+    fun openWhatsAppChat(phone: String?, message: String, app: WhatsAppApp?): ExportShareResult = launchFromApp(
+        if (app != null) {
+            Intent(Intent.ACTION_VIEW, Uri.parse(whatsAppUrl(phone, message)))
+        } else {
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, message)
             }
+        },
+        app,
+    )
+
+    private fun launchFromApp(intent: Intent, app: WhatsAppApp?): ExportShareResult {
+        val target = if (app != null) intent.setPackage(app.packageName) else Intent.createChooser(intent, "Compartir comprobante")
+        return try {
+            appContext.startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            ExportShareResult.Success
+        } catch (e: ActivityNotFoundException) {
+            ExportShareResult.Failure("No se pudo abrir ${app?.label ?: "una aplicación para compartir"}.", e)
+        } catch (e: SecurityException) {
+            ExportShareResult.Failure("Permiso denegado para compartir el archivo.", e)
         }
     }
 
@@ -76,7 +101,6 @@ class BendeyFileShareService @Inject constructor(
         file: File,
         mimeType: String,
         chooserTitle: String,
-        preferWhatsApp: Boolean,
     ): ExportShareResult {
         return when (val uriResult = uriOrFailure(file)) {
             null -> fileMissingFailure()
@@ -89,12 +113,7 @@ class BendeyFileShareService @Inject constructor(
                     putExtra(Intent.EXTRA_SUBJECT, chooserTitle)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                if (preferWhatsApp) {
-                    val whatsapp = Intent(send).apply { setPackage("com.whatsapp") }
-                    launchShare(context, whatsapp, send, chooserTitle)
-                } else {
-                    launchShare(context, primary = send, fallback = send, chooserTitle = chooserTitle)
-                }
+                launchShare(context, primary = send, fallback = send, chooserTitle = chooserTitle)
             }
         }
     }

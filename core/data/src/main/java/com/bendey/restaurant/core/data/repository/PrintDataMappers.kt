@@ -1,5 +1,6 @@
 package com.bendey.restaurant.core.data.repository
 
+import com.bendey.restaurant.core.domain.sales.receiptPaymentMethodLabel
 import com.bendey.restaurant.core.data.receipt.resolvePrintCompanyNames
 import com.bendey.restaurant.core.domain.billing.AffectationTotal
 import com.bendey.restaurant.core.domain.billing.SalePrintData
@@ -48,7 +49,7 @@ internal fun PrintDataDto.toDomain(): SalePrintData {
         serviceChargeAmount = serviceChargeAmount,
         serviceChargeRate = serviceChargeRate,
         currency = currency,
-        payments = payments.map { SalePrintPayment(method = it.method, amount = it.amount) },
+        payments = payments.map { SalePrintPayment(method = receiptPaymentMethodLabel(it.method), amount = it.amount) },
         amountPaid = amountPaid,
         change = change,
         legendText = legendText,

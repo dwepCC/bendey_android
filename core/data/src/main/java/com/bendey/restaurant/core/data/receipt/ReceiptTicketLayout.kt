@@ -17,7 +17,12 @@ internal data class ReceiptTextLine(
     val text: String,
     val align: ReceiptTextAlign = ReceiptTextAlign.LEFT,
     val bold: Boolean = false,
+    /** Va pegado al borde derecho, en el mismo renglón. */
+    val trailing: String? = null,
 )
+
+/** Separador de borde a borde. */
+internal const val RECEIPT_DIVIDER = "__LINE__"
 
 /**
  * Label corto del Recargo al Consumo para el ticket: "RC 5%" con el porcentaje YA CONGELADO, o
@@ -52,7 +57,7 @@ internal object ReceiptTicketLayout {
             lines += ReceiptTextLine(text, ReceiptTextAlign.RIGHT, bold)
         }
         fun divider() {
-            left("-".repeat(cols.coerceAtMost(48)))
+            lines += ReceiptTextLine(RECEIPT_DIVIDER)
         }
         fun wrapCenter(text: String, bold: Boolean = false) {
             EscPosTextUtils.wrapText(text, cols).forEach { center(it, bold) }
@@ -83,11 +88,11 @@ internal object ReceiptTicketLayout {
         if (clientDoc.isNotBlank()) left("Doc: $clientDoc")
 
         divider()
-        left(itemHeader())
+        lines += ReceiptTextLine("CANT  DESCRIPCION", trailing = "TOTAL")
         divider()
 
         data.items.forEach { item ->
-            appendItemLines(item.quantity, item.description, item.total, money).forEach { left(it) }
+            appendItemLines(item.quantity, item.description, item.total, money).forEach { lines += it }
             // Lo mismo que el ticket impreso: presentación, extras y productos del combo.
             ReceiptModifierLines.of(item.modifiersJson) { money.format(it) }.forEach { detail ->
                 EscPosTextUtils.wrapText(detail, cols - 3).forEach { left("   $it") }
@@ -148,18 +153,12 @@ internal object ReceiptTicketLayout {
         return lines
     }
 
-    private fun itemHeader(): String {
-        val right = "TOTAL"
-        val left = "CANT  DESCRIPCION".padEnd(cols - right.length)
-        return left + right
-    }
-
     private fun appendItemLines(
         quantity: Double,
         description: String,
         total: Double,
         money: NumberFormat,
-    ): List<String> {
+    ): List<ReceiptTextLine> {
         val qty = formatQty(quantity)
         val totalStr = money.format(total)
         val leftCols = cols - totalStr.length - 1
@@ -167,11 +166,8 @@ internal object ReceiptTicketLayout {
             description.trim(),
             maxOf(8, leftCols - (qty.length + 2)),
         )
-        val result = mutableListOf<String>()
-        val firstLeft = "${qty}x ${descWrapped.firstOrNull().orEmpty()}".padEnd(leftCols)
-        result += "$firstLeft $totalStr"
-        descWrapped.drop(1).forEach { w -> result += "   $w" }
-        return result
+        return listOf(ReceiptTextLine("${qty}x ${descWrapped.firstOrNull().orEmpty()}", trailing = totalStr)) +
+            descWrapped.drop(1).map { ReceiptTextLine("   $it") }
     }
 
     private fun formatQty(qty: Double): String = qty.toString().replace(Regex("\\.0+$"), "")

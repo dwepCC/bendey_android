@@ -11,12 +11,14 @@ fun NavGraphBuilder.posGraph(
     cashCheckoutGate: CashCheckoutGate = CashCheckoutGateNoOp,
     onShowMessage: (String) -> Unit = {},
     onNavigateToSubscription: () -> Unit = {},
+    onConfigurePrinter: () -> Unit = {},
 ) {
     composable(BendeyRoutes.POS) {
         PosScreen(
             cashCheckoutGate = cashCheckoutGate,
             onShowMessage = onShowMessage,
             onNavigateToSubscription = onNavigateToSubscription,
+            onConfigurePrinter = onConfigurePrinter,
         )
     }
 }
